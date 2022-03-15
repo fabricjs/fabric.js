@@ -501,7 +501,7 @@ export abstract class ITextKeyBehavior<
       this.moveCursorWithoutShift(offset);
     }
     if (offset !== 0) {
-      const max = this.text.length;
+      const max = this._text.length;
       this.selectionStart = capValue(0, this.selectionStart, max);
       this.selectionEnd = capValue(0, this.selectionEnd, max);
       // TODO fix: abort and init should be an alternative depending
