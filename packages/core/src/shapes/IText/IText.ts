@@ -758,14 +758,14 @@ export class IText<
     }: { selectionStart: number; selectionEnd: number },
     boundaries: CursorBoundaries,
   ) {
+    ctx.fillStyle = this.inCompositionMode
+      ? this.compositionColor || 'black'
+      : this.selectionColor;
     this.getSelectionBounds(
       selectionStart,
       selectionEnd,
       boundaries,
     ).data.forEach(({ left, top, width, height }) => {
-      ctx.fillStyle = this.inCompositionMode
-        ? this.compositionColor || 'black'
-        : this.selectionColor;
       ctx.fillRect(left, top, width, height);
     });
   }
