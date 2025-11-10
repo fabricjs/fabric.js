@@ -102,6 +102,7 @@
     "@fabricjs/browser": "workspace:^",
     "@fabricjs/cropping-controls": "workspace:^",
     "@fabricjs/data-updaters": "workspace:^",
+    "@fabricjs/distance-guide": "workspace:^",
     "@fabricjs/gradient-controls": "workspace:^",
     "@fabricjs/westures-integration": "workspace:^"
   },

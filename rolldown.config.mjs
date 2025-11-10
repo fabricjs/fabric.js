@@ -167,6 +167,7 @@ export default [
       '@fabricjs/aligning-guidelines',
       '@fabricjs/cropping-controls',
       '@fabricjs/data-updaters',
+      '@fabricjs/distance-guide',
       '@fabricjs/gradient-controls',
       '@fabricjs/westures-integration',
     ],

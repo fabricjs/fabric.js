@@ -51,6 +51,9 @@ importers:
       '@fabricjs/data-updaters':
         specifier: workspace:^
         version: link:packages/data-updaters
+      '@fabricjs/distance-guide':
+        specifier: workspace:^
+        version: link:packages/distance-guide
       '@fabricjs/gradient-controls':
         specifier: workspace:^
         version: link:packages/gradient-controls
@@ -146,6 +149,12 @@ importers:
         specifier: workspace:^
         version: link:../core
 
+  packages/distance-guide:
+    dependencies:
+      '@fabricjs/core':
+        specifier: workspace:^
+        version: link:../core
+
   packages/e2e:
     dependencies:
       '@fabricjs/aligning-guidelines':
@@ -163,6 +172,9 @@ importers:
       '@fabricjs/data-updaters':
         specifier: workspace:^
         version: link:../data-updaters
+      '@fabricjs/distance-guide':
+        specifier: workspace:^
+        version: link:../distance-guide
       '@fabricjs/gradient-controls':
         specifier: workspace:^
         version: link:../gradient-controls
