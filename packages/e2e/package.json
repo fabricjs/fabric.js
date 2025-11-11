@@ -15,6 +15,7 @@
     "@fabricjs/data-updaters": "workspace:^",
     "@fabricjs/gradient-controls": "workspace:^",
     "@fabricjs/node": "workspace:^",
+    "@fabricjs/scrollbars": "workspace:^",
     "fabric": "workspace:*"
   },
   "devDependencies": {

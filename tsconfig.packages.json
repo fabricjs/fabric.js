@@ -15,6 +15,7 @@
       "@fabricjs/data-updaters": ["./packages/data-updaters/src/index"],
       "@fabricjs/gradient-controls": ["./packages/gradient-controls/src/index"],
       "@fabricjs/node": ["./packages/node/src/index"],
+      "@fabricjs/scrollbars": ["./packages/scrollbars/src/index"],
       "@fabricjs/westures-integration": [
         "./packages/westures-integration/src/index"
       ]
