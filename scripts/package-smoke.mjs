@@ -465,7 +465,7 @@ try {
   smokeImport(
     rootProject,
     'fabric/extensions',
-    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, Scrollbars, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof Scrollbars !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
+    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, Scrollbars, makeMouseWheel, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof Scrollbars !== 'function' || typeof makeMouseWheel !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
   );
   smokeTypecheck(
     rootProject,
@@ -521,7 +521,7 @@ try {
   smokeImport(
     splitProject,
     '@fabricjs/scrollbars',
-    "import { Scrollbars } from '@fabricjs/scrollbars'; if (typeof Scrollbars !== 'function') throw new Error('@fabricjs/scrollbars import failed');",
+    "import { Scrollbars, makeMouseWheel } from '@fabricjs/scrollbars'; if (typeof Scrollbars !== 'function' || typeof makeMouseWheel !== 'function') throw new Error('@fabricjs/scrollbars import failed');",
   );
   smokeImport(
     splitProject,

@@ -7,6 +7,7 @@ import type {
   ScrollbarYProps,
 } from './typedefs';
 
+export { makeMouseWheel } from './util';
 export type * from './typedefs';
 
 export class Scrollbars {

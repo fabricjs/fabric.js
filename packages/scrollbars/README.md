@@ -5,7 +5,7 @@ Add scrollbars to the infinite canvas. The scrollbars will be hidden when all gr
 ## How to use it
 
 ```ts
-import { Scrollbars } from '@fabricjs/scrollbars';
+import { Scrollbars, makeMouseWheel } from '@fabricjs/scrollbars';
 
 const config = {
   /** Scrollbar fill color */
@@ -27,6 +27,11 @@ const config = {
   /** Scrollbar expansion size, the distance from which the user can effectively slide the scrollbar */
   padding: 4,
 };
+
+// You have the option to implement custom canvas zooming or use the plugin's built-in solution.
+const mousewheel = makeMouseWheel(canvas);
+canvas.on('mouse:wheel', mousewheel);
+// canvas.off("mouse:wheel", mousewheel);
 
 const scrollbars = new Scrollbars(canvas, config);
 
