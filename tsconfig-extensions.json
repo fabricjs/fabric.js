@@ -37,6 +37,9 @@
         "./packages/aligning-guidelines/src/index"
       ],
       "@fabricjs/browser": ["./packages/browser/src/index"],
+      "@fabricjs/centering-guidelines": [
+        "./packages/centering-guidelines/src/index"
+      ],
       "@fabricjs/cropping-controls": ["./packages/cropping-controls/src/index"],
       "@fabricjs/data-updaters": ["./packages/data-updaters/src/index"],
       "@fabricjs/gradient-controls": ["./packages/gradient-controls/src/index"],

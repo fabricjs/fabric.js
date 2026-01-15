@@ -100,6 +100,7 @@
   "dependencies": {
     "@fabricjs/aligning-guidelines": "workspace:^",
     "@fabricjs/browser": "workspace:^",
+    "@fabricjs/centering-guidelines": "workspace:^",
     "@fabricjs/cropping-controls": "workspace:^",
     "@fabricjs/data-updaters": "workspace:^",
     "@fabricjs/gradient-controls": "workspace:^",

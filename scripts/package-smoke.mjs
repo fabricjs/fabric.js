@@ -206,6 +206,7 @@ function verifyRootPackageManifest(pkg) {
   for (const dependency of [
     '@fabricjs/aligning-guidelines',
     '@fabricjs/browser',
+    '@fabricjs/centering-guidelines',
     '@fabricjs/cropping-controls',
     '@fabricjs/data-updaters',
     '@fabricjs/gradient-controls',
@@ -464,7 +465,7 @@ try {
   smokeImport(
     rootProject,
     'fabric/extensions',
-    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
+    "import { AligningGuidelines, CenteringGuidelines, createImageCroppingControls, installOriginWrapperUpdater, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof CenteringGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
   );
   smokeTypecheck(
     rootProject,
@@ -496,6 +497,11 @@ try {
     splitProject,
     '@fabricjs/aligning-guidelines',
     "import { AligningGuidelines } from '@fabricjs/aligning-guidelines'; if (typeof AligningGuidelines !== 'function') throw new Error('@fabricjs/aligning-guidelines import failed');",
+  );
+  smokeImport(
+    splitProject,
+    '@fabricjs/centering-guidelines',
+    "import { CenteringGuidelines } from '@fabricjs/centering-guidelines'; if (typeof CenteringGuidelines !== 'function') throw new Error('@fabricjs/centering-guidelines import failed');",
   );
   smokeImport(
     splitProject,

@@ -165,6 +165,7 @@ export default [
     input: ['./extensions/index.ts'],
     external: [
       '@fabricjs/aligning-guidelines',
+      '@fabricjs/centering-guidelines',
       '@fabricjs/cropping-controls',
       '@fabricjs/data-updaters',
       '@fabricjs/gradient-controls',

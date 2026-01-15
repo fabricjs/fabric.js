@@ -45,6 +45,9 @@ importers:
       '@fabricjs/browser':
         specifier: workspace:^
         version: link:packages/browser
+      '@fabricjs/centering-guidelines':
+        specifier: workspace:^
+        version: link:packages/centering-guidelines
       '@fabricjs/cropping-controls':
         specifier: workspace:^
         version: link:packages/cropping-controls
@@ -127,6 +130,12 @@ importers:
         version: link:../core
 
   packages/browser:
+    dependencies:
+      '@fabricjs/core':
+        specifier: workspace:^
+        version: link:../core
+
+  packages/centering-guidelines:
     dependencies:
       '@fabricjs/core':
         specifier: workspace:^
