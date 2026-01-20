@@ -5,7 +5,13 @@ export * from '@fabricjs/gradient-controls';
 export * from '@fabricjs/westures-integration';
 
 export { Table } from './table';
-export type { TableDefaults, CellData, SerializedTableProps } from './table';
+export type {
+  TableDefaults,
+  CellData,
+  SerializedTableProps,
+  TableBorderInfo,
+  CellPosition,
+} from './table';
 export { TableLayoutStrategy } from './table';
 export type { TableCell, TableCellText } from './table';
-export { createTableEdgeControls } from './table';
+export { createTableEdgeControls, initTableBorderInteraction } from './table';
