@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(text): skip `initDimensions` in `set` when a `textLayoutProperty` value did not change [#11029](https://github.com/fabricjs/fabric.js/pull/11029)
 - fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
 - Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
 - docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
