@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(canvas): do not paint a selected group child twice [#11182](https://github.com/fabricjs/fabric.js/pull/11182)
 - docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
 - docs(): add a loadFromJSON failure and cancellation recipe [#11195](https://github.com/fabricjs/fabric.js/pull/11195)
 
