@@ -1203,16 +1203,18 @@ export class FabricObject<
     ctx: CanvasRenderingContext2D,
     filler: TFiller,
   ) {
-    const dims = this._limitCacheSize(this._getCacheCanvasDimensions());
-    const retinaScaling = this.getCanvasRetinaScaling();
-    const width = dims.x / this.scaleX / retinaScaling;
-    const height = dims.y / this.scaleY / retinaScaling;
-    const pCanvas = createCanvasElementFor({
-      // in case width and height are less than 1px, we have to round up.
-      // since the pattern is no-repeat, this is fine
-      width: Math.ceil(width),
-      height: Math.ceil(height),
-    });
+    const dims = this._limitCacheSize(this._getCacheCanvasDimensions()),
+      retinaScaling = this.getCanvasRetinaScaling(),
+      patternScaleX = dims.zoomX / this.scaleX / retinaScaling,
+      patternScaleY = dims.zoomY / this.scaleY / retinaScaling,
+      width = dims.x / this.scaleX / retinaScaling,
+      height = dims.y / this.scaleY / retinaScaling,
+      pCanvas = createCanvasElementFor({
+        // in case width and height are less than 1px, we have to round up.
+        // since the pattern is no-repeat, this is fine
+        width: Math.ceil(width),
+        height: Math.ceil(height),
+      });
 
     const pCtx = pCanvas.getContext('2d');
     if (!pCtx) {
@@ -1225,21 +1227,20 @@ export class FabricObject<
     pCtx.lineTo(0, height);
     pCtx.closePath();
     pCtx.translate(width / 2, height / 2);
-    pCtx.scale(
-      dims.zoomX / this.scaleX / retinaScaling,
-      dims.zoomY / this.scaleY / retinaScaling,
-    );
+    pCtx.scale(patternScaleX, patternScaleY);
     this._applyPatternGradientTransform(pCtx, filler);
     pCtx.fillStyle = filler.toLive(ctx)!;
     pCtx.fill();
+    const strokeScale = Math.sqrt(Math.abs(patternScaleX * patternScaleY)),
+      lineDashOffset = ctx.lineDashOffset;
     ctx.translate(
       -this.width / 2 - this.strokeWidth / 2,
       -this.height / 2 - this.strokeWidth / 2,
     );
-    ctx.scale(
-      (retinaScaling * this.scaleX) / dims.zoomX,
-      (retinaScaling * this.scaleY) / dims.zoomY,
-    );
+    ctx.scale(1 / patternScaleX, 1 / patternScaleY);
+    ctx.lineWidth *= strokeScale;
+    ctx.setLineDash(ctx.getLineDash().map((value) => value * strokeScale));
+    ctx.lineDashOffset = lineDashOffset * strokeScale;
     ctx.strokeStyle = pCtx.createPattern(pCanvas, 'no-repeat') ?? '';
   }
 
