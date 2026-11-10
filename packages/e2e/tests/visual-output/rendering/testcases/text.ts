@@ -3,7 +3,14 @@ import { FabricNamespace, renderTestType } from '../../../types';
 
 function registerUbuntuFonts() {
   if (typeof window === 'undefined') {
-    const { registerFont } = require('canvas');
+    const registerFont =
+      process.env.FABRIC_TEST_BACKEND === 'skia'
+        ? (file: string, options: { family: string }) =>
+            require('@fabricjs/skia').GlobalFonts.registerFromPath(
+              file,
+              options.family,
+            )
+        : require('canvas').registerFont;
     const path = require('node:path');
     const dir = path.resolve(__dirname, '../../../../../../test/fixtures');
     registerFont(path.join(dir, 'Ubuntu-Regular.ttf'), {
