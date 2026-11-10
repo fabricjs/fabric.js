@@ -100,6 +100,21 @@ jobs:
           install-system-deps: false
       - name: Run Vitest unit test
         run: pnpm run test:vitest
+  vitest-skia:
+    name: Vitest Skia Node ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.22.2', '24.15.0', '26.x']
+    steps:
+      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+      - uses: ./.github/actions/cached-install
+        with:
+          node-version: ${{ matrix.node }}
+          install-system-deps: false
+      - name: Run Skia adapter and shared unit tests
+        run: pnpm run test:vitest:skia
   e2e:
     name: Playwright tests
     runs-on: ubuntu-24.04

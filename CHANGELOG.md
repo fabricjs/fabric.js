@@ -2,6 +2,7 @@
 
 ## [next]
 
+- feat(): add optional Skia backend via `fabric/skia` and `@fabricjs/skia` [#10854](https://github.com/fabricjs/fabric.js/pull/10854)
 - chore(deps-dev): bump vite from 8.3.6 to 8.3.8 in the vite group across 1 directory [#11223](https://github.com/fabricjs/fabric.js/pull/11223)
 - chore(deps-dev): bump fast-check from 4.10.2 to 4.10.3 [#11232](https://github.com/fabricjs/fabric.js/pull/11232)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11230](https://github.com/fabricjs/fabric.js/pull/11230)
