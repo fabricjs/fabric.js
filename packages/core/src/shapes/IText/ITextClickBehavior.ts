@@ -106,7 +106,7 @@ export abstract class ITextClickBehavior<
     }
 
     const isDragStart = this.draggableTextDelegate.start(e);
-    this.canvas.upperCanvasEl.draggable = isDragStart;
+    this.canvas.upperCanvasEl.setAttribute('draggable', `${isDragStart}`);
     if (isDragStart) {
       return;
     }
