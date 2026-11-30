@@ -72,6 +72,20 @@ describe('StaticCanvas', () => {
     config.configure({ devicePixelRatio: 1 });
   });
 
+  it('finds objects inside groups only when searching deeply', () => {
+    const child = new Rect();
+    const grandchild = new Rect();
+    const group = new Group([child, new Group([grandchild])]);
+    canvas.add(group);
+
+    expect(canvas.contains(group)).toBe(true);
+    expect(canvas.contains(child)).toBe(false);
+    expect(canvas.contains(grandchild)).toBe(false);
+    expect(canvas.contains(child, true)).toBe(true);
+    expect(canvas.contains(grandchild, true)).toBe(true);
+    expect(canvas.contains(new Rect(), true)).toBe(false);
+  });
+
   it.each([{}, { multiplier: 3 }])(
     'toBlob with options %o',
     async (options) => {
