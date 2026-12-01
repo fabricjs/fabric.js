@@ -7,7 +7,7 @@ import { uid } from '../../util/internals/uid';
 import { colorPropToSVG } from '../../util/misc/svgParsing';
 import { FILL, NONE, STROKE } from '../../constants';
 import type { FabricObject } from './FabricObject';
-import { isFiller } from '../../util/typeAssertions';
+import { isFiller, isPattern } from '../../util/typeAssertions';
 import { matrixToSVG } from '../../util/misc/svgExport';
 import { escapeXml } from '../../util/lang_string';
 
@@ -27,6 +27,7 @@ export class FabricObjectSVGExportMixin {
   getSvgStyles(
     this: FabricObjectSVGExportMixin & FabricObject,
     skipShadow?: boolean,
+    paintIds: { fill?: number; stroke?: number } = {},
   ) {
     const fillRule =
         this.fillRule == null ? 'nonzero' : getSafeSvgStyleToken(this.fillRule),
@@ -62,8 +63,14 @@ export class FabricObjectSVGExportMixin {
         this.opacity == null ? '1' : getSafeSvgStyleNumber(this.opacity),
       visibility = this.visible ? '' : ' visibility: hidden;',
       filter = skipShadow ? '' : this.getSvgFilter(),
-      fill = colorPropToSVG(FILL, this.fill),
-      stroke = colorPropToSVG(STROKE, this.stroke);
+      fill =
+        paintIds.fill === undefined
+          ? colorPropToSVG(FILL, this.fill)
+          : `fill: url(#SVGID_${paintIds.fill}); `,
+      stroke =
+        paintIds.stroke === undefined
+          ? colorPropToSVG(STROKE, this.stroke)
+          : `stroke: url(#SVGID_${paintIds.stroke}); `;
 
     return [
       stroke,
@@ -207,7 +214,21 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const styleInfo = noStyle ? '' : `style="${this.getSvgStyles()}" `,
+    // Shared patterns need a separate definition for each object's dimensions.
+    // Keep these occurrence IDs local to the export, leaving live paint intact.
+    const paintIds = {
+      fill:
+        !noStyle && isFiller(this.fill) && isPattern(this.fill)
+          ? uid()
+          : undefined,
+      stroke:
+        !noStyle && isFiller(this.stroke) && isPattern(this.stroke)
+          ? uid()
+          : undefined,
+    };
+    const styleInfo = noStyle
+        ? ''
+        : `style="${this.getSvgStyles(false, paintIds)}" `,
       shadowInfo = withShadow ? `style="${this.getSvgFilter()}" ` : '',
       clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject,
       vectorEffect = this.strokeUniform
@@ -245,10 +266,18 @@ export class FabricObjectSVGExportMixin {
     ].join('');
     objectMarkup[index] = commonPieces;
     if (isFiller(fill)) {
-      markup.push(fill.toSVG(this));
+      markup.push(
+        isPattern(fill)
+          ? fill.toSVG(this, { id: paintIds.fill })
+          : fill.toSVG(this),
+      );
     }
     if (isFiller(stroke)) {
-      markup.push(stroke.toSVG(this));
+      markup.push(
+        isPattern(stroke)
+          ? stroke.toSVG(this, { id: paintIds.stroke })
+          : stroke.toSVG(this),
+      );
     }
     if (shadow) {
       markup.push(shadow.toSVG(this));
