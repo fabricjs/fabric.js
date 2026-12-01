@@ -48,4 +48,38 @@ describe('getCSSRules', () => {
     expect(loaded.objects[0]).toMatchObject({ fill: 'blue' });
     expect(loaded.objects[1]).toMatchObject({ fill: 'red' });
   });
+
+  const loadRedCircle = async (css: string) => {
+    const { objects } = await loadSVGFromString(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+        <style>${css}</style>
+        <circle class="red" r="9" cx="10" cy="10"/>
+      </svg>
+    `);
+    return objects[0];
+  };
+
+  test.each([
+    [
+      '@font-face with an embedded font',
+      `@font-face { font-family: "A"; src: url(data:font/woff2;base64,AAAA); } .red { fill: red; }`,
+    ],
+    [
+      '@import before a rule',
+      `@import url("https://example.com/css2?family=A:wght@400;700"); .red { fill: red; }`,
+    ],
+    [
+      '@import with an unquoted url',
+      `@import url(https://example.com/css2?family=A:wght@400;700); .red { fill: red; }`,
+    ],
+    ['@charset before a rule', `@charset "utf-8"; .red { fill: red; }`],
+    [
+      '@media with many rules',
+      `.red { fill: red; } @media print { .blue { fill: blue; } .red { fill: green; } }`,
+    ],
+    ['a declaration without a value', `.red { fill: red; foo }`],
+    ['text after the last rule', `.red { fill: red; } foo`],
+  ])('can load svgs with %s', async (_, css) => {
+    expect(await loadRedCircle(css)).toMatchObject({ fill: 'red' });
+  });
 });
