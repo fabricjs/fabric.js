@@ -32,6 +32,7 @@ import { classRegistry } from '../../ClassRegistry';
 import { graphemeSplit } from '../../util/lang_string';
 import { createCanvasElementFor } from '../../util/misc/dom';
 import { getFabricDocument } from '../../env';
+import { measureJoinedRTLLine } from './measureJoinedRTLLine';
 import type { TextStyleArray } from '../../util/misc/textStyles';
 import {
   hasStyleChanged,
@@ -957,6 +958,36 @@ export class FabricText<
       lineBounds = new Array<GraphemeBBox>(llength);
 
     this.__charBounds[lineIndex] = lineBounds;
+    // The browser shapes an unstyled RTL line as one run in _renderChars.
+    // Isolated graphemes and pairs can have different widths in joining scripts.
+    if (
+      this.direction === RTL &&
+      !path &&
+      !this.charSpacing &&
+      !this.textAlign.includes(JUSTIFY) &&
+      this.isEmptyStyles(lineIndex) &&
+      line.some((grapheme) => /\p{Script=Arabic}/u.test(grapheme))
+    ) {
+      const positions = measureJoinedRTLLine(
+        getMeasuringContext()!,
+        line,
+        this._getFontDeclaration(),
+      );
+      if (positions) {
+        for (let i = 0; i < positions.length; i++) {
+          const left = positions[i];
+          const advance = (positions[i + 1] ?? left) - left;
+          lineBounds[i] = {
+            left,
+            width: advance,
+            kernedWidth: advance,
+            height: this.fontSize,
+            deltaY: 0,
+          };
+        }
+        return { width: positions[llength], numOfSpaces: 0 };
+      }
+    }
     for (let i = 0; i < llength; i++) {
       const grapheme = line[i];
       graphemeInfo = this._getGraphemeBox(grapheme, lineIndex, i, prevGrapheme);
