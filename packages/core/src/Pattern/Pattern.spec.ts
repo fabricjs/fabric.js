@@ -117,7 +117,7 @@ describe('Pattern', () => {
     const pattern = createPattern();
     const rect = new Rect({ width: 500, height: 500 });
     const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="0.3" height="0.248">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
+      '<pattern id="SVGID_0" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="150" height="124" viewBox="0 0 150 124" patternTransform="matrix(1 0 0 1 -250 -250)">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
       img.src +
       '"></image>\n</pattern>\n';
 
@@ -130,7 +130,7 @@ describe('Pattern', () => {
     pattern.repeat = 'repeat-y';
     const rect = new Rect({ width: 500, height: 500 });
     const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="1" height="0.248">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
+      '<pattern id="SVGID_0" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-1" y="0" width="502" height="124" viewBox="-1 0 502 124" patternTransform="matrix(1 0 0 1 -250 -250)">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
       img.src +
       '"></image>\n</pattern>\n';
 
@@ -142,7 +142,7 @@ describe('Pattern', () => {
     pattern.repeat = 'repeat-x';
     const rect = new Rect({ width: 500, height: 500 });
     const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="0.3" height="1">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
+      '<pattern id="SVGID_0" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="-1" width="150" height="502" viewBox="0 -1 150 502" patternTransform="matrix(1 0 0 1 -250 -250)">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
       img.src +
       '"></image>\n</pattern>\n';
 
@@ -154,7 +154,7 @@ describe('Pattern', () => {
     pattern.repeat = 'no-repeat';
     const rect = new Rect({ width: 500, height: 500 });
     const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="1" height="1">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
+      '<pattern id="SVGID_0" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-1" y="-1" width="502" height="502" viewBox="-1 -1 502 502" patternTransform="matrix(1 0 0 1 -250 -250)">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
       img.src +
       '"></image>\n</pattern>\n';
 
@@ -168,7 +168,7 @@ describe('Pattern', () => {
     pattern.offsetY = -50;
     const rect = new Rect({ width: 500, height: 500 });
     const expectedSVG =
-      '<pattern id="SVGID_0" x="0.1" y="-0.1" width="1.1" height="1.1">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
+      '<pattern id="SVGID_0" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-51" y="-1" width="502" height="552" viewBox="-51 -1 502 552" patternTransform="matrix(1 0 0 1 -200 -300)">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
       img.src +
       '"></image>\n</pattern>\n';
 
@@ -188,6 +188,43 @@ describe('Pattern', () => {
     expect(obj.fill instanceof Pattern).toBeTruthy();
   });
 
+  it('exports the tile transform without changing the live pattern', () => {
+    const pattern = createPattern();
+    pattern.offsetX = 12;
+    pattern.offsetY = -8;
+    pattern.patternTransform = [2, 0.5, -0.25, 3, 7, 9];
+    const transform = pattern.patternTransform;
+    const before = pattern.toObject();
+    const svg = pattern.toSVG({ width: 200, height: 100 });
+    expect(svg).toContain('patternUnits="userSpaceOnUse"');
+    expect(svg).toContain('patternTransform="matrix(2 0.5 -0.25 3 -81 -49)"');
+    expect(pattern.patternTransform).toBe(transform);
+    expect(pattern.toObject()).toEqual(before);
+  });
+
+  it('exports distinct definitions for shared fill and stroke occurrences', () => {
+    const pattern = createPattern();
+    const before = pattern.toObject();
+    const id = pattern.id;
+    const objects = [
+      new Rect({ width: 200, height: 100, fill: pattern, stroke: pattern }),
+      new Rect({ width: 80, height: 40, fill: pattern }),
+    ];
+    const markup = objects.map((object) => object.toSVG()).join('');
+    const ids = [...markup.matchAll(/<pattern id="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+    for (const exportedId of ids) {
+      expect(markup).toContain(`url(#${exportedId})`);
+    }
+    expect(pattern.id).toBe(id);
+    expect(pattern.toObject()).toEqual(before);
+    expect(objects.every((object) => object.fill === pattern)).toBe(true);
+    expect(objects[0].stroke).toBe(pattern);
+  });
+
   describe('attribute injection', () => {
     it('escapes correctly the src', () => {
       const source = getFabricDocument().createElement('img');
@@ -201,6 +238,15 @@ describe('Pattern', () => {
       expect(svg).toContain(
         'xlink:href="&quot;&gt;&lt;svg onload=alert(1)&gt;"',
       );
+      pattern.patternTransform = [
+        '"><svg onload=alert(1)>' as unknown as number,
+        0,
+        0,
+        1,
+        0,
+        0,
+      ];
+      expect(pattern.toSVG({ width: 100, height: 100 })).not.toContain('<svg');
     });
   });
 });

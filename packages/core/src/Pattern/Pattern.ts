@@ -1,6 +1,8 @@
 import { config } from '../config';
 import type { Abortable, TCrossOrigin, TMat2D, TSize } from '../typedefs';
-import { ifNaN } from '../util/internals/ifNaN';
+import { Point } from '../Point';
+import { iMatrix } from '../constants';
+import { invertTransform } from '../util/misc/matrix';
 import { uid } from '../util/internals/uid';
 import { loadImage } from '../util/misc/objectEnlive';
 import { pick } from '../util/misc/pick';
@@ -162,28 +164,52 @@ export class Pattern {
 
   /* _TO_SVG_START_ */
   /**
-   * Returns SVG representation of a pattern
+   * Returns SVG representation of a pattern. The optional ID belongs to this
+   * export occurrence, so objects can share a live pattern without sharing cells.
    */
-  toSVG({ width, height }: TSize): string {
-    const { source: patternSource, repeat, id } = this,
-      patternOffsetX = ifNaN(this.offsetX / width, 0),
-      patternOffsetY = ifNaN(this.offsetY / height, 0),
-      patternWidth =
-        repeat === 'repeat-y' || repeat === 'no-repeat'
-          ? 1 + Math.abs(patternOffsetX || 0)
-          : ifNaN((patternSource as HTMLImageElement).width / width, 0),
-      patternHeight =
-        repeat === 'repeat-x' || repeat === 'no-repeat'
-          ? 1 + Math.abs(patternOffsetY || 0)
-          : ifNaN((patternSource as HTMLImageElement).height / height, 0);
+  toSVG({ width, height }: TSize, { id = this.id } = {}): string {
+    const { repeat } = this,
+      source = this.source as HTMLImageElement,
+      tileWidth = source.width,
+      tileHeight = source.height,
+      // Canvas first translates to the object's top left plus the offset,
+      // then applies the tile transform. Work on a copy of the live matrix.
+      transform = (this.patternTransform || iMatrix).slice() as TMat2D;
+    transform[4] += -width / 2 + this.offsetX;
+    transform[5] += -height / 2 + this.offsetY;
+
+    let x = 0,
+      y = 0,
+      patternWidth = tileWidth,
+      patternHeight = tileHeight;
+    if (repeat !== 'repeat') {
+      // SVG repeats in both directions. On a disabled axis, enclose both the
+      // tile and the object's inverse-transformed bounds in one cell. Its
+      // neighbouring copies then lie outside the shape, even under skew or
+      // rotation. The viewBox keeps the image at the tile origin even when
+      // the cell starts before it, preserving the empty areas.
+      const inverse = invertTransform(transform),
+        corners = [
+          new Point(-width / 2, -height / 2),
+          new Point(width / 2, -height / 2),
+          new Point(width / 2, height / 2),
+          new Point(-width / 2, height / 2),
+        ].map((point) => point.transform(inverse));
+      if (repeat === 'repeat-y' || repeat === 'no-repeat') {
+        x = Math.min(0, ...corners.map((point) => point.x)) - 1;
+        patternWidth =
+          Math.max(tileWidth, ...corners.map((point) => point.x)) + 1 - x;
+      }
+      if (repeat === 'repeat-x' || repeat === 'no-repeat') {
+        y = Math.min(0, ...corners.map((point) => point.y)) - 1;
+        patternHeight =
+          Math.max(tileHeight, ...corners.map((point) => point.y)) + 1 - y;
+      }
+    }
 
     return [
-      `<pattern id="SVGID_${escapeXml(id)}" x="${patternOffsetX}" y="${patternOffsetY}" width="${patternWidth}" height="${patternHeight}">`,
-      `<image x="0" y="0" width="${
-        (patternSource as HTMLImageElement).width
-      }" height="${
-        (patternSource as HTMLImageElement).height
-      }" xlink:href="${escapeXml(this.sourceToString())}"></image>`,
+      `<pattern id="SVGID_${escapeXml(id)}" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="${x}" y="${y}" width="${patternWidth}" height="${patternHeight}" viewBox="${x} ${y} ${patternWidth} ${patternHeight}" patternTransform="matrix(${escapeXml(transform.join(' '))})">`,
+      `<image x="0" y="0" width="${tileWidth}" height="${tileHeight}" xlink:href="${escapeXml(this.sourceToString())}"></image>`,
       `</pattern>`,
       '',
     ].join('\n');
