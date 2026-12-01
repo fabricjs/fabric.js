@@ -981,7 +981,9 @@ export class FabricObject<
       ctx.lineJoin = decl.strokeLineJoin;
       ctx.miterLimit = decl.strokeMiterLimit;
       if (isFiller(stroke)) {
-        if (
+        if (this.strokeUniform && 'gradientUnits' in stroke) {
+          this._applyUniformStrokeGradient(ctx, stroke);
+        } else if (
           (stroke as Gradient<'linear'>).gradientUnits === 'percentage' ||
           (stroke as Gradient<'linear'>).gradientTransform ||
           (stroke as Pattern).patternTransform
@@ -1168,6 +1170,46 @@ export class FabricObject<
     this._setStrokeStyles(ctx, this);
     ctx.stroke();
     ctx.restore();
+  }
+
+  /**
+   * Place gradient paint in object coordinates while the stroke context has its
+   * object scaling removed. Transform the pattern, not the context, so the
+   * gradient follows the object without changing the uniform line width.
+   */
+  _applyUniformStrokeGradient(
+    ctx: CanvasRenderingContext2D,
+    filler: Gradient<'linear'> | Gradient<'radial'>,
+  ) {
+    const { width, height, zoomX, zoomY } = this._limitCacheSize(
+        this._getCacheCanvasDimensions(),
+      ),
+      canvas = createCanvasElementFor({ width, height }),
+      pCtx = canvas.getContext('2d')!;
+
+    pCtx.rect(0, 0, canvas.width, canvas.height);
+    pCtx.translate(canvas.width / 2, canvas.height / 2);
+    pCtx.scale(zoomX, zoomY);
+    this._applyPatternGradientTransform(pCtx, filler);
+    pCtx.fillStyle = filler.toLive(pCtx);
+    pCtx.fill();
+
+    const pattern = ctx.createPattern(canvas, 'no-repeat')!,
+      scaling = this.getObjectScaling(),
+      scaleX = scaling.x / zoomX,
+      scaleY = scaling.y / zoomY;
+    // Use the context's own DOMMatrix implementation for node-canvas as well
+    // as browsers, without adding a platform dependency to core.
+    pCtx.setTransform(
+      scaleX,
+      0,
+      0,
+      scaleY,
+      (-canvas.width / 2) * scaleX,
+      (-canvas.height / 2) * scaleY,
+    );
+    pattern.setTransform(pCtx.getTransform());
+    ctx.strokeStyle = pattern;
   }
 
   /**
