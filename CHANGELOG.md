@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11248](https://github.com/fabricjs/fabric.js/pull/11248)
 - chore(deps-dev): bump vite from 8.3.8 to 8.4.0 in the vite group [#11247](https://github.com/fabricjs/fabric.js/pull/11247)
 - chore(deps-dev): bump vite from 8.3.6 to 8.3.8 in the vite group across 1 directory [#11223](https://github.com/fabricjs/fabric.js/pull/11223)
@@ -25,8 +26,6 @@
 - chore(deps-dev): bump oxlint-tsgolint from 7.0.2004 to 7.0.2005 [#11203](https://github.com/fabricjs/fabric.js/pull/11203)
 - chore(pnpm): upgrade workspace to pnpm 11 [#11197](https://github.com/fabricjs/fabric.js/pull/11197)
 - chore(release): add pnpm versionbump command [#11200](https://github.com/fabricjs/fabric.js/pull/11200)
--  fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
-- fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - chore(): Publish 7.5.0b1 [#11194](https://github.com/fabricjs/fabric.js/pull/11194)
 - fix(parser): ignore empty declarations in SVG style attributes instead of failing the import [#11185](https://github.com/fabricjs/fabric.js/pull/11185)
 - fix(): make unit tests typecheck finally green [#11183](https://github.com/fabricjs/fabric.js/pull/11183)
