@@ -15,7 +15,7 @@
     "@astrojs/mdx": "8.1.6",
     "@astrojs/react": "7.1.9",
     "@astrojs/sitemap": "3.7.6",
-    "@astrojs/starlight": "0.43.1",
+    "@astrojs/starlight": "0.43.2",
     "@codemirror/lang-javascript": "6.2.5",
     "@codemirror/state": "6.7.6",
     "@types/jsdom": "catalog:",
