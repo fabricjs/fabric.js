@@ -176,16 +176,12 @@ const createTransformedGradient = (
       const det = a * d - b * c,
         nx = d * vx - b * vy,
         ny = -c * vx + a * vy,
-        nLenSq = nx * nx + ny * ny;
-      if (!det || !nLenSq) {
+        factor = (vLenSq * det) / (nx * nx + ny * ny);
+      if (!det || !Number.isFinite(factor)) {
         return null;
       }
-      const factor = (vLenSq * det) / nLenSq;
       qx2 = qx1 + nx * factor;
       qy2 = qy1 + ny * factor;
-      if (!Number.isFinite(qx2) || !Number.isFinite(qy2)) {
-        return null;
-      }
     }
     liveGradient = ctx.createLinearGradient(qx1, qy1, qx2, qy2);
   } else {
@@ -1321,10 +1317,6 @@ export class FabricObject<
         x: rawWidth,
         y: rawHeight,
       });
-
-    if (!scaleX || !scaleY) {
-      return null;
-    }
 
     return {
       // ALIASING_LIMIT pads the no-repeat pattern to avoid edge bleed
