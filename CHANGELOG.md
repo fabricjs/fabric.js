@@ -3,6 +3,10 @@
 ## [next]
 
 - fix(Group): update the coords of the objects when subTargetCheck is enabled [#11218](https://github.com/fabricjs/fabric.js/pull/11218)
+- chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11248](https://github.com/fabricjs/fabric.js/pull/11248)
+- chore(deps-dev): bump vite from 8.3.8 to 8.4.0 in the vite group [#11247](https://github.com/fabricjs/fabric.js/pull/11247)
+- chore(deps-dev): bump vite from 8.3.6 to 8.3.8 in the vite group across 1 directory [#11223](https://github.com/fabricjs/fabric.js/pull/11223)
+- chore(deps-dev): bump fast-check from 4.10.2 to 4.10.3 [#11232](https://github.com/fabricjs/fabric.js/pull/11232)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11230](https://github.com/fabricjs/fabric.js/pull/11230)
 - fix(IText): keep the hidden textarea in sync in insertChars and removeChars [#11217](https://github.com/fabricjs/fabric.js/pull/11217)
 - fix(Canvas): restore the canvas state when toCanvasElement throws [#11225](https://github.com/fabricjs/fabric.js/pull/11225)
