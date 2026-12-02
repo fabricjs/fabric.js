@@ -164,36 +164,32 @@ const createTransformedGradient = (
 ): CanvasGradient | null => {
   let liveGradient: CanvasGradient;
   if (gradient.type === 'linear') {
-    const { x1, y1, x2, y2 } = gradient.coords,
-      vx = x2 - x1,
-      vy = y2 - y1,
-      vLenSq = vx * vx + vy * vy,
-      qx1 = a * x1 + c * y1 + e,
-      qy1 = b * x1 + d * y1 + f;
-    let qx2 = qx1,
-      qy2 = qy1;
+    const { x1, y1, x2, y2 } = gradient.coords;
+    const vx = x2 - x1;
+    const vy = y2 - y1;
+    const vLenSq = vx * vx + vy * vy;
+    const qx1 = a * x1 + c * y1 + e;
+    const qy1 = b * x1 + d * y1 + f;
+    let qx2 = qx1;
+    let qy2 = qy1;
     if (vLenSq > 0) {
       // Transform the gradient axis normal by A^-T so isochromes stay exact under non-uniform scale/skew
-      const det = a * d - b * c,
-        nx = d * vx - b * vy,
-        ny = -c * vx + a * vy,
-        nLenSq = nx * nx + ny * ny;
-      if (!det || !nLenSq) {
+      const det = a * d - b * c;
+      const nx = d * vx - b * vy;
+      const ny = -c * vx + a * vy;
+      const factor = (vLenSq * det) / (nx * nx + ny * ny);
+      if (!det || !Number.isFinite(factor)) {
         return null;
       }
-      const factor = (vLenSq * det) / nLenSq;
       qx2 = qx1 + nx * factor;
       qy2 = qy1 + ny * factor;
-      if (!Number.isFinite(qx2) || !Number.isFinite(qy2)) {
-        return null;
-      }
     }
     liveGradient = ctx.createLinearGradient(qx1, qy1, qx2, qy2);
   } else {
     // Only similarity transforms (uniform scale + rotation/reflection) keep radial circles circular
-    const lenXSq = a * a + b * b,
-      lenYSq = c * c + d * d,
-      maxLenSq = Math.max(lenXSq, lenYSq);
+    const lenXSq = a * a + b * b;
+    const lenYSq = c * c + d * d;
+    const maxLenSq = Math.max(lenXSq, lenYSq);
     if (
       !maxLenSq ||
       Math.abs(lenXSq - lenYSq) > 1e-6 * maxLenSq ||
@@ -201,8 +197,8 @@ const createTransformedGradient = (
     ) {
       return null;
     }
-    const scale = Math.sqrt((lenXSq + lenYSq) / 2),
-      { x1, y1, r1, x2, y2, r2 } = gradient.coords;
+    const scale = Math.sqrt((lenXSq + lenYSq) / 2);
+    const { x1, y1, r1, x2, y2, r2 } = gradient.coords;
     liveGradient = ctx.createRadialGradient(
       a * x1 + c * y1 + e,
       b * x1 + d * y1 + f,
@@ -1264,9 +1260,9 @@ export class FabricObject<
   private _getStrokeGradientMatrix(
     gradient: Gradient<'linear'> | Gradient<'radial'>,
   ): TMat2D {
-    const offsetX = -this.width / 2 + gradient.offsetX || 0,
-      offsetY = -this.height / 2 + gradient.offsetY || 0,
-      scaling = this.strokeUniform ? this.getObjectScaling() : null;
+    const offsetX = -this.width / 2 + gradient.offsetX || 0;
+    const offsetY = -this.height / 2 + gradient.offsetY || 0;
+    const scaling = this.strokeUniform ? this.getObjectScaling() : null;
     return multiplyTransformMatrixArray([
       scaling && [scaling.x, 0, 0, scaling.y, 0, 0],
       gradient.gradientUnits === 'percentage'
@@ -1297,8 +1293,8 @@ export class FabricObject<
     if (!pattern) {
       return;
     }
-    const Matrix = ctx.getTransform().constructor as typeof DOMMatrix,
-      patternMatrix = new Matrix();
+    const Matrix = ctx.getTransform().constructor as typeof DOMMatrix;
+    const patternMatrix = new Matrix();
     if (this.strokeUniform) {
       const scaling = this.getObjectScaling();
       patternMatrix.scaleSelf(scaling.x, scaling.y);
@@ -1315,31 +1311,27 @@ export class FabricObject<
   }
 
   private _getStrokeGradientPatternDimensions() {
-    const objectScaling = this.getObjectScaling(),
-      zoom = this.canvas ? this.canvas.getZoom() : 1,
-      baseScaleX = objectScaling.x * zoom,
-      baseScaleY = objectScaling.y * zoom;
+    const objectScaling = this.getObjectScaling();
+    const zoom = this.canvas ? this.canvas.getZoom() : 1;
+    const baseScaleX = objectScaling.x * zoom;
+    const baseScaleY = objectScaling.y * zoom;
     if (!baseScaleX || !baseScaleY) {
       return null;
     }
-    const uniformScaleX = this.strokeUniform ? objectScaling.x : 1,
-      uniformScaleY = this.strokeUniform ? objectScaling.y : 1,
-      boxWidth = this.width + this.strokeWidth / uniformScaleX,
-      boxHeight = this.height + this.strokeWidth / uniformScaleY,
-      rawWidth = boxWidth * baseScaleX,
-      rawHeight = boxHeight * baseScaleY,
-      { zoomX: scaleX, zoomY: scaleY } = this._limitCacheSize({
-        width: Math.ceil(rawWidth + ALIASING_LIMIT),
-        height: Math.ceil(rawHeight + ALIASING_LIMIT),
-        zoomX: baseScaleX,
-        zoomY: baseScaleY,
-        x: rawWidth,
-        y: rawHeight,
-      });
-
-    if (!scaleX || !scaleY) {
-      return null;
-    }
+    const uniformScaleX = this.strokeUniform ? objectScaling.x : 1;
+    const uniformScaleY = this.strokeUniform ? objectScaling.y : 1;
+    const boxWidth = this.width + this.strokeWidth / uniformScaleX;
+    const boxHeight = this.height + this.strokeWidth / uniformScaleY;
+    const rawWidth = boxWidth * baseScaleX;
+    const rawHeight = boxHeight * baseScaleY;
+    const { zoomX: scaleX, zoomY: scaleY } = this._limitCacheSize({
+      width: Math.ceil(rawWidth + ALIASING_LIMIT),
+      height: Math.ceil(rawHeight + ALIASING_LIMIT),
+      zoomX: baseScaleX,
+      zoomY: baseScaleY,
+      x: rawWidth,
+      y: rawHeight,
+    });
 
     return {
       // ALIASING_LIMIT pads the no-repeat pattern to avoid edge bleed
@@ -1371,10 +1363,10 @@ export class FabricObject<
       return;
     }
     const pCanvas = createCanvasElementFor({
-        width: dims.width,
-        height: dims.height,
-      }),
-      pCtx = pCanvas.getContext('2d');
+      width: dims.width,
+      height: dims.height,
+    });
+    const pCtx = pCanvas.getContext('2d');
     if (!pCtx) {
       return;
     }
