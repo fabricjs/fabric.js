@@ -507,22 +507,13 @@ const percentageGradientStrokeScalingAndUniform: renderTestType = {
     'percentage gradient stroke respects strokeUniform and non-uniform group scaling when zoomed',
   golden: 'percentageGradientStrokeScalingAndUniform.png',
   percentage: 0.02,
-  size: [340, 240],
+  size: [340, 320],
   async renderFunction(canvas, fabric) {
     canvas.backgroundColor = 'white';
     canvas.setZoom(0.5);
-    const makeGradient = () =>
-      new fabric.Gradient({
-        type: 'linear',
-        gradientUnits: 'percentage',
-        coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
-        colorStops: [
-          { offset: 0, color: 'red' },
-          { offset: 1, color: 'blue' },
-        ],
-      });
 
-    const uniformRect = new fabric.Rect({
+    // Diagonal linear percentage gradient + strokeUniform: true (tests A^-T normal transform)
+    const uniformLinearRect = new fabric.Rect({
       left: 60,
       top: 40,
       originX: 'left',
@@ -534,26 +525,69 @@ const percentageGradientStrokeScalingAndUniform: renderTestType = {
       fill: '',
       strokeWidth: 30,
       strokeUniform: true,
-      stroke: makeGradient(),
+      stroke: new fabric.Gradient({
+        type: 'linear',
+        gradientUnits: 'percentage',
+        coords: { x1: 0, y1: 0, x2: 1, y2: 1 },
+        colorStops: [
+          { offset: 0, color: 'red' },
+          { offset: 0.5, color: 'lime' },
+          { offset: 1, color: 'blue' },
+        ],
+      }),
     });
 
+    // Horizontal linear percentage gradient inside non-uniformly scaled Group (strokeUniform: false)
     const groupRect = new fabric.Rect({
       width: 240,
       height: 240,
       fill: '',
       strokeWidth: 30,
-      stroke: makeGradient(),
+      stroke: new fabric.Gradient({
+        type: 'linear',
+        gradientUnits: 'percentage',
+        coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+        colorStops: [
+          { offset: 0, color: 'red' },
+          { offset: 1, color: 'blue' },
+        ],
+      }),
     });
     const group = new fabric.Group([groupRect], {
       left: 60,
-      top: 260,
+      top: 240,
       originX: 'left',
       originY: 'top',
       scaleX: 2,
       scaleY: 0.5,
     });
 
-    canvas.add(uniformRect, group);
+    // Anisotropic radial percentage gradient + strokeUniform: true (exercises pattern.setTransform fallback)
+    const uniformRadialRect = new fabric.Rect({
+      left: 60,
+      top: 430,
+      originX: 'left',
+      originY: 'top',
+      width: 240,
+      height: 240,
+      scaleX: 2,
+      scaleY: 0.5,
+      fill: '',
+      strokeWidth: 30,
+      strokeUniform: true,
+      stroke: new fabric.Gradient({
+        type: 'radial',
+        gradientUnits: 'percentage',
+        coords: { x1: 0.5, y1: 0.5, r1: 0.4, x2: 0.5, y2: 0.5, r2: 0.75 },
+        colorStops: [
+          { offset: 0, color: 'red' },
+          { offset: 0.5, color: 'yellow' },
+          { offset: 1, color: 'blue' },
+        ],
+      }),
+    });
+
+    canvas.add(uniformLinearRect, group, uniformRadialRect);
     canvas.renderAll();
   },
 };

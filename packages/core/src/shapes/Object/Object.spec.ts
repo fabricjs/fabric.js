@@ -1510,35 +1510,80 @@ describe('Object', () => {
       });
       testCanvas.setZoom(zoom);
       const patternSource = createCanvasElementFor({ width: 4, height: 4 });
-      const fillers = [
-        new Gradient({
-          type: 'linear',
-          gradientUnits: 'percentage',
-          coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
-          colorStops: [
-            { offset: 0, color: 'red' },
-            { offset: 1, color: 'blue' },
-          ],
-        }),
-        new Pattern({
-          source: patternSource,
-          patternTransform: [2, 0, 0, 0.5, 5, 10],
-        }),
-      ];
-      for (const stroke of fillers) {
-        const rect = new Rect({
+      const cases = [
+        {
           width: 100,
           height: 80,
+          expectPatternFallback: false,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'percentage',
+            coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 100,
+          expectPatternFallback: false,
+          stroke: new Gradient({
+            type: 'radial',
+            gradientUnits: 'percentage',
+            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          expectPatternFallback: true,
+          stroke: new Gradient({
+            type: 'radial',
+            gradientUnits: 'percentage',
+            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          expectPatternFallback: false,
+          stroke: new Pattern({
+            source: patternSource,
+            patternTransform: [2, 0, 0, 0.5, 5, 10],
+          }),
+        },
+      ];
+      for (const { width, height, expectPatternFallback, stroke } of cases) {
+        const rect = new Rect({
+          width,
+          height,
           scaleX: 1.5,
           strokeWidth: 10,
           strokeDashOffset: 3,
           stroke,
         });
+        const fallbackSpy = vi.spyOn(
+          rect,
+          '_applyPatternForTransformedGradient',
+        );
         testCanvas.add(rect);
         const ctx = testCanvas.getContext();
         ctx.save();
         ctx.setLineDash([4, 2]);
         rect._setStrokeStyles(ctx, rect);
+        expect(fallbackSpy).toHaveBeenCalledTimes(
+          expectPatternFallback ? 1 : 0,
+        );
         const { a, b, c, d, e, f } = ctx.getTransform();
         expect([a, b, c, d, e, f]).toEqual([1, 0, 0, 1, 0, 0]);
         expect(ctx.lineWidth).toBe(10);
@@ -1663,6 +1708,68 @@ describe('Object', () => {
       expectBlue(uniformCtx, 125, 37);
       expectPurple(uniformCtx, 75, 25);
       expect(pixelAt(uniformCtx, 75, 34)).toEqual([255, 255, 255, 255]);
+
+      // 3. Diagonal percentage linear gradient on a 4:1 rect (verifies A^-T normal transform)
+      // At zoom 0.5: path spans x in [25, 125], y in [25, 50]; top-right & bottom-left must be 0.5 (purple)
+      const diagCtx = renderZoomed(
+        new Rect({
+          left: 40,
+          top: 40,
+          originX: 'left',
+          originY: 'top',
+          width: 200,
+          height: 50,
+          fill: '',
+          strokeWidth: 20,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'percentage',
+            coords: { x1: 0, y1: 0, x2: 1, y2: 1 },
+            colorStops: [
+              { offset: 0, color: 'rgb(255, 0, 0)' },
+              { offset: 1, color: 'rgb(0, 0, 255)' },
+            ],
+          }),
+          objectCaching,
+        }),
+      );
+      expectRed(diagCtx, 25, 25);
+      expectBlue(diagCtx, 125, 50);
+      expectPurple(diagCtx, 125, 25);
+      expectPurple(diagCtx, 25, 50);
+
+      // 4. Anisotropic radial percentage gradient fallback with strokeUniform: true
+      // Expected uniform 10px borders on all sides: x in [20, 130], y in [20, 55]
+      const radialCtx = renderZoomed(
+        new Rect({
+          left: 40,
+          top: 40,
+          originX: 'left',
+          originY: 'top',
+          width: 100,
+          height: 100,
+          scaleX: 2,
+          scaleY: 0.5,
+          fill: '',
+          strokeWidth: 20,
+          strokeUniform: true,
+          stroke: new Gradient({
+            type: 'radial',
+            gradientUnits: 'percentage',
+            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+            colorStops: [
+              { offset: 0, color: 'rgb(255, 0, 0)' },
+              { offset: 1, color: 'rgb(0, 0, 255)' },
+            ],
+          }),
+          objectCaching,
+        }),
+      );
+      expectBlue(radialCtx, 25, 37);
+      expect(pixelAt(radialCtx, 34, 37)).toEqual([255, 255, 255, 255]);
+      expectBlue(radialCtx, 125, 37);
+      expectBlue(radialCtx, 75, 25);
+      expect(pixelAt(radialCtx, 75, 34)).toEqual([255, 255, 255, 255]);
     },
   );
 

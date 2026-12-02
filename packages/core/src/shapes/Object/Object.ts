@@ -18,6 +18,7 @@ import { Shadow } from '../../Shadow';
 import type {
   TDegree,
   TFiller,
+  TMat2D,
   TSize,
   TCacheCanvasDimensions,
   Abortable,
@@ -33,7 +34,11 @@ import {
   toDataURL,
   toBlob,
 } from '../../util/misc/dom';
-import { invertTransform, qrDecompose } from '../../util/misc/matrix';
+import {
+  invertTransform,
+  multiplyTransformMatrixArray,
+  qrDecompose,
+} from '../../util/misc/matrix';
 import { enlivenObjectEnlivables } from '../../util/misc/objectEnlive';
 import {
   resetObjectTransform,
@@ -150,6 +155,67 @@ export type DrawContext =
       zoomY: number;
     }
   | Record<string, never>;
+
+const createTransformedGradient = (
+  ctx: CanvasRenderingContext2D,
+  gradient: Gradient<'linear'> | Gradient<'radial'>,
+  [a, b, c, d, e, f]: TMat2D,
+): CanvasGradient | null => {
+  let liveGradient: CanvasGradient;
+  if (gradient.type === 'linear') {
+    const { x1, y1, x2, y2 } = gradient.coords,
+      vx = x2 - x1,
+      vy = y2 - y1,
+      vLenSq = vx * vx + vy * vy,
+      qx1 = a * x1 + c * y1 + e,
+      qy1 = b * x1 + d * y1 + f;
+    let qx2 = qx1,
+      qy2 = qy1;
+    if (vLenSq > 0) {
+      // Transform the gradient axis normal by A^-T so isochromes stay exact under non-uniform scale/skew
+      const det = a * d - b * c,
+        nx = d * vx - b * vy,
+        ny = -c * vx + a * vy,
+        nLenSq = nx * nx + ny * ny;
+      if (!det || !nLenSq) {
+        return null;
+      }
+      const factor = (vLenSq * det) / nLenSq;
+      qx2 = qx1 + nx * factor;
+      qy2 = qy1 + ny * factor;
+      if (!Number.isFinite(qx2) || !Number.isFinite(qy2)) {
+        return null;
+      }
+    }
+    liveGradient = ctx.createLinearGradient(qx1, qy1, qx2, qy2);
+  } else {
+    // Only similarity transforms (uniform scale + rotation/reflection) keep radial circles circular
+    const lenXSq = a * a + b * b,
+      lenYSq = c * c + d * d,
+      maxLenSq = Math.max(lenXSq, lenYSq);
+    if (
+      !maxLenSq ||
+      Math.abs(lenXSq - lenYSq) > 1e-6 * maxLenSq ||
+      Math.abs(a * c + b * d) > 1e-6 * maxLenSq
+    ) {
+      return null;
+    }
+    const scale = Math.sqrt((lenXSq + lenYSq) / 2),
+      { x1, y1, r1, x2, y2, r2 } = gradient.coords;
+    liveGradient = ctx.createRadialGradient(
+      a * x1 + c * y1 + e,
+      b * x1 + d * y1 + f,
+      r1 * scale,
+      a * x2 + c * y2 + e,
+      b * x2 + d * y2 + f,
+      r2 * scale,
+    );
+  }
+  gradient.colorStops.forEach(({ color, offset }) => {
+    liveGradient.addColorStop(offset, color);
+  });
+  return liveGradient;
+};
 
 /**
  * Root object class from which all 2d shape classes inherit from
@@ -992,12 +1058,8 @@ export class FabricObject<
     }
     if (isPattern(stroke)) {
       this._applyStrokePattern(ctx, stroke);
-    } else if (this._needsPatternForGradientStroke(stroke)) {
-      // need to transform gradient in a pattern.
-      // this is a slow process. If you are hitting this codepath, and the object
-      // is not using caching, you should consider switching it on.
-      // we need a canvas as big as the current object caching canvas.
-      this._applyPatternForTransformedGradient(ctx, stroke);
+    } else if (this._needsTransformedGradientStroke(stroke)) {
+      this._applyTransformedGradientStroke(ctx, stroke);
     } else {
       ctx.strokeStyle = stroke.toLive(ctx)!;
       this._applyPatternGradientTransform(ctx, stroke);
@@ -1171,7 +1233,7 @@ export class FabricObject<
     ctx.restore();
   }
 
-  private _needsPatternForGradientStroke(
+  private _needsTransformedGradientStroke(
     gradient: Gradient<'linear'> | Gradient<'radial'>,
   ) {
     if (gradient.gradientUnits === 'percentage' || gradient.gradientTransform) {
@@ -1182,6 +1244,37 @@ export class FabricObject<
     }
     const scaling = this.getObjectScaling();
     return scaling.x !== 1 || scaling.y !== 1;
+  }
+
+  private _getStrokeGradientMatrix(
+    gradient: Gradient<'linear'> | Gradient<'radial'>,
+  ): TMat2D {
+    const offsetX = -this.width / 2 + gradient.offsetX || 0,
+      offsetY = -this.height / 2 + gradient.offsetY || 0,
+      scaling = this.strokeUniform ? this.getObjectScaling() : null;
+    return multiplyTransformMatrixArray([
+      scaling && [scaling.x, 0, 0, scaling.y, 0, 0],
+      gradient.gradientUnits === 'percentage'
+        ? [this.width, 0, 0, this.height, offsetX, offsetY]
+        : [1, 0, 0, 1, offsetX, offsetY],
+      gradient.gradientTransform,
+    ]);
+  }
+
+  private _applyTransformedGradientStroke(
+    ctx: CanvasRenderingContext2D,
+    gradient: Gradient<'linear'> | Gradient<'radial'>,
+  ) {
+    const liveGradient = createTransformedGradient(
+      ctx,
+      gradient,
+      this._getStrokeGradientMatrix(gradient),
+    );
+    if (liveGradient) {
+      ctx.strokeStyle = liveGradient;
+      return;
+    }
+    this._applyPatternForTransformedGradient(ctx, gradient);
   }
 
   private _applyStrokePattern(ctx: CanvasRenderingContext2D, filler: Pattern) {
@@ -1207,22 +1300,24 @@ export class FabricObject<
   }
 
   private _getStrokeGradientPatternDimensions() {
-    const totalScaling = this.getTotalObjectScaling();
-    if (!totalScaling.x || !totalScaling.y) {
+    const objectScaling = this.getObjectScaling(),
+      zoom = this.canvas ? this.canvas.getZoom() : 1,
+      baseScaleX = objectScaling.x * zoom,
+      baseScaleY = objectScaling.y * zoom;
+    if (!baseScaleX || !baseScaleY) {
       return null;
     }
-    const scaling = this.strokeUniform
-        ? this.getObjectScaling()
-        : new Point(1, 1),
-      boxWidth = this.width + this.strokeWidth / scaling.x,
-      boxHeight = this.height + this.strokeWidth / scaling.y,
-      rawWidth = boxWidth * totalScaling.x,
-      rawHeight = boxHeight * totalScaling.y,
+    const uniformScaleX = this.strokeUniform ? objectScaling.x : 1,
+      uniformScaleY = this.strokeUniform ? objectScaling.y : 1,
+      boxWidth = this.width + this.strokeWidth / uniformScaleX,
+      boxHeight = this.height + this.strokeWidth / uniformScaleY,
+      rawWidth = boxWidth * baseScaleX,
+      rawHeight = boxHeight * baseScaleY,
       { zoomX: scaleX, zoomY: scaleY } = this._limitCacheSize({
         width: Math.ceil(rawWidth + ALIASING_LIMIT),
         height: Math.ceil(rawHeight + ALIASING_LIMIT),
-        zoomX: totalScaling.x,
-        zoomY: totalScaling.y,
+        zoomX: baseScaleX,
+        zoomY: baseScaleY,
         x: rawWidth,
         y: rawHeight,
       });
@@ -1237,8 +1332,8 @@ export class FabricObject<
       height: Math.ceil(boxHeight * scaleY + ALIASING_LIMIT),
       scaleX,
       scaleY,
-      uniformScaleX: scaling.x,
-      uniformScaleY: scaling.y,
+      uniformScaleX,
+      uniformScaleY,
     };
   }
 
