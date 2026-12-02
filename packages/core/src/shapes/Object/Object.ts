@@ -33,7 +33,11 @@ import {
   toDataURL,
   toBlob,
 } from '../../util/misc/dom';
-import { invertTransform, qrDecompose } from '../../util/misc/matrix';
+import {
+  invertTransform,
+  multiplyTransformMatrices,
+  qrDecompose,
+} from '../../util/misc/matrix';
 import { enlivenObjectEnlivables } from '../../util/misc/objectEnlive';
 import {
   resetObjectTransform,
@@ -857,7 +861,11 @@ export class FabricObject<
     context.parentClipPaths.push(clipPath);
     if (clipPath.absolutePositioned) {
       const m = invertTransform(this.calcTransformMatrix());
-      ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+      ctx.transform(...m);
+      const exportTransform = this.canvas?._sourceToExportTransform;
+      if (exportTransform) {
+        ctx.transform(...exportTransform);
+      }
     }
     clipPath.transform(ctx);
     clipPath.drawObject(ctx, true, context);
@@ -1292,6 +1300,7 @@ export class FabricObject<
    */
   toCanvasElement(options: ObjectToCanvasElementOptions = {}) {
     const origParams = saveObjectTransform(this),
+      originalTransform = this.calcTransformMatrix(),
       originalGroup = this.group,
       originalShadow = this.shadow,
       abs = Math.abs,
@@ -1347,6 +1356,10 @@ export class FabricObject<
       new Point(canvas.width / 2, canvas.height / 2),
       CENTER,
       CENTER,
+    );
+    canvas._sourceToExportTransform = multiplyTransformMatrices(
+      this.calcTransformMatrix(),
+      invertTransform(originalTransform),
     );
     const originalCanvas = this.canvas;
     // static canvas and canvas have both an array of InteractiveObjects
