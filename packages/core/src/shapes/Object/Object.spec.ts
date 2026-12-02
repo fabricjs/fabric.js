@@ -10,6 +10,8 @@ import {
   Canvas,
   config,
   FabricImage,
+  Gradient,
+  Pattern,
   Point,
   runningAnimations,
   StaticCanvas,
@@ -17,6 +19,7 @@ import {
   Object,
 } from '../../../../../fabric';
 import { toFixed } from '../../util';
+import { createCanvasElementFor } from '../../util/misc/dom';
 
 describe('Object', () => {
   const canvas = new StaticCanvas(undefined, { enableRetinaScaling: false });
@@ -1497,6 +1500,415 @@ describe('Object', () => {
       'zoom factor Y gets updated to represent the shrink',
     ).toBe((zoomY * config.maxCacheSideLimit) / height);
   });
+
+  it.each([0.5, 2])(
+    '_setStrokeStyles with a transformed gradient or pattern keeps ctx transform, stroke width, and dashes intact at zoom %s',
+    (zoom) => {
+      const testCanvas = new StaticCanvas(undefined, {
+        enableRetinaScaling: false,
+        renderOnAddRemove: false,
+      });
+      testCanvas.setZoom(zoom);
+      const patternSource = createCanvasElementFor({ width: 4, height: 4 });
+      const cases = [
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'percentage',
+            coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'percentage',
+            coords: { x1: 0, y1: 0, x2: 0, y2: 0 },
+            colorStops: [{ offset: 0, color: 'red' }],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: true,
+          expectIdentityTransform: true,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'pixels',
+            gradientTransform: [0, 0, 0, 0, 0, 0],
+            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
+            colorStops: [{ offset: 0, color: 'red' }],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: true,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'pixels',
+            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1,
+          strokeUniform: true,
+          expectPatternFallback: false,
+          expectIdentityTransform: false,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'pixels',
+            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
+            colorStops: [{ offset: 0, color: 'red' }],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: false,
+          expectIdentityTransform: false,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'pixels',
+            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
+            colorStops: [{ offset: 0, color: 'red' }],
+          }),
+        },
+        {
+          width: 100,
+          height: 100,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Gradient({
+            type: 'radial',
+            gradientUnits: 'percentage',
+            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: true,
+          expectIdentityTransform: true,
+          stroke: new Gradient({
+            type: 'radial',
+            gradientUnits: 'percentage',
+            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Pattern({
+            source: patternSource,
+            patternTransform: [2, 0, 0, 0.5, 5, 10],
+          }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: true,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Pattern({ source: patternSource }),
+        },
+        {
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeUniform: false,
+          expectPatternFallback: false,
+          expectIdentityTransform: true,
+          stroke: new Pattern({
+            source: null as unknown as HTMLCanvasElement,
+          }),
+        },
+      ];
+      for (const {
+        width,
+        height,
+        scaleX,
+        strokeUniform,
+        expectPatternFallback,
+        expectIdentityTransform,
+        stroke,
+      } of cases) {
+        const rect = new Rect({
+          width,
+          height,
+          scaleX,
+          strokeUniform,
+          strokeWidth: 10,
+          strokeDashOffset: 3,
+          stroke,
+        });
+        const fallbackSpy = vi.spyOn(
+          rect,
+          '_applyPatternForTransformedGradient',
+        );
+        testCanvas.add(rect);
+        const ctx = testCanvas.getContext();
+        ctx.save();
+        ctx.setLineDash([4, 2]);
+        rect._setStrokeStyles(ctx, rect);
+        expect(fallbackSpy).toHaveBeenCalledTimes(
+          expectPatternFallback ? 1 : 0,
+        );
+        const { a, b, c, d, e, f } = ctx.getTransform();
+        expect([a, b, c, d]).toEqual([1, 0, 0, 1]);
+        if (expectIdentityTransform) {
+          expect([e, f]).toEqual([0, 0]);
+        }
+        expect(ctx.lineWidth).toBe(10);
+        expect(ctx.getLineDash()).toEqual([4, 2]);
+        expect(ctx.lineDashOffset).toBe(3);
+        ctx.restore();
+        testCanvas.remove(rect);
+      }
+
+      // Guard branches: empty stroke and zero zoom on pattern fallback
+      const ctx = testCanvas.getContext();
+      const emptyRect = new Rect({ width: 100, height: 80, stroke: null });
+      emptyRect._setStrokeStyles(ctx, emptyRect);
+      testCanvas.setZoom(0);
+      const zeroZoomRect = new Rect({
+        width: 100,
+        height: 80,
+        strokeWidth: 10,
+        stroke: new Gradient({
+          type: 'radial',
+          gradientUnits: 'percentage',
+          coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+          colorStops: [{ offset: 0, color: 'red' }],
+        }),
+      });
+      testCanvas.add(zeroZoomRect);
+      zeroZoomRect._setStrokeStyles(ctx, zeroZoomRect);
+    },
+  );
+
+  it.each([true, false])(
+    'percentage gradient stroke respects non-uniform group scaling and strokeUniform (objectCaching: %s)',
+    (objectCaching) => {
+      const makeGradient = () =>
+        new Gradient({
+          type: 'linear',
+          gradientUnits: 'percentage',
+          coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+          colorStops: [
+            { offset: 0, color: 'rgb(255, 0, 0)' },
+            { offset: 1, color: 'rgb(0, 0, 255)' },
+          ],
+        });
+      const renderZoomed = (obj: Rect | Group) => {
+        const testCanvas = new StaticCanvas(undefined, {
+          width: 200,
+          height: 100,
+          backgroundColor: 'white',
+          enableRetinaScaling: false,
+          renderOnAddRemove: false,
+        });
+        testCanvas.setZoom(0.5);
+        testCanvas.add(obj);
+        testCanvas.renderAll();
+        return testCanvas.getContext();
+      };
+      const pixelAt = (ctx: CanvasRenderingContext2D, x: number, y: number) =>
+        Array.from(ctx.getImageData(x, y, 1, 1).data);
+      const expectRed = (
+        ctx: CanvasRenderingContext2D,
+        x: number,
+        y: number,
+      ) => {
+        const [r, , b] = pixelAt(ctx, x, y);
+        expect(r).toBeGreaterThan(200);
+        expect(b).toBeLessThan(50);
+      };
+      const expectBlue = (
+        ctx: CanvasRenderingContext2D,
+        x: number,
+        y: number,
+      ) => {
+        const [r, , b] = pixelAt(ctx, x, y);
+        expect(b).toBeGreaterThan(200);
+        expect(r).toBeLessThan(50);
+      };
+      const expectPurple = (
+        ctx: CanvasRenderingContext2D,
+        x: number,
+        y: number,
+      ) => {
+        const [r, g, b] = pixelAt(ctx, x, y);
+        expect(r).toBeGreaterThan(80);
+        expect(b).toBeGreaterThan(80);
+        expect(g).toBeLessThan(30);
+      };
+
+      // 1. Non-uniform group scaling with strokeUniform: false
+      // Expected vertical borders: 20 * 2 * 0.5 = 20px (x in [20, 40] and [120, 140])
+      // Expected horizontal borders: 20 * 0.5 * 0.5 = 5px (y in [20, 25] and [45, 50])
+      const groupCtx = renderZoomed(
+        new Group(
+          [
+            new Rect({
+              width: 100,
+              height: 100,
+              fill: '',
+              strokeWidth: 20,
+              stroke: makeGradient(),
+              objectCaching,
+            }),
+          ],
+          {
+            left: 40,
+            top: 40,
+            originX: 'left',
+            originY: 'top',
+            scaleX: 2,
+            scaleY: 0.5,
+            objectCaching,
+          },
+        ),
+      );
+      expectRed(groupCtx, 35, 35);
+      expectBlue(groupCtx, 125, 35);
+      expectPurple(groupCtx, 80, 22);
+      // Hollow interior right below the 5px top stroke
+      expect(pixelAt(groupCtx, 80, 28)).toEqual([255, 255, 255, 255]);
+
+      // 2. Non-uniform object scaling with strokeUniform: true
+      // Expected uniform 10px borders on all sides: x in [20, 130], y in [20, 55]
+      const uniformCtx = renderZoomed(
+        new Rect({
+          left: 40,
+          top: 40,
+          originX: 'left',
+          originY: 'top',
+          width: 100,
+          height: 100,
+          scaleX: 2,
+          scaleY: 0.5,
+          fill: '',
+          strokeWidth: 20,
+          strokeUniform: true,
+          stroke: makeGradient(),
+          objectCaching,
+        }),
+      );
+      expectRed(uniformCtx, 25, 37);
+      expect(pixelAt(uniformCtx, 34, 37)).toEqual([255, 255, 255, 255]);
+      expectBlue(uniformCtx, 125, 37);
+      expectPurple(uniformCtx, 75, 25);
+      expect(pixelAt(uniformCtx, 75, 34)).toEqual([255, 255, 255, 255]);
+
+      // 3. Diagonal percentage linear gradient on a 4:1 rect (verifies A^-T normal transform)
+      // At zoom 0.5: path spans x in [25, 125], y in [25, 50]; top-right & bottom-left must be 0.5 (purple)
+      const diagCtx = renderZoomed(
+        new Rect({
+          left: 40,
+          top: 40,
+          originX: 'left',
+          originY: 'top',
+          width: 200,
+          height: 50,
+          fill: '',
+          strokeWidth: 20,
+          stroke: new Gradient({
+            type: 'linear',
+            gradientUnits: 'percentage',
+            coords: { x1: 0, y1: 0, x2: 1, y2: 1 },
+            colorStops: [
+              { offset: 0, color: 'rgb(255, 0, 0)' },
+              { offset: 1, color: 'rgb(0, 0, 255)' },
+            ],
+          }),
+          objectCaching,
+        }),
+      );
+      expectRed(diagCtx, 25, 25);
+      expectBlue(diagCtx, 125, 50);
+      expectPurple(diagCtx, 125, 25);
+      expectPurple(diagCtx, 25, 50);
+
+      // 4. Anisotropic radial percentage gradient fallback with strokeUniform: true
+      // Expected uniform 10px borders on all sides: x in [20, 130], y in [20, 55]
+      const radialCtx = renderZoomed(
+        new Rect({
+          left: 40,
+          top: 40,
+          originX: 'left',
+          originY: 'top',
+          width: 100,
+          height: 100,
+          scaleX: 2,
+          scaleY: 0.5,
+          fill: '',
+          strokeWidth: 20,
+          strokeUniform: true,
+          stroke: new Gradient({
+            type: 'radial',
+            gradientUnits: 'percentage',
+            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+            colorStops: [
+              { offset: 0, color: 'rgb(255, 0, 0)' },
+              { offset: 1, color: 'rgb(0, 0, 255)' },
+            ],
+          }),
+          objectCaching,
+        }),
+      );
+      expectBlue(radialCtx, 25, 37);
+      expect(pixelAt(radialCtx, 34, 37)).toEqual([255, 255, 255, 255]);
+      expectBlue(radialCtx, 125, 37);
+      expectBlue(radialCtx, 75, 25);
+      expect(pixelAt(radialCtx, 75, 34)).toEqual([255, 255, 255, 255]);
+    },
+  );
 
   it('_setShadow', () => {
     const canvas = new StaticCanvas(undefined, {
