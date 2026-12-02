@@ -11,6 +11,7 @@ import {
   config,
   FabricImage,
   Gradient,
+  Pattern,
   Point,
   runningAnimations,
   StaticCanvas,
@@ -18,6 +19,7 @@ import {
   Object,
 } from '../../../../../fabric';
 import { toFixed } from '../../util';
+import { createCanvasElementFor } from '../../util/misc/dom';
 
 describe('Object', () => {
   const canvas = new StaticCanvas(undefined, { enableRetinaScaling: false });
@@ -1500,20 +1502,16 @@ describe('Object', () => {
   });
 
   it.each([0.5, 2])(
-    '_setStrokeStyles with a percentage gradient keeps the stroke width and dashes at zoom %s',
+    '_setStrokeStyles with a transformed gradient or pattern keeps ctx transform, stroke width, and dashes intact at zoom %s',
     (zoom) => {
-      const canvas = new StaticCanvas(undefined, {
+      const testCanvas = new StaticCanvas(undefined, {
         enableRetinaScaling: false,
         renderOnAddRemove: false,
       });
-      canvas.setZoom(zoom);
-      const rect = new Rect({
-        width: 100,
-        height: 80,
-        scaleX: 1.5,
-        strokeWidth: 10,
-        strokeDashOffset: 3,
-        stroke: new Gradient({
+      testCanvas.setZoom(zoom);
+      const patternSource = createCanvasElementFor({ width: 4, height: 4 });
+      const fillers = [
+        new Gradient({
           type: 'linear',
           gradientUnits: 'percentage',
           coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
@@ -1522,17 +1520,149 @@ describe('Object', () => {
             { offset: 1, color: 'blue' },
           ],
         }),
-      });
-      canvas.add(rect);
-      const ctx = canvas.getContext();
-      ctx.setLineDash([4, 2]);
-      rect._setStrokeStyles(ctx, rect);
-      // the pattern for the gradient is mapped by scaling the context
-      const { a: scale } = ctx.getTransform();
-      expect(scale).toBeCloseTo(1 / zoom);
-      expect(ctx.lineWidth * scale).toBeCloseTo(10);
-      expect(ctx.getLineDash().map((value) => value * scale)).toEqual([4, 2]);
-      expect(ctx.lineDashOffset * scale).toBeCloseTo(3);
+        new Pattern({
+          source: patternSource,
+          patternTransform: [2, 0, 0, 0.5, 5, 10],
+        }),
+      ];
+      for (const stroke of fillers) {
+        const rect = new Rect({
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
+          strokeWidth: 10,
+          strokeDashOffset: 3,
+          stroke,
+        });
+        testCanvas.add(rect);
+        const ctx = testCanvas.getContext();
+        ctx.save();
+        ctx.setLineDash([4, 2]);
+        rect._setStrokeStyles(ctx, rect);
+        const { a, b, c, d, e, f } = ctx.getTransform();
+        expect([a, b, c, d, e, f]).toEqual([1, 0, 0, 1, 0, 0]);
+        expect(ctx.lineWidth).toBe(10);
+        expect(ctx.getLineDash()).toEqual([4, 2]);
+        expect(ctx.lineDashOffset).toBe(3);
+        ctx.restore();
+        testCanvas.remove(rect);
+      }
+    },
+  );
+
+  it.each([true, false])(
+    'percentage gradient stroke respects non-uniform group scaling and strokeUniform (objectCaching: %s)',
+    (objectCaching) => {
+      const makeGradient = () =>
+        new Gradient({
+          type: 'linear',
+          gradientUnits: 'percentage',
+          coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+          colorStops: [
+            { offset: 0, color: 'rgb(255, 0, 0)' },
+            { offset: 1, color: 'rgb(0, 0, 255)' },
+          ],
+        });
+      const renderZoomed = (obj: Rect | Group) => {
+        const testCanvas = new StaticCanvas(undefined, {
+          width: 200,
+          height: 100,
+          backgroundColor: 'white',
+          enableRetinaScaling: false,
+          renderOnAddRemove: false,
+        });
+        testCanvas.setZoom(0.5);
+        testCanvas.add(obj);
+        testCanvas.renderAll();
+        return testCanvas.getContext();
+      };
+      const pixelAt = (ctx: CanvasRenderingContext2D, x: number, y: number) =>
+        Array.from(ctx.getImageData(x, y, 1, 1).data);
+      const expectRed = (
+        ctx: CanvasRenderingContext2D,
+        x: number,
+        y: number,
+      ) => {
+        const [r, , b] = pixelAt(ctx, x, y);
+        expect(r).toBeGreaterThan(200);
+        expect(b).toBeLessThan(50);
+      };
+      const expectBlue = (
+        ctx: CanvasRenderingContext2D,
+        x: number,
+        y: number,
+      ) => {
+        const [r, , b] = pixelAt(ctx, x, y);
+        expect(b).toBeGreaterThan(200);
+        expect(r).toBeLessThan(50);
+      };
+      const expectPurple = (
+        ctx: CanvasRenderingContext2D,
+        x: number,
+        y: number,
+      ) => {
+        const [r, g, b] = pixelAt(ctx, x, y);
+        expect(r).toBeGreaterThan(80);
+        expect(b).toBeGreaterThan(80);
+        expect(g).toBeLessThan(30);
+      };
+
+      // 1. Non-uniform group scaling with strokeUniform: false
+      // Expected vertical borders: 20 * 2 * 0.5 = 20px (x in [20, 40] and [120, 140])
+      // Expected horizontal borders: 20 * 0.5 * 0.5 = 5px (y in [20, 25] and [45, 50])
+      const groupCtx = renderZoomed(
+        new Group(
+          [
+            new Rect({
+              width: 100,
+              height: 100,
+              fill: '',
+              strokeWidth: 20,
+              stroke: makeGradient(),
+              objectCaching,
+            }),
+          ],
+          {
+            left: 40,
+            top: 40,
+            originX: 'left',
+            originY: 'top',
+            scaleX: 2,
+            scaleY: 0.5,
+            objectCaching,
+          },
+        ),
+      );
+      expectRed(groupCtx, 35, 35);
+      expectBlue(groupCtx, 125, 35);
+      expectPurple(groupCtx, 80, 22);
+      // Hollow interior right below the 5px top stroke
+      expect(pixelAt(groupCtx, 80, 28)).toEqual([255, 255, 255, 255]);
+
+      // 2. Non-uniform object scaling with strokeUniform: true
+      // Expected uniform 10px borders on all sides: x in [20, 130], y in [20, 55]
+      const uniformCtx = renderZoomed(
+        new Rect({
+          left: 40,
+          top: 40,
+          originX: 'left',
+          originY: 'top',
+          width: 100,
+          height: 100,
+          scaleX: 2,
+          scaleY: 0.5,
+          fill: '',
+          strokeWidth: 20,
+          strokeUniform: true,
+          stroke: makeGradient(),
+          objectCaching,
+        }),
+      );
+      expectRed(uniformCtx, 25, 37);
+      expect(pixelAt(uniformCtx, 34, 37)).toEqual([255, 255, 255, 255]);
+      expectBlue(uniformCtx, 125, 37);
+      expectPurple(uniformCtx, 75, 25);
+      expect(pixelAt(uniformCtx, 75, 34)).toEqual([255, 255, 255, 255]);
     },
   );
 

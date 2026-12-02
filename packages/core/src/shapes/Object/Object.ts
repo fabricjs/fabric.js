@@ -44,7 +44,11 @@ import { pick, pickBy } from '../../util/misc/pick';
 import { toFixed } from '../../util/misc/toFixed';
 import type { Group } from '../Group';
 import { StaticCanvas } from '../../canvas/StaticCanvas';
-import { isFiller, isSerializableFiller } from '../../util/typeAssertions';
+import {
+  isFiller,
+  isPattern,
+  isSerializableFiller,
+} from '../../util/typeAssertions';
 import type { FabricImage } from '../Image';
 import {
   cacheProperties,
@@ -974,32 +978,29 @@ export class FabricObject<
     >,
   ) {
     const stroke = decl.stroke;
-    if (stroke) {
-      ctx.lineWidth = decl.strokeWidth;
-      ctx.lineCap = decl.strokeLineCap;
-      ctx.lineDashOffset = decl.strokeDashOffset;
-      ctx.lineJoin = decl.strokeLineJoin;
-      ctx.miterLimit = decl.strokeMiterLimit;
-      if (isFiller(stroke)) {
-        if (
-          (stroke as Gradient<'linear'>).gradientUnits === 'percentage' ||
-          (stroke as Gradient<'linear'>).gradientTransform ||
-          (stroke as Pattern).patternTransform
-        ) {
-          // need to transform gradient in a pattern.
-          // this is a slow process. If you are hitting this codepath, and the object
-          // is not using caching, you should consider switching it on.
-          // we need a canvas as big as the current object caching canvas.
-          this._applyPatternForTransformedGradient(ctx, stroke);
-        } else {
-          // is a simple gradient or pattern
-          ctx.strokeStyle = stroke.toLive(ctx)!;
-          this._applyPatternGradientTransform(ctx, stroke);
-        }
-      } else {
-        // is a color
-        ctx.strokeStyle = decl.stroke as string;
-      }
+    if (!stroke) {
+      return;
+    }
+    ctx.lineWidth = decl.strokeWidth;
+    ctx.lineCap = decl.strokeLineCap;
+    ctx.lineDashOffset = decl.strokeDashOffset;
+    ctx.lineJoin = decl.strokeLineJoin;
+    ctx.miterLimit = decl.strokeMiterLimit;
+    if (!isFiller(stroke)) {
+      ctx.strokeStyle = stroke;
+      return;
+    }
+    if (isPattern(stroke)) {
+      this._applyStrokePattern(ctx, stroke);
+    } else if (this._needsPatternForGradientStroke(stroke)) {
+      // need to transform gradient in a pattern.
+      // this is a slow process. If you are hitting this codepath, and the object
+      // is not using caching, you should consider switching it on.
+      // we need a canvas as big as the current object caching canvas.
+      this._applyPatternForTransformedGradient(ctx, stroke);
+    } else {
+      ctx.strokeStyle = stroke.toLive(ctx)!;
+      this._applyPatternGradientTransform(ctx, stroke);
     }
   }
 
@@ -1170,13 +1171,83 @@ export class FabricObject<
     ctx.restore();
   }
 
+  private _needsPatternForGradientStroke(
+    gradient: Gradient<'linear'> | Gradient<'radial'>,
+  ) {
+    if (gradient.gradientUnits === 'percentage' || gradient.gradientTransform) {
+      return true;
+    }
+    if (!this.strokeUniform) {
+      return false;
+    }
+    const scaling = this.getObjectScaling();
+    return scaling.x !== 1 || scaling.y !== 1;
+  }
+
+  private _applyStrokePattern(ctx: CanvasRenderingContext2D, filler: Pattern) {
+    const pattern = filler.toLive(ctx);
+    if (!pattern) {
+      return;
+    }
+    const Matrix = ctx.getTransform().constructor as typeof DOMMatrix,
+      patternMatrix = new Matrix();
+    if (this.strokeUniform) {
+      const scaling = this.getObjectScaling();
+      patternMatrix.scaleSelf(scaling.x, scaling.y);
+    }
+    patternMatrix.translateSelf(
+      -this.width / 2 + filler.offsetX || 0,
+      -this.height / 2 + filler.offsetY || 0,
+    );
+    if (filler.patternTransform) {
+      patternMatrix.multiplySelf(new Matrix(filler.patternTransform));
+    }
+    pattern.setTransform(patternMatrix);
+    ctx.strokeStyle = pattern;
+  }
+
+  private _getStrokeGradientPatternDimensions() {
+    const totalScaling = this.getTotalObjectScaling();
+    if (!totalScaling.x || !totalScaling.y) {
+      return null;
+    }
+    const scaling = this.strokeUniform
+        ? this.getObjectScaling()
+        : new Point(1, 1),
+      boxWidth = this.width + this.strokeWidth / scaling.x,
+      boxHeight = this.height + this.strokeWidth / scaling.y,
+      rawWidth = boxWidth * totalScaling.x,
+      rawHeight = boxHeight * totalScaling.y,
+      { zoomX: scaleX, zoomY: scaleY } = this._limitCacheSize({
+        width: Math.ceil(rawWidth + ALIASING_LIMIT),
+        height: Math.ceil(rawHeight + ALIASING_LIMIT),
+        zoomX: totalScaling.x,
+        zoomY: totalScaling.y,
+        x: rawWidth,
+        y: rawHeight,
+      });
+
+    if (!scaleX || !scaleY) {
+      return null;
+    }
+
+    return {
+      // ALIASING_LIMIT pads the no-repeat pattern to avoid edge bleed
+      width: Math.ceil(boxWidth * scaleX + ALIASING_LIMIT),
+      height: Math.ceil(boxHeight * scaleY + ALIASING_LIMIT),
+      scaleX,
+      scaleY,
+      uniformScaleX: scaling.x,
+      uniformScaleY: scaling.y,
+    };
+  }
+
   /**
-   * This function try to patch the missing gradientTransform on canvas gradients.
-   * transforming a context to transform the gradient, is going to transform the stroke too.
-   * we want to transform the gradient but not the stroke operation, so we create
-   * a transformed gradient on a pattern and then we use the pattern instead of the gradient.
-   * this method has drawbacks: is slow, is in low resolution, needs a patch for when the size
-   * is limited.
+   * This function patches the missing gradientTransform on canvas gradients.
+   * Transforming a context to transform the gradient would transform the stroke too.
+   * Instead, we paint the transformed gradient onto an offscreen canvas, turn it into
+   * a pattern, and map it back onto the stroke via `CanvasPattern.setTransform` so
+   * `ctx`'s transform, `lineWidth`, and dash settings stay untouched.
    * @private
    * @param {CanvasRenderingContext2D} ctx Context to render on
    * @param {Gradient} filler
@@ -1185,45 +1256,39 @@ export class FabricObject<
     ctx: CanvasRenderingContext2D,
     filler: TFiller,
   ) {
-    const dims = this._limitCacheSize(this._getCacheCanvasDimensions()),
-      retinaScaling = this.getCanvasRetinaScaling(),
-      patternScaleX = dims.zoomX / this.scaleX / retinaScaling,
-      patternScaleY = dims.zoomY / this.scaleY / retinaScaling,
-      width = dims.x / this.scaleX / retinaScaling,
-      height = dims.y / this.scaleY / retinaScaling,
-      pCanvas = createCanvasElementFor({
-        // in case width and height are less than 1px, we have to round up.
-        // since the pattern is no-repeat, this is fine
-        width: Math.ceil(width),
-        height: Math.ceil(height),
-      });
-
-    const pCtx = pCanvas.getContext('2d');
+    const dims = this._getStrokeGradientPatternDimensions();
+    if (!dims) {
+      return;
+    }
+    const pCanvas = createCanvasElementFor({
+        width: dims.width,
+        height: dims.height,
+      }),
+      pCtx = pCanvas.getContext('2d');
     if (!pCtx) {
       return;
     }
+
+    const patternMatrix = pCtx.getTransform();
     pCtx.beginPath();
-    pCtx.moveTo(0, 0);
-    pCtx.lineTo(width, 0);
-    pCtx.lineTo(width, height);
-    pCtx.lineTo(0, height);
-    pCtx.closePath();
-    pCtx.translate(width / 2, height / 2);
-    pCtx.scale(patternScaleX, patternScaleY);
+    pCtx.rect(0, 0, dims.width, dims.height);
+    pCtx.translate(dims.width / 2, dims.height / 2);
+    pCtx.scale(dims.scaleX, dims.scaleY);
     this._applyPatternGradientTransform(pCtx, filler);
-    pCtx.fillStyle = filler.toLive(ctx)!;
+    pCtx.fillStyle = filler.toLive(pCtx)!;
     pCtx.fill();
-    const strokeScale = Math.sqrt(Math.abs(patternScaleX * patternScaleY)),
-      lineDashOffset = ctx.lineDashOffset;
-    ctx.translate(
-      -this.width / 2 - this.strokeWidth / 2,
-      -this.height / 2 - this.strokeWidth / 2,
-    );
-    ctx.scale(1 / patternScaleX, 1 / patternScaleY);
-    ctx.lineWidth *= strokeScale;
-    ctx.setLineDash(ctx.getLineDash().map((value) => value * strokeScale));
-    ctx.lineDashOffset = lineDashOffset * strokeScale;
-    ctx.strokeStyle = pCtx.createPattern(pCanvas, 'no-repeat') ?? '';
+
+    const pattern = pCtx.createPattern(pCanvas, 'no-repeat');
+    if (pattern) {
+      patternMatrix
+        .scaleSelf(
+          dims.uniformScaleX / dims.scaleX,
+          dims.uniformScaleY / dims.scaleY,
+        )
+        .translateSelf(-dims.width / 2, -dims.height / 2);
+      pattern.setTransform(patternMatrix);
+      ctx.strokeStyle = pattern;
+    }
   }
 
   /**

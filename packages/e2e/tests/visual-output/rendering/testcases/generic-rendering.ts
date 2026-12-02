@@ -502,6 +502,62 @@ const percentageGradientStrokeZoom: renderTestType = {
   },
 };
 
+const percentageGradientStrokeScalingAndUniform: renderTestType = {
+  title:
+    'percentage gradient stroke respects strokeUniform and non-uniform group scaling when zoomed',
+  golden: 'percentageGradientStrokeScalingAndUniform.png',
+  percentage: 0.02,
+  size: [340, 240],
+  async renderFunction(canvas, fabric) {
+    canvas.backgroundColor = 'white';
+    canvas.setZoom(0.5);
+    const makeGradient = () =>
+      new fabric.Gradient({
+        type: 'linear',
+        gradientUnits: 'percentage',
+        coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+        colorStops: [
+          { offset: 0, color: 'red' },
+          { offset: 1, color: 'blue' },
+        ],
+      });
+
+    const uniformRect = new fabric.Rect({
+      left: 60,
+      top: 40,
+      originX: 'left',
+      originY: 'top',
+      width: 240,
+      height: 240,
+      scaleX: 2,
+      scaleY: 0.5,
+      fill: '',
+      strokeWidth: 30,
+      strokeUniform: true,
+      stroke: makeGradient(),
+    });
+
+    const groupRect = new fabric.Rect({
+      width: 240,
+      height: 240,
+      fill: '',
+      strokeWidth: 30,
+      stroke: makeGradient(),
+    });
+    const group = new fabric.Group([groupRect], {
+      left: 60,
+      top: 260,
+      originX: 'left',
+      originY: 'top',
+      scaleX: 2,
+      scaleY: 0.5,
+    });
+
+    canvas.add(uniformRect, group);
+    canvas.renderAll();
+  },
+};
+
 const textGradientFill: renderTestType = {
   title: 'Use the gradient fillStyle for text',
   golden: 'textGradientFill.png',
@@ -687,6 +743,7 @@ export const genericRenderingTests = [
   pathWithGradient,
   gradientStroke,
   percentageGradientStrokeZoom,
+  percentageGradientStrokeScalingAndUniform,
   textGradientFill,
   polygonAndPaths,
 ];
