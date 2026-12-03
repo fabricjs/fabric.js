@@ -16,6 +16,26 @@ const polygonPoints = [
 ];
 
 describe('Intersection', () => {
+  describe('isPointInPolygon on a point level with a vertex', () => {
+    const diamond = [
+      new Point(0, -1),
+      new Point(1, 0),
+      new Point(0, 1),
+      new Point(-1, 0),
+    ];
+
+    test.each([
+      [new Point(0, 0), true],
+      [new Point(0.5, 0), true],
+      [new Point(-0.5, 0), true],
+      [new Point(1.5, 0), false],
+      [new Point(-1.5, 0), false],
+      [new Point(0, 1.5), false],
+    ])('%p is in the diamond: %s', (point, result) => {
+      expect(Intersection.isPointInPolygon(point, diamond)).toBe(result);
+    });
+  });
+
   describe('isPointInPolygon normal cases', () => {
     describe('testing non coincident points', () => {
       /**

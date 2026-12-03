@@ -91,7 +91,7 @@ export class Intersection {
     const other = new Point(point).setX(
       Math.min(point.x - 1, ...points.map((p) => p.x)),
     );
-    let hits = 0;
+    const intersections = new Intersection();
     for (let index = 0; index < points.length; index++) {
       const inter = this.intersectSegmentSegment(
         // polygon side
@@ -105,9 +105,13 @@ export class Intersection {
         // point is on the polygon side
         return true;
       }
-      hits += Number(inter.status === 'Intersection');
+      if (inter.status === 'Intersection') {
+        // append() keeps one point per intersection, so a ray through a
+        // polygon vertex shared by two sides is counted once instead of twice.
+        intersections.append(...inter.points);
+      }
     }
-    return hits % 2 === 1;
+    return intersections.points.length % 2 === 1;
   }
 
   /**
