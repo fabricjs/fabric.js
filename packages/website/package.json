@@ -20,7 +20,7 @@
     "@codemirror/state": "6.7.6",
     "@types/jsdom": "catalog:",
     "@types/node": "catalog:",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "astro": "7.4.13",
     "canvas": "catalog:",
