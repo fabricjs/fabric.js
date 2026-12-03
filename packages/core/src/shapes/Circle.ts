@@ -187,14 +187,14 @@ export class Circle<
         '" />\n',
       ];
     } else {
-      const start = degreesToRadians(startAngle),
-        end = degreesToRadians(endAngle),
-        startX = cos(start) * radius,
-        startY = sin(start) * radius,
-        endX = cos(end) * radius,
-        endY = sin(end) * radius,
-        largeFlag = angle > 180 ? 1 : 0,
-        sweepFlag = this.counterClockwise ? 0 : 1;
+      const start = degreesToRadians(startAngle);
+      const end = degreesToRadians(endAngle);
+      const startX = cos(start) * radius;
+      const startY = sin(start) * radius;
+      const endX = cos(end) * radius;
+      const endY = sin(end) * radius;
+      const largeFlag = angle > 180 ? 1 : 0;
+      const sweepFlag = this.counterClockwise ? 0 : 1;
       return [
         `<path d="M ${startX} ${startY} A ${radius} ${radius} 0 ${largeFlag} ${sweepFlag} ${endX} ${endY}" `,
         'COMMON_PARTS',

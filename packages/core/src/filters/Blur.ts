@@ -76,11 +76,11 @@ export class Blur extends BaseFilter<'Blur', BlurOwnProps> {
     const samples = 15;
     const bytesInRow = 4 * width;
     for (let i = 0; i < data.length; i += 4) {
-      let r = 0.0,
-        g = 0.0,
-        b = 0.0,
-        a = 0.0,
-        totalA = 0;
+      let r = 0.0;
+      let g = 0.0;
+      let b = 0.0;
+      let a = 0.0;
+      let totalA = 0;
       const minIRow = i - (i % bytesInRow);
       const maxIRow = minIRow + bytesInRow;
       // for now let's keep noise out of the way
@@ -117,11 +117,11 @@ export class Blur extends BaseFilter<'Blur', BlurOwnProps> {
     this.horizontal = false;
     blurValue = this.getBlurValue() * height;
     for (let i = 0; i < imageData.length; i += 4) {
-      let r = 0.0,
-        g = 0.0,
-        b = 0.0,
-        a = 0.0,
-        totalA = 0;
+      let r = 0.0;
+      let g = 0.0;
+      let b = 0.0;
+      let a = 0.0;
+      let totalA = 0;
       const minIRow = i % bytesInRow;
       const maxIRow = imageData.length - bytesInRow + minIRow;
       // for now let's keep noise out of the way

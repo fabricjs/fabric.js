@@ -53,8 +53,8 @@ export const getSvgAttributes = (type: SVGElementName) => {
  * @return {number}
  */
 export const parseUnit = (value: string, fontSize = DEFAULT_SVG_FONT_SIZE) => {
-  const unit = /\D{0,2}$/.exec(value),
-    number = parseFloat(value);
+  const unit = /\D{0,2}$/.exec(value);
+  const number = parseFloat(value);
   const dpi = config.DPI;
   switch (unit?.[0] as SupportedSVGUnit) {
     case 'mm':
@@ -144,8 +144,8 @@ export const colorPropToSVG = (
   } else {
     const rawValue = String(value);
     if (isSafeSvgStyleValue(rawValue)) {
-      const color = new Color(rawValue),
-        opacity = color.getAlpha();
+      const color = new Color(rawValue);
+      const opacity = color.getAlpha();
 
       colorValue = color.toRgb();
       if (opacity !== 1) {

@@ -42,10 +42,11 @@ export const rgb2Hsl = (
   r /= 255;
   g /= 255;
   b /= 255;
-  const maxValue = Math.max(r, g, b),
-    minValue = Math.min(r, g, b);
+  const maxValue = Math.max(r, g, b);
+  const minValue = Math.min(r, g, b);
 
-  let h!: number, s: number;
+  let h!: number;
+  let s: number;
   const l = (maxValue + minValue) / 2;
 
   if (maxValue === minValue) {

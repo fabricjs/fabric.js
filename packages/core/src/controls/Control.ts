@@ -381,17 +381,17 @@ export class Control {
     opName: 'stroke' | 'fill';
   } {
     const { cornerSize, cornerColor, transparentCorners, cornerStrokeColor } =
-        styleOverride,
-      sizeFromProps = cornerSize || fabricObject.cornerSize,
-      xSize = this.sizeX || sizeFromProps,
-      ySize = this.sizeY || sizeFromProps,
-      transparent =
-        typeof transparentCorners === 'undefined'
-          ? fabricObject.transparentCorners
-          : transparentCorners,
-      opName = transparent ? STROKE : FILL,
-      strokeColor = cornerStrokeColor || fabricObject.cornerStrokeColor,
-      stroke = !transparent && !!strokeColor;
+      styleOverride;
+    const sizeFromProps = cornerSize || fabricObject.cornerSize;
+    const xSize = this.sizeX || sizeFromProps;
+    const ySize = this.sizeY || sizeFromProps;
+    const transparent =
+      typeof transparentCorners === 'undefined'
+        ? fabricObject.transparentCorners
+        : transparentCorners;
+    const opName = transparent ? STROKE : FILL;
+    const strokeColor = cornerStrokeColor || fabricObject.cornerStrokeColor;
+    const stroke = !transparent && !!strokeColor;
     ctx.fillStyle = cornerColor || fabricObject.cornerColor || '';
     ctx.strokeStyle = strokeColor || '';
     ctx.translate(left, top);

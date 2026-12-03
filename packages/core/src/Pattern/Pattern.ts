@@ -165,17 +165,17 @@ export class Pattern {
    * Returns SVG representation of a pattern
    */
   toSVG({ width, height }: TSize): string {
-    const { source: patternSource, repeat, id } = this,
-      patternOffsetX = ifNaN(this.offsetX / width, 0),
-      patternOffsetY = ifNaN(this.offsetY / height, 0),
-      patternWidth =
-        repeat === 'repeat-y' || repeat === 'no-repeat'
-          ? 1 + Math.abs(patternOffsetX || 0)
-          : ifNaN((patternSource as HTMLImageElement).width / width, 0),
-      patternHeight =
-        repeat === 'repeat-x' || repeat === 'no-repeat'
-          ? 1 + Math.abs(patternOffsetY || 0)
-          : ifNaN((patternSource as HTMLImageElement).height / height, 0);
+    const { source: patternSource, repeat, id } = this;
+    const patternOffsetX = ifNaN(this.offsetX / width, 0);
+    const patternOffsetY = ifNaN(this.offsetY / height, 0);
+    const patternWidth =
+      repeat === 'repeat-y' || repeat === 'no-repeat'
+        ? 1 + Math.abs(patternOffsetX || 0)
+        : ifNaN((patternSource as HTMLImageElement).width / width, 0);
+    const patternHeight =
+      repeat === 'repeat-x' || repeat === 'no-repeat'
+        ? 1 + Math.abs(patternOffsetY || 0)
+        : ifNaN((patternSource as HTMLImageElement).height / height, 0);
 
     return [
       `<pattern id="SVGID_${escapeXml(id)}" x="${patternOffsetX}" y="${patternOffsetY}" width="${patternWidth}" height="${patternHeight}">`,

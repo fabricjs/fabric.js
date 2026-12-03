@@ -25,8 +25,8 @@ export function recursivelyParseGradientsXlink(
   doc: Document,
   gradient: Element,
 ) {
-  const xLink = getGradientHref(gradient)?.slice(1) || '',
-    referencedGradient = doc.getElementById(xLink);
+  const xLink = getGradientHref(gradient)?.slice(1) || '';
+  const referencedGradient = doc.getElementById(xLink);
   if (referencedGradient && getGradientHref(referencedGradient)) {
     recursivelyParseGradientsXlink(doc, referencedGradient);
   }

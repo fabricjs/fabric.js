@@ -45,12 +45,12 @@ export async function parseSVGDocument(
   const documentElement = doc.documentElement;
   parseUseDirectives(doc);
 
-  const descendants = Array.from(documentElement.getElementsByTagName('*')),
-    options = {
-      ...applyViewboxTransform(documentElement),
-      crossOrigin,
-      signal,
-    };
+  const descendants = Array.from(documentElement.getElementsByTagName('*'));
+  const options = {
+    ...applyViewboxTransform(documentElement),
+    crossOrigin,
+    signal,
+  };
   const elements = descendants.filter((el) => {
     applyViewboxTransform(el);
     return isValidSvgTag(el) && !hasInvalidAncestor(el); // http://www.w3.org/TR/SVG/struct.html#DefsElement

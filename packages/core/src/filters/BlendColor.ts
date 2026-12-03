@@ -108,7 +108,9 @@ export class BlendColor extends BaseFilter<'BlendColor', BlendColorOwnProps> {
       const r = data[i];
       const g = data[i + 1];
       const b = data[i + 2];
-      let oR, oG, oB;
+      let oR;
+      let oG;
+      let oB;
       switch (this.mode) {
         case 'multiply':
           oR = (r * tr) / 255;

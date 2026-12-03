@@ -393,8 +393,8 @@ describe('Group', () => {
   });
 
   it('getObjects', () => {
-    const rect1 = new Rect(),
-      rect2 = new Rect();
+    const rect1 = new Rect();
+    const rect2 = new Rect();
 
     const group = new Group([rect1, rect2]);
 
@@ -412,9 +412,9 @@ describe('Group', () => {
 
   it('add', () => {
     const group = makeGroupWith2Objects();
-    const rect1 = new Rect(),
-      rect2 = new Rect(),
-      rect3 = new Rect();
+    const rect1 = new Rect();
+    const rect2 = new Rect();
+    const rect3 = new Rect();
 
     expect(group.add).toBeTypeOf('function');
     group.add(rect1);
@@ -433,10 +433,10 @@ describe('Group', () => {
   });
 
   it('remove', () => {
-    const rect1 = new Rect(),
-      rect2 = new Rect(),
-      rect3 = new Rect(),
-      group = new Group([rect1, rect2, rect3]);
+    const rect1 = new Rect();
+    const rect2 = new Rect();
+    const rect3 = new Rect();
+    const group = new Group([rect1, rect2, rect3]);
 
     let fired = false;
     const targets: FabricObject[] = [];
@@ -487,8 +487,8 @@ describe('Group', () => {
   });
 
   it('set', () => {
-    const group = makeGroupWith2Objects(),
-      firstObject = group.getObjects()[0];
+    const group = makeGroupWith2Objects();
+    const firstObject = group.getObjects()[0];
 
     expect(group.set).toBeTypeOf('function');
 
@@ -524,10 +524,10 @@ describe('Group', () => {
   });
 
   it('contains', () => {
-    const rect1 = new Rect(),
-      rect2 = new Rect(),
-      notIncludedRect = new Rect(),
-      group = new Group([rect1, rect2]);
+    const rect1 = new Rect();
+    const rect2 = new Rect();
+    const notIncludedRect = new Rect();
+    const group = new Group([rect1, rect2]);
 
     expect(group.contains).toBeTypeOf('function');
 
@@ -670,11 +670,11 @@ describe('Group', () => {
   });
 
   it('moveObjectTo', () => {
-    const group = makeGroupWith4Objects(),
-      groupEl1 = group.getObjects()[0],
-      groupEl2 = group.getObjects()[1],
-      groupEl3 = group.getObjects()[2],
-      groupEl4 = group.getObjects()[3];
+    const group = makeGroupWith4Objects();
+    const groupEl1 = group.getObjects()[0];
+    const groupEl2 = group.getObjects()[1];
+    const groupEl3 = group.getObjects()[2];
+    const groupEl4 = group.getObjects()[3];
 
     // [ 1, 2, 3, 4 ]
     expect(group.item(0)).toBe(groupEl1);
@@ -710,10 +710,10 @@ describe('Group', () => {
   });
 
   it('removeAll', () => {
-    const group = makeGroupWith2Objects(),
-      firstObject = group.item(0),
-      initialLeftValue = 115,
-      initialTopValue = 105;
+    const group = makeGroupWith2Objects();
+    const firstObject = group.item(0);
+    const initialLeftValue = 115;
+    const initialTopValue = 105;
 
     expect(initialLeftValue !== firstObject.get('left')).toBeTruthy();
     expect(initialTopValue !== firstObject.get('top')).toBeTruthy();
@@ -1023,18 +1023,18 @@ describe('Group', () => {
   });
 
   it('insertAt', () => {
-    const rect1 = new Rect({ id: 1 }),
-      rect2 = new Rect({ id: 2 }),
-      rect3 = new Rect({ id: 3 }),
-      rect4 = new Rect({ id: 4 }),
-      rect5 = new Rect({ id: 5 }),
-      rect6 = new Rect({ id: 6 }),
-      rect7 = new Rect({ id: 7 }),
-      rect8 = new Rect({ id: 8 }),
-      group = new Group(),
-      control: Rect[] = [],
-      fired: Rect[] = [],
-      firingControl: Rect[] = [];
+    const rect1 = new Rect({ id: 1 });
+    const rect2 = new Rect({ id: 2 });
+    const rect3 = new Rect({ id: 3 });
+    const rect4 = new Rect({ id: 4 });
+    const rect5 = new Rect({ id: 5 });
+    const rect6 = new Rect({ id: 6 });
+    const rect7 = new Rect({ id: 7 });
+    const rect8 = new Rect({ id: 8 });
+    const group = new Group();
+    const control: Rect[] = [];
+    const fired: Rect[] = [];
+    const firingControl: Rect[] = [];
 
     group.add(rect1, rect2);
     control.push(rect1, rect2);
@@ -1153,32 +1153,32 @@ describe('Group', () => {
 
   it('test group - pixels.', () => {
     const rect1 = new Rect({
-        top: 2,
-        left: 2,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect2 = new Rect({
-        top: 6,
-        left: 6,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      group = new Group([rect1, rect2], {
-        opacity: 1,
-        fill: '',
-        strokeWidth: 0,
-        objectCaching: false,
-      }),
-      ctx = canvas.contextContainer;
+      top: 2,
+      left: 2,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect2 = new Rect({
+      top: 6,
+      left: 6,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const group = new Group([rect1, rect2], {
+      opacity: 1,
+      fill: '',
+      strokeWidth: 0,
+      objectCaching: false,
+    });
+    const ctx = canvas.contextContainer;
 
     canvas.add(group);
     canvas.renderAll();
@@ -1198,26 +1198,26 @@ describe('Group', () => {
 
   it('group add', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      group = new Group([rect1], { layoutManager: new LayoutManager() });
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const group = new Group([rect1], { layoutManager: new LayoutManager() });
 
     const coords = group.aCoords;
     group.add(rect2);
@@ -1229,26 +1229,26 @@ describe('Group', () => {
 
   it('group add edge cases', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      group = new Group([rect1]);
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const group = new Group([rect1]);
 
     //  duplicate
     expect(group.canEnterGroup(rect1)).toBeFalsy();
@@ -1282,26 +1282,28 @@ describe('Group', () => {
 
   it('group remove', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      group = new Group([rect1, rect2], { layoutManager: new LayoutManager() });
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const group = new Group([rect1, rect2], {
+      layoutManager: new LayoutManager(),
+    });
 
     const coords = group.aCoords;
     group.remove(rect2);
@@ -1313,48 +1315,48 @@ describe('Group', () => {
 
   it('willDrawShadow', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect3 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect4 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      group = new Group([rect1, rect2]),
-      group2 = new Group([rect3, rect4]),
-      group3 = new Group([group, group2]);
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect3 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect4 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const group = new Group([rect1, rect2]);
+    const group2 = new Group([rect3, rect4]);
+    const group3 = new Group([group, group2]);
 
     expect(
       group3.willDrawShadow(),
@@ -1394,48 +1396,48 @@ describe('Group', () => {
 
   it('willDrawShadow with no offsets', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect3 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      rect4 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: false,
-      }),
-      group = new Group([rect1, rect2]),
-      group2 = new Group([rect3, rect4]),
-      group3 = new Group([group, group2]);
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect3 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const rect4 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: false,
+    });
+    const group = new Group([rect1, rect2]);
+    const group2 = new Group([rect3, rect4]);
+    const group3 = new Group([group, group2]);
 
     expect(
       group3.willDrawShadow(),
@@ -1483,48 +1485,48 @@ describe('Group', () => {
 
   it('shouldCache', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      rect3 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      rect4 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      group = new Group([rect1, rect2], { objectCaching: true }),
-      group2 = new Group([rect3, rect4], { objectCaching: true }),
-      group3 = new Group([group, group2], { objectCaching: true });
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const rect3 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const rect4 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const group = new Group([rect1, rect2], { objectCaching: true });
+    const group2 = new Group([rect3, rect4], { objectCaching: true });
+    const group3 = new Group([group, group2], { objectCaching: true });
 
     expect(
       group3.shouldCache(),
@@ -1595,26 +1597,26 @@ describe('Group', () => {
 
   it('canvas prop propagation with set', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      group = new Group([rect1, rect2]);
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const group = new Group([rect1, rect2]);
 
     group.set('canvas', 'a-canvas');
     expect(group.canvas, 'canvas has been set').toBe('a-canvas');
@@ -1628,26 +1630,26 @@ describe('Group', () => {
 
   it('canvas prop propagation with add', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      group = new Group([rect1, rect2]);
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const group = new Group([rect1, rect2]);
 
     canvas.add(group);
     expect(group.canvas, 'canvas has been set').toBe(canvas);
@@ -1661,26 +1663,26 @@ describe('Group', () => {
 
   it('canvas prop propagation with add to group', () => {
     const rect1 = new Rect({
-        top: 1,
-        left: 1,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      rect2 = new Rect({
-        top: 5,
-        left: 5,
-        width: 2,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-        opacity: 1,
-        objectCaching: true,
-      }),
-      group = new Group();
+      top: 1,
+      left: 1,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const rect2 = new Rect({
+      top: 5,
+      left: 5,
+      width: 2,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+      opacity: 1,
+      objectCaching: true,
+    });
+    const group = new Group();
 
     canvas.add(group);
     expect(group.canvas, 'canvas has been set').toBe(canvas);
@@ -1696,22 +1698,22 @@ describe('Group', () => {
 
   it('add and coordinates', () => {
     const rect1 = new Rect({
-        top: 2,
-        left: 2.5,
-        width: 3,
-        height: 2,
-        strokeWidth: 0,
-        fill: 'red',
-      }),
-      rect2 = new Rect({
-        top: 6,
-        left: 8,
-        width: 2,
-        height: 6,
-        angle: 90,
-        strokeWidth: 0,
-        fill: 'red',
-      });
+      top: 2,
+      left: 2.5,
+      width: 3,
+      height: 2,
+      strokeWidth: 0,
+      fill: 'red',
+    });
+    const rect2 = new Rect({
+      top: 6,
+      left: 8,
+      width: 2,
+      height: 6,
+      angle: 90,
+      strokeWidth: 0,
+      fill: 'red',
+    });
     const group = new Group([], { layoutManager: new LayoutManager() });
 
     group.add(rect1);
