@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump @types/react from 19.3.0 to 19.3.3 in the react group across 1 directory [#11244](https://github.com/fabricjs/fabric.js/pull/11244)
 - chore(deps): bump @astrojs/starlight from 0.43.1 to 0.43.2 in the astro group across 1 directory [#11245](https://github.com/fabricjs/fabric.js/pull/11245)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11248](https://github.com/fabricjs/fabric.js/pull/11248)
 - chore(deps-dev): bump vite from 8.3.8 to 8.4.0 in the vite group [#11247](https://github.com/fabricjs/fabric.js/pull/11247)
