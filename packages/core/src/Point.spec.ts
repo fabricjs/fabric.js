@@ -14,18 +14,18 @@ describe('Point', () => {
     expect(point.x, 'constructor assign x value').toBe(0);
     expect(point.y, 'constructor assign y value').toBe(0);
 
-    const x = 5,
-      y = 6;
+    const x = 5;
+    const y = 6;
     const point2 = new Point(x, y);
     expect(point2.x, 'constructor pass x value').toBe(x);
     expect(point2.y, 'constructor pass y value').toBe(y);
   });
 
   it('point add', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -44,10 +44,10 @@ describe('Point', () => {
   });
 
   it('point addEquals', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -64,9 +64,9 @@ describe('Point', () => {
   });
 
   it('scalarAdd', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarAdd).toBeTypeOf('function');
@@ -80,9 +80,9 @@ describe('Point', () => {
   });
 
   it('scalarAddEquals', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarAddEquals).toBeTypeOf('function');
@@ -96,10 +96,10 @@ describe('Point', () => {
   });
 
   it('point subtract', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -118,10 +118,10 @@ describe('Point', () => {
   });
 
   it('point subtractEquals', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -138,9 +138,9 @@ describe('Point', () => {
   });
 
   it('scalarSubtract', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarSubtract).toBeTypeOf('function');
@@ -154,9 +154,9 @@ describe('Point', () => {
   });
 
   it('scalarSubtractEquals', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarSubtractEquals).toBeTypeOf('function');
@@ -170,8 +170,8 @@ describe('Point', () => {
   });
 
   it('multiply', () => {
-    const a = new Point(2, 3),
-      b = new Point(4, 5);
+    const a = new Point(2, 3);
+    const b = new Point(4, 5);
 
     expect(a.multiply).toBeTypeOf('function');
     const returned = a.multiply(b);
@@ -181,9 +181,9 @@ describe('Point', () => {
   });
 
   it('scalarMultiply', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarMultiply).toBeTypeOf('function');
@@ -197,9 +197,9 @@ describe('Point', () => {
   });
 
   it('scalarMultiplyEquals', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarMultiplyEquals).toBeTypeOf('function');
@@ -213,8 +213,8 @@ describe('Point', () => {
   });
 
   it('divide', () => {
-    const a = new Point(2, 3),
-      b = new Point(4, 5);
+    const a = new Point(2, 3);
+    const b = new Point(4, 5);
 
     expect(a.divide).toBeTypeOf('function');
     const returned = a.divide(b);
@@ -228,9 +228,9 @@ describe('Point', () => {
   });
 
   it('scalarDivide', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarDivide).toBeTypeOf('function');
@@ -244,9 +244,9 @@ describe('Point', () => {
   });
 
   it('scalarDivideEquals', () => {
-    const x1 = 2,
-      y1 = 3,
-      scalar = 3;
+    const x1 = 2;
+    const y1 = 3;
+    const scalar = 3;
     const point = new Point(x1, y1);
 
     expect(point.scalarDivideEquals).toBeTypeOf('function');
@@ -260,10 +260,10 @@ describe('Point', () => {
   });
 
   it('point eq', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point3 = new Point(x1, y1);
     const point2 = new Point(x2, y2);
@@ -278,10 +278,10 @@ describe('Point', () => {
   });
 
   it('point lt', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -292,10 +292,10 @@ describe('Point', () => {
   });
 
   it('point gt', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -306,10 +306,10 @@ describe('Point', () => {
   });
 
   it('point lte', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point3 = new Point(x1, y1);
     const point2 = new Point(x2, y2);
@@ -328,10 +328,10 @@ describe('Point', () => {
   });
 
   it('point gte', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point3 = new Point(x1, y1);
     const point2 = new Point(x2, y2);
@@ -350,10 +350,10 @@ describe('Point', () => {
   });
 
   it('point lerp', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -382,10 +382,10 @@ describe('Point', () => {
   });
 
   it('point distance from', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -400,10 +400,10 @@ describe('Point', () => {
   });
 
   it('midPointFrom', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 5;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 5;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -420,10 +420,10 @@ describe('Point', () => {
   });
 
   it('min', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 1;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 1;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -440,10 +440,10 @@ describe('Point', () => {
   });
 
   it('max', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 1;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 1;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -460,8 +460,8 @@ describe('Point', () => {
   });
 
   it('toString', () => {
-    const x1 = 2,
-      y1 = 3;
+    const x1 = 2;
+    const y1 = 3;
     const point = new Point(x1, y1);
 
     expect(point.toString).toBeTypeOf('function');
@@ -471,10 +471,10 @@ describe('Point', () => {
   });
 
   it('setXY', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 8;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 8;
     const point = new Point(x1, y1);
 
     expect(point.setXY).toBeTypeOf('function');
@@ -486,9 +486,9 @@ describe('Point', () => {
   });
 
   it('setX', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
     const point = new Point(x1, y1);
 
     expect(point.setX).toBeTypeOf('function');
@@ -499,9 +499,9 @@ describe('Point', () => {
   });
 
   it('setY', () => {
-    const x1 = 2,
-      y1 = 3,
-      y2 = 8;
+    const x1 = 2;
+    const y1 = 3;
+    const y2 = 8;
     const point = new Point(x1, y1);
 
     expect(point.setY).toBeTypeOf('function');
@@ -512,10 +512,10 @@ describe('Point', () => {
   });
 
   it('setFromPoint', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 8;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 8;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -528,10 +528,10 @@ describe('Point', () => {
   });
 
   it('swap', () => {
-    const x1 = 2,
-      y1 = 3,
-      x2 = 4,
-      y2 = 8;
+    const x1 = 2;
+    const y1 = 3;
+    const x2 = 4;
+    const y2 = 8;
     const point = new Point(x1, y1);
     const point2 = new Point(x2, y2);
 
@@ -545,8 +545,8 @@ describe('Point', () => {
   });
 
   it('clone', () => {
-    const x1 = 2,
-      y1 = 3;
+    const x1 = 2;
+    const y1 = 3;
     const point = new Point(x1, y1);
 
     expect(point.clone).toBeTypeOf('function');

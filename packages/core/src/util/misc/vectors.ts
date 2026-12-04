@@ -93,8 +93,8 @@ export const dotProduct = (a: Point, b: Point): number => a.x * b.x + a.y * b.y;
  */
 export const isBetweenVectors = (t: Point, a: Point, b: Point): boolean => {
   if (t.eq(a) || t.eq(b)) return true;
-  const AxB = crossProduct(a, b),
-    AxT = crossProduct(a, t),
-    BxT = crossProduct(b, t);
+  const AxB = crossProduct(a, b);
+  const AxT = crossProduct(a, t);
+  const BxT = crossProduct(b, t);
   return AxB >= 0 ? AxT >= 0 && BxT <= 0 : !(AxT <= 0 && BxT >= 0);
 };

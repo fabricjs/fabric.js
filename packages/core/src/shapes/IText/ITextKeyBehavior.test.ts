@@ -10,8 +10,8 @@ const keybEventShiftTrue = { shiftKey: true } as KeyboardEvent;
 describe('IText move cursor', () => {
   let iText: IText;
   describe('selection changes', () => {
-    const _initDelayedMock = vi.fn(),
-      selectionMock = vi.fn();
+    const _initDelayedMock = vi.fn();
+    const selectionMock = vi.fn();
     beforeEach(() => {
       _initDelayedMock.mockClear();
       iText = new IText('test need some word\nsecond line');
