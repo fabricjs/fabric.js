@@ -1,25 +1,33 @@
-name: 'Resolve labeled PR changelog conflicts'
+name: 'Resolve PR changelog conflicts'
 
 on:
   pull_request:
     types: [labeled]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Head branch of an open PR to master in this repository'
+        required: true
+        type: string
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: changelog-conflict-${{ github.event.pull_request.number }}
+  group: changelog-conflict-${{ github.event.pull_request.head.ref || inputs.branch }}
   cancel-in-progress: false
 
 jobs:
   resolve:
     if: >-
-      github.event.label.name == 'resolve-changelog' &&
-      github.event.sender.type == 'User' &&
-      github.event.pull_request.base.ref == 'master' &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event_name == 'workflow_dispatch' || (
+        github.event.label.name == 'resolve-changelog' &&
+        github.event.sender.type == 'User' &&
+        github.event.pull_request.base.ref == 'master' &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
     permissions:
       contents: write
       pull-requests: read
@@ -37,6 +45,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          REQUESTED_BRANCH: ${{ inputs.branch }}
           REQUESTED_BY: ${{ github.event.sender.login }}
           REQUESTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: bash .github/scripts/resolve-changelog-conflict.sh
