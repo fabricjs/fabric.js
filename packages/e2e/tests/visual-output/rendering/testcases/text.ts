@@ -1271,6 +1271,52 @@ const cases: renderTestType[] = [
       return el.toDataURL();
     },
   },
+  {
+    title: 'Multi-line text with globalCompositeOperation inside a group',
+    golden: 'textGlobalCompositeOperation.png',
+    percentage: 0.01,
+    size: [400, 260],
+    async renderFunction(canvas, fabric) {
+      // #8679: non-source-over text must composite all lines at once
+      canvas.backgroundColor = 'white';
+      const rect = new fabric.Rect({
+        left: 0,
+        top: 0,
+        width: 360,
+        height: 220,
+        strokeWidth: 0,
+        fill: new fabric.Gradient({
+          type: 'linear',
+          coords: { x1: 0, y1: 0, x2: 360, y2: 0 },
+          colorStops: [
+            { offset: 0, color: 'red' },
+            { offset: 1, color: 'blue' },
+          ],
+        }),
+      });
+      const text = new fabric.Textbox('Hello\nworld', {
+        left: 0,
+        top: 0,
+        width: 360,
+        fontSize: 90,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        globalCompositeOperation: 'destination-in',
+      });
+      const group = new fabric.Group([rect, text], { objectCaching: true });
+      const frame = new fabric.Rect({
+        width: 360,
+        height: 220,
+        fill: '',
+        stroke: '#999',
+        strokeWidth: 2,
+      });
+      canvas.add(group, frame);
+      canvas.centerObject(group);
+      canvas.centerObject(frame);
+      canvas.renderAll();
+    },
+  },
 ];
 
 export const textRenderingTests: renderTestType[] = cases.map((testCase) => ({
