@@ -7,6 +7,7 @@ import {
   invertTransform,
   multiplyTransformMatrices,
   qrDecompose,
+  transformPoint,
 } from './matrix';
 
 /**
@@ -58,11 +59,25 @@ export const applyTransformToObject = (
   const { translateX, translateY, scaleX, scaleY, ...otherOptions } =
     qrDecompose(transform);
   const center = new Point(translateX, translateY);
+  const prevPathOffset =
+    'pathOffset' in object && object.pathOffset instanceof Point
+      ? object.pathOffset
+      : undefined;
   object.flipX = false;
   object.flipY = false;
-  Object.assign(object, otherOptions);
-  object.set({ scaleX, scaleY });
-  object.setPositionByOrigin(center, CENTER, CENTER);
+  object.set({ ...otherOptions, scaleX, scaleY });
+  const nextPathOffset =
+    'pathOffset' in object && object.pathOffset instanceof Point
+      ? object.pathOffset
+      : undefined;
+  // Updating skew/scale can recalculate a polyline's exact bounding box and shift
+  // its local pathOffset; shift the target center by the same delta in the
+  // transformed plane so the rendered vertices remain in place.
+  const targetCenter =
+    prevPathOffset && nextPathOffset && !prevPathOffset.eq(nextPathOffset)
+      ? transformPoint(nextPathOffset.subtract(prevPathOffset), transform)
+      : center;
+  object.setPositionByOrigin(targetCenter, CENTER, CENTER);
 };
 /**
  * reset an object transform state to neutral. Top and left are not accounted for
