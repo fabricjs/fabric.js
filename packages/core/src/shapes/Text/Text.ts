@@ -650,12 +650,17 @@ export class FabricText<
   }
 
   /**
-   * Decorations clear the shadow from the context once drawn, so glyphs painted
-   * after them would cast none: render through a cache so everything casts it.
+   * Text paints in multiple passes (lines, style runs, decorations):
+   * - A non-`source-over` composite operation must composite the whole text at
+   *   once, otherwise later passes composite against earlier ones.
+   * - Decorations clear the shadow from the context once drawn, so glyphs
+   *   painted after them would cast none.
    */
   needsItsOwnCache() {
     return (
       super.needsItsOwnCache() ||
+      (!!this.globalCompositeOperation &&
+        this.globalCompositeOperation !== 'source-over') ||
       (!!this.shadow &&
         (this.underline ||
           this.overline ||
