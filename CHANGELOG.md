@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(text): isolate text with non-source-over globalCompositeOperation [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
 - perf(canvas): use Set lookups in _fireSelectionEvents [#11262](https://github.com/fabricjs/fabric.js/pull/11262)
 - ci: restore the changelog conflict resolver [#11264](https://github.com/fabricjs/fabric.js/pull/11264)
 - fix(text): mark text dirty in setSelectionStyles [#11263](https://github.com/fabricjs/fabric.js/pull/11263)
