@@ -119,6 +119,24 @@ describe('FabricText', () => {
     });
   });
 
+  it('needs its own cache with a non-source-over globalCompositeOperation', () => {
+    const text = new FabricText('Hello\nworld', {
+      objectCaching: false,
+      globalCompositeOperation: 'destination-in',
+    });
+    expect(text.needsItsOwnCache()).toBe(true);
+    expect(text.shouldCache()).toBe(true);
+
+    // @ts-expect-error -- Mock group
+    text.parent = { isOnACache: () => true };
+    text.objectCaching = true;
+    expect(text.shouldCache()).toBe(true);
+
+    text.globalCompositeOperation = 'source-over';
+    expect(text.needsItsOwnCache()).toBe(false);
+    expect(text.shouldCache()).toBe(false);
+  });
+
   describe('measuring, splitting', () => {
     it('measuring', () => {
       cache.clearFontCache();
