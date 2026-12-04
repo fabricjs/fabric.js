@@ -989,7 +989,7 @@ describe('StaticCanvas', () => {
       <desc>Created with Fabric.js ${version}</desc>
       <defs>
       <clipPath id="SVGID" >
-      	<rect transform="matrix(1 0 0 1 100.5 100.5)" x="-100" y="-100" rx="0" ry="0" width="200" height="200" />
+      	<rect transform="matrix(1 0 0 1 100.5 100.5)" x="-100" y="-100" width="200" height="200" />
       </clipPath>
       </defs>
       <g clip-path="url(#SVGID)" >
