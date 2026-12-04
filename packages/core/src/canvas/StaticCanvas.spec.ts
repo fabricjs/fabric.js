@@ -2065,8 +2065,8 @@ describe('StaticCanvas', () => {
   });
 
   it('returns the scale magnitude when viewport transform encodes rotation', () => {
-    const cos = Math.SQRT1_2,
-      sin = Math.SQRT1_2;
+    const cos = Math.SQRT1_2;
+    const sin = Math.SQRT1_2;
     canvas.setViewportTransform([cos, sin, -sin, cos, 0, 0] as TMat2D);
     expect(canvas.getZoom()).toBeCloseTo(1);
 

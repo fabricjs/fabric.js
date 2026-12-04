@@ -9,8 +9,8 @@ import { parseStyleString } from './parseStyleString';
 export function parseStyleAttribute(
   element: HTMLElement | SVGElement,
 ): Record<string, any> {
-  const oStyle: Record<string, any> = {},
-    style = element.getAttribute('style');
+  const oStyle: Record<string, any> = {};
+  const style = element.getAttribute('style');
 
   if (!style) {
     return oStyle;

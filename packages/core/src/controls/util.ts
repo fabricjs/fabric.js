@@ -106,20 +106,14 @@ function normalizePoint(
   originX: TOriginX,
   originY: TOriginY,
 ): Point {
-  const center = target.getRelativeCenterPoint(),
-    p =
-      typeof originX !== 'undefined' && typeof originY !== 'undefined'
-        ? target.translateToGivenOrigin(
-            center,
-            CENTER,
-            CENTER,
-            originX,
-            originY,
-          )
-        : new Point(target.left, target.top),
-    p2 = target.angle
-      ? point.rotate(-degreesToRadians(target.angle), center)
-      : point;
+  const center = target.getRelativeCenterPoint();
+  const p =
+    typeof originX !== 'undefined' && typeof originY !== 'undefined'
+      ? target.translateToGivenOrigin(center, CENTER, CENTER, originX, originY)
+      : new Point(target.left, target.top);
+  const p2 = target.angle
+    ? point.rotate(-degreesToRadians(target.angle), center)
+    : point;
   return p2.subtract(p);
 }
 
@@ -139,10 +133,10 @@ export function getLocalPoint(
   x: number,
   y: number,
 ) {
-  const control = target.controls[corner],
-    zoom = target.canvas?.getZoom() || 1,
-    padding = target.padding / zoom,
-    localPoint = normalizePoint(target, new Point(x, y), originX, originY);
+  const control = target.controls[corner];
+  const zoom = target.canvas?.getZoom() || 1;
+  const padding = target.padding / zoom;
+  const localPoint = normalizePoint(target, new Point(x, y), originX, originY);
   if (localPoint.x >= padding) {
     localPoint.x -= padding;
   }

@@ -18,11 +18,11 @@ export const dragHandler: TransformActionHandler = (
   x,
   y,
 ) => {
-  const { target, offsetX, offsetY } = transform,
-    newLeft = x - offsetX,
-    newTop = y - offsetY,
-    moveX = !isLocked(target, 'lockMovementX') && target.left !== newLeft,
-    moveY = !isLocked(target, 'lockMovementY') && target.top !== newTop;
+  const { target, offsetX, offsetY } = transform;
+  const newLeft = x - offsetX;
+  const newTop = y - offsetY;
+  const moveX = !isLocked(target, 'lockMovementX') && target.left !== newLeft;
+  const moveY = !isLocked(target, 'lockMovementY') && target.top !== newTop;
   moveX && target.set(LEFT, newLeft);
   moveY && target.set(TOP, newTop);
   if (moveX || moveY) {
