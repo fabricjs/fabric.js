@@ -1,6 +1,45 @@
 import type { CSSRules } from './typedefs';
 
 /**
+ * Splits a stylesheet in its top level rules, returned in the form `selector { style code`
+ * Statements that have no block, like `@import` or `@charset`, are dropped.
+ * Braces and semicolons inside strings and parentheses, like in `url(...)`, do not count.
+ */
+const splitRules = (css: string): string[] => {
+  const rules: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let closing = '';
+  for (let i = 0; i < css.length; i++) {
+    const char = css[i];
+    if (char === '\\') {
+      i++;
+    } else if (closing) {
+      if (char === closing) {
+        closing = '';
+      }
+    } else if (char === '"' || char === "'") {
+      closing = char;
+    } else if (char === '(') {
+      closing = ')';
+    } else if (char === '{') {
+      depth++;
+    } else if (char === '}' || (char === ';' && depth === 0)) {
+      if (depth > 1) {
+        depth--;
+        continue;
+      }
+      if (depth === 1) {
+        rules.push(css.slice(start, i));
+      }
+      depth = 0;
+      start = i + 1;
+    }
+  }
+  return rules;
+};
+
+/**
  * Returns CSS rules for a given SVG document
  * @param {HTMLElement} doc SVG document to parse
  * @return {Object} CSS rules of this document
@@ -20,24 +59,11 @@ export function getCSSRules(doc: Document) {
     if (styleContents.trim() === '') {
       continue;
     }
-    // recovers all the rule in this form `body { style code... }`
-    // rules = styleContents.match(/[^{]*\{[\s\S]*?\}/g);
-    styleContents
-      .split('}')
-      // remove empty rules and remove everything if we didn't split in at least 2 pieces
-      .filter((rule, index, array) => array.length > 1 && rule.trim())
+    splitRules(styleContents)
+      // at-rules like @font-face, @media, @supports, @scope, etc. are ignored
+      .filter((rule) => !rule.trim().startsWith('@'))
       // at this point we have hopefully an array of rules `body { style code... `
       .forEach((rule) => {
-        // if there is more than one opening bracket and the rule starts with '@', it is likely
-        // a nested at-rule like @media, @supports, @scope, etc. Ignore these as the code below
-        // can not handle it.
-        if (
-          (rule.match(/{/g) || []).length > 1 &&
-          rule.trim().startsWith('@')
-        ) {
-          return;
-        }
-
         const match = rule.split('{');
         const ruleObj: Record<string, string> = {};
         const declaration = match[1].trim();
@@ -48,10 +74,11 @@ export function getCSSRules(doc: Document) {
           });
 
         for (let j = 0; j < propertyValuePairs.length; j++) {
-          const pair = propertyValuePairs[j].split(':');
-          const property = pair[0].trim();
-          const value = pair[1].trim();
-          ruleObj[property] = value;
+          const [property, value] = propertyValuePairs[j].split(':');
+          // skip invalid declarations
+          if (value !== undefined) {
+            ruleObj[property.trim()] = value.trim();
+          }
         }
         rule = match[0].trim();
         rule.split(',').forEach((_rule) => {
