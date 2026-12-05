@@ -130,15 +130,15 @@ export class Intersection {
     aInfinite = true,
     bInfinite = true,
   ): Intersection {
-    const a2xa1x = a2.x - a1.x,
-      a2ya1y = a2.y - a1.y,
-      b2xb1x = b2.x - b1.x,
-      b2yb1y = b2.y - b1.y,
-      a1xb1x = a1.x - b1.x,
-      a1yb1y = a1.y - b1.y,
-      uaT = b2xb1x * a1yb1y - b2yb1y * a1xb1x,
-      ubT = a2xa1x * a1yb1y - a2ya1y * a1xb1x,
-      uB = b2yb1y * a2xa1x - b2xb1x * a2ya1y;
+    const a2xa1x = a2.x - a1.x;
+    const a2ya1y = a2.y - a1.y;
+    const b2xb1x = b2.x - b1.x;
+    const b2yb1y = b2.y - b1.y;
+    const a1xb1x = a1.x - b1.x;
+    const a1yb1y = a1.y - b1.y;
+    const uaT = b2xb1x * a1yb1y - b2yb1y * a1xb1x;
+    const ubT = a2xa1x * a1yb1y - a2ya1y * a1xb1x;
+    const uB = b2yb1y * a2xa1x - b2xb1x * a2ya1y;
     if (uB === 0) {
       if (uaT === 0 || ubT === 0) {
         const segmentsCoincide =
@@ -153,8 +153,8 @@ export class Intersection {
         return new Intersection('Parallel');
       }
     } else {
-      const ua = uaT / uB,
-        ub = ubT / uB;
+      const ua = uaT / uB;
+      const ub = ubT / uB;
       if (
         (aInfinite || (0 <= ua && ua <= 1)) &&
         (bInfinite || (0 <= ub && ub <= 1))
@@ -271,14 +271,14 @@ export class Intersection {
     points1: Point[],
     points2: Point[],
   ): Intersection {
-    const result = new Intersection(),
-      length = points1.length;
+    const result = new Intersection();
+    const length = points1.length;
     const coincidences: Intersection[] = [];
 
     for (let i = 0; i < length; i++) {
-      const a1 = points1[i],
-        a2 = points1[(i + 1) % length],
-        inter = Intersection.intersectSegmentPolygon(a1, a2, points2);
+      const a1 = points1[i];
+      const a2 = points1[(i + 1) % length];
+      const inter = Intersection.intersectSegmentPolygon(a1, a2, points2);
       if (inter.status === 'Coincident') {
         coincidences.push(inter);
         result.append(a1, a2);
@@ -309,10 +309,10 @@ export class Intersection {
     r1: Point,
     r2: Point,
   ): Intersection {
-    const min = r1.min(r2),
-      max = r1.max(r2),
-      topRight = new Point(max.x, min.y),
-      bottomLeft = new Point(min.x, max.y);
+    const min = r1.min(r2);
+    const max = r1.max(r2);
+    const topRight = new Point(max.x, min.y);
+    const bottomLeft = new Point(min.x, max.y);
 
     return Intersection.intersectPolygonPolygon(points, [
       min,

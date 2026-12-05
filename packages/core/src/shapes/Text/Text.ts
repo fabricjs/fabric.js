@@ -535,13 +535,13 @@ export class FabricText<
    * Enlarge space boxes and shift the others
    */
   enlargeSpaces() {
-    let diffSpace,
-      currentLineWidth,
-      numberOfSpaces,
-      accumulatedSpace,
-      line,
-      charBound,
-      spaces;
+    let diffSpace;
+    let currentLineWidth;
+    let numberOfSpaces;
+    let accumulatedSpace;
+    let line;
+    let charBound;
+    let spaces;
     for (let i = 0, len = this._textLines.length; i < len; i++) {
       if (
         this.textAlign !== JUSTIFY &&
@@ -774,9 +774,9 @@ export class FabricText<
     if (!this.textBackgroundColor && !this.styleHas('textBackgroundColor')) {
       return;
     }
-    const originalFill = ctx.fillStyle,
-      leftOffset = this._getLeftOffset(),
-      charSpacing = this._getWidthOfCharSpacing();
+    const originalFill = ctx.fillStyle;
+    const leftOffset = this._getLeftOffset();
+    const charSpacing = this._getWidthOfCharSpacing();
     let lineTopOffset = this._getTopOffset();
 
     for (let i = 0, len = this._textLines.length; i < len; i++) {
@@ -862,17 +862,17 @@ export class FabricText<
     previousChar: string | undefined,
     prevCharStyle: CompleteTextStyleDeclaration | Record<string, never>,
   ) {
-    const fontCache = cache.getFontCache(charStyle),
-      fontDeclaration = this._getFontDeclaration(charStyle),
-      couple = previousChar ? previousChar + _char : _char,
-      stylesAreEqual =
-        previousChar &&
-        fontDeclaration === this._getFontDeclaration(prevCharStyle),
-      fontMultiplier = charStyle.fontSize / this.CACHE_FONT_SIZE;
-    let width: number | undefined,
-      coupleWidth: number | undefined,
-      previousWidth: number | undefined,
-      kernedWidth: number | undefined;
+    const fontCache = cache.getFontCache(charStyle);
+    const fontDeclaration = this._getFontDeclaration(charStyle);
+    const couple = previousChar ? previousChar + _char : _char;
+    const stylesAreEqual =
+      previousChar &&
+      fontDeclaration === this._getFontDeclaration(prevCharStyle);
+    const fontMultiplier = charStyle.fontSize / this.CACHE_FONT_SIZE;
+    let width: number | undefined;
+    let coupleWidth: number | undefined;
+    let previousWidth: number | undefined;
+    let kernedWidth: number | undefined;
 
     if (previousChar && fontCache.has(previousChar)) {
       previousWidth = fontCache.get(previousChar);
@@ -946,15 +946,15 @@ export class FabricText<
    * @return {Object} object.numOfSpaces length of chars that match this._reSpacesAndTabs
    */
   _measureLine(lineIndex: number) {
-    let width = 0,
-      prevGrapheme: string | undefined,
-      graphemeInfo: GraphemeBBox | undefined;
+    let width = 0;
+    let prevGrapheme: string | undefined;
+    let graphemeInfo: GraphemeBBox | undefined;
 
-    const reverse = this.pathSide === RIGHT,
-      path = this.path,
-      line = this._textLines[lineIndex],
-      llength = line.length,
-      lineBounds = new Array<GraphemeBBox>(llength);
+    const reverse = this.pathSide === RIGHT;
+    const path = this.path;
+    const line = this._textLines[lineIndex];
+    const llength = line.length;
+    const lineBounds = new Array<GraphemeBBox>(llength);
 
     this.__charBounds[lineIndex] = lineBounds;
     for (let i = 0; i < llength; i++) {
@@ -1019,8 +1019,8 @@ export class FabricText<
    * @param {Object} startingPoint position of the point
    */
   _setGraphemeOnPath(positionInPath: number, graphemeInfo: GraphemeBBox) {
-    const centerPosition = positionInPath + graphemeInfo.kernedWidth / 2,
-      path = this.path!;
+    const centerPosition = positionInPath + graphemeInfo.kernedWidth / 2;
+    const path = this.path!;
 
     // we are at currentPositionOnPath. we want to know what point on the path is.
     const info = getPointOnPath(path.path, centerPosition, path.segmentsInfo)!;
@@ -1044,14 +1044,14 @@ export class FabricText<
     prevGrapheme?: string,
     skipLeft?: boolean,
   ): GraphemeBBox {
-    const style = this.getCompleteStyleDeclaration(lineIndex, charIndex),
-      prevStyle = prevGrapheme
-        ? this.getCompleteStyleDeclaration(lineIndex, charIndex - 1)
-        : {},
-      info = this._measureChar(grapheme, style, prevGrapheme, prevStyle);
-    let kernedWidth = info.kernedWidth,
-      width = info.width,
-      charSpacing;
+    const style = this.getCompleteStyleDeclaration(lineIndex, charIndex);
+    const prevStyle = prevGrapheme
+      ? this.getCompleteStyleDeclaration(lineIndex, charIndex - 1)
+      : {};
+    const info = this._measureChar(grapheme, style, prevGrapheme, prevStyle);
+    let kernedWidth = info.kernedWidth;
+    let width = info.width;
+    let charSpacing;
 
     if (this.charSpacing !== 0) {
       charSpacing = this._getWidthOfCharSpacing();
@@ -1145,8 +1145,8 @@ export class FabricText<
   ) {
     ctx.save();
     let lineHeights = 0;
-    const left = this._getLeftOffset(),
-      top = this._getTopOffset();
+    const left = this._getLeftOffset();
+    const top = this._getTopOffset();
     for (let i = 0, len = this._textLines.length; i < len; i++) {
       this._renderTextLine(
         method,
@@ -1211,26 +1211,26 @@ export class FabricText<
     top: number,
     lineIndex: number,
   ) {
-    const isJustify = this.textAlign.includes(JUSTIFY),
-      path = this.path,
-      shortCut =
-        !isJustify &&
-        this.charSpacing === 0 &&
-        this.isEmptyStyles(lineIndex) &&
-        !path,
-      isLtr = this.direction === LTR,
-      sign = this.direction === LTR ? 1 : -1,
-      // this was changed in the PR #7674
-      // currentDirection = ctx.canvas.getAttribute('dir');
-      currentDirection = ctx.direction;
+    const isJustify = this.textAlign.includes(JUSTIFY);
+    const path = this.path;
+    const shortCut =
+      !isJustify &&
+      this.charSpacing === 0 &&
+      this.isEmptyStyles(lineIndex) &&
+      !path;
+    const isLtr = this.direction === LTR;
+    const sign = this.direction === LTR ? 1 : -1;
+    // this was changed in the PR #7674
+    // currentDirection = ctx.canvas.getAttribute('dir');
+    const currentDirection = ctx.direction;
 
-    let actualStyle,
-      nextStyle,
-      charsToRender = '',
-      charBox,
-      boxWidth = 0,
-      timeToRender,
-      drawingLeft;
+    let actualStyle;
+    let nextStyle;
+    let charsToRender = '';
+    let charBox;
+    let boxWidth = 0;
+    let timeToRender;
+    let drawingLeft;
 
     ctx.save();
     if (currentDirection !== this.direction) {
@@ -1317,13 +1317,13 @@ export class FabricText<
    */
   _applyPatternGradientTransformText(filler: TFiller) {
     // TODO: verify compatibility with strokeUniform
-    const width = this.width + this.strokeWidth,
-      height = this.height + this.strokeWidth,
-      pCanvas = createCanvasElementFor({
-        width,
-        height,
-      }),
-      pCtx = pCanvas.getContext('2d')!;
+    const width = this.width + this.strokeWidth;
+    const height = this.height + this.strokeWidth;
+    const pCanvas = createCanvasElementFor({
+      width,
+      height,
+    });
+    const pCtx = pCanvas.getContext('2d')!;
     pCanvas.width = width;
     pCanvas.height = height;
     pCtx.beginPath();
@@ -1344,7 +1344,8 @@ export class FabricText<
     property: `${T}Style`,
     filler: TFiller | string,
   ): { offsetX: number; offsetY: number } {
-    let offsetX: number, offsetY: number;
+    let offsetX: number;
+    let offsetY: number;
     if (isFiller(filler)) {
       if (
         (filler as Gradient<'linear'>).gradientUnits === 'percentage' ||
@@ -1425,11 +1426,11 @@ export class FabricText<
     left: number,
     top: number,
   ) {
-    const decl = this._getStyleDeclaration(lineIndex, charIndex),
-      fullDecl = this.getCompleteStyleDeclaration(lineIndex, charIndex),
-      shouldFill = method === 'fillText' && fullDecl.fill,
-      shouldStroke =
-        method === 'strokeText' && fullDecl.stroke && fullDecl.strokeWidth;
+    const decl = this._getStyleDeclaration(lineIndex, charIndex);
+    const fullDecl = this.getCompleteStyleDeclaration(lineIndex, charIndex);
+    const shouldFill = method === 'fillText' && fullDecl.fill;
+    const shouldStroke =
+      method === 'strokeText' && fullDecl.stroke && fullDecl.strokeWidth;
 
     if (!shouldStroke && !shouldFill) {
       return;
@@ -1499,17 +1500,21 @@ export class FabricText<
       baseline: number;
     },
   ) {
-    const loc = this.get2DCursorLocation(start, true),
-      fontSize = this.getValueOfPropertyAt(
-        loc.lineIndex,
-        loc.charIndex,
-        'fontSize',
-      ),
-      dy = this.getValueOfPropertyAt(loc.lineIndex, loc.charIndex, 'deltaY'),
-      style = {
-        fontSize: fontSize * schema.size,
-        deltaY: dy + fontSize * schema.baseline,
-      };
+    const loc = this.get2DCursorLocation(start, true);
+    const fontSize = this.getValueOfPropertyAt(
+      loc.lineIndex,
+      loc.charIndex,
+      'fontSize',
+    );
+    const dy = this.getValueOfPropertyAt(
+      loc.lineIndex,
+      loc.charIndex,
+      'deltaY',
+    );
+    const style = {
+      fontSize: fontSize * schema.size,
+      deltaY: dy + fontSize * schema.baseline,
+    };
     this.setSelectionStyles(style, start, end);
   }
 
@@ -1519,11 +1524,11 @@ export class FabricText<
    * @return {Number} Line left offset
    */
   _getLineLeftOffset(lineIndex: number): number {
-    const lineWidth = this.getLineWidth(lineIndex),
-      lineDiff = this.width - lineWidth,
-      textAlign = this.textAlign,
-      direction = this.direction,
-      isEndOfWrapping = this.isEndOfWrapping(lineIndex);
+    const lineWidth = this.getLineWidth(lineIndex);
+    const lineDiff = this.width - lineWidth;
+    const textAlign = this.textAlign;
+    const direction = this.direction;
+    const isEndOfWrapping = this.isEndOfWrapping(lineIndex);
     let leftOffset = 0;
     if (
       textAlign === JUSTIFY ||
@@ -1619,12 +1624,12 @@ export class FabricText<
       return;
     }
     let topOffset = this._getTopOffset();
-    const leftOffset = this._getLeftOffset(),
-      path = this.path,
-      charSpacing = this._getWidthOfCharSpacing(),
-      offsetAligner =
-        type === 'linethrough' ? 0.5 : type === 'overline' ? 1 : 0,
-      offsetY = this.offsets[type];
+    const leftOffset = this._getLeftOffset();
+    const path = this.path;
+    const charSpacing = this._getWidthOfCharSpacing();
+    const offsetAligner =
+      type === 'linethrough' ? 0.5 : type === 'overline' ? 1 : 0;
+    const offsetY = this.offsets[type];
     for (let i = 0, len = this._textLines.length; i < len; i++) {
       const heightOfLine = this.getHeightOfLine(i);
       if (!this[type] && !this.styleHas(type, i)) {
@@ -1811,9 +1816,9 @@ export class FabricText<
    * @returns  Lines in the text
    */
   _splitTextIntoLines(text: string): TextLinesInfo {
-    const lines = text.split(this._reNewline),
-      newLines = new Array<string[]>(lines.length),
-      newLine = ['\n'];
+    const lines = text.split(this._reNewline);
+    const newLines = new Array<string[]>(lines.length);
+    const newLine = ['\n'];
     let newText: string[] = [];
     for (let i = 0; i < lines.length; i++) {
       newLines[i] = this.graphemeSplit(lines[i]);
@@ -1955,21 +1960,21 @@ export class FabricText<
     // this can later looked at again and probably removed.
 
     const text = new this(textContent, {
-        left: left + dx,
-        top: top + dy,
-        underline: textDecoration.includes('underline'),
-        overline: textDecoration.includes('overline'),
-        linethrough: textDecoration.includes('line-through'),
-        // we initialize this as 0
-        strokeWidth: 0,
-        fontSize,
-        ...restOfOptions,
-      }),
-      textHeightScaleFactor = text.getScaledHeight() / text.height,
-      lineHeightDiff =
-        (text.height + text.strokeWidth) * text.lineHeight - text.height,
-      scaledDiff = lineHeightDiff * textHeightScaleFactor,
-      textHeight = text.getScaledHeight() + scaledDiff;
+      left: left + dx,
+      top: top + dy,
+      underline: textDecoration.includes('underline'),
+      overline: textDecoration.includes('overline'),
+      linethrough: textDecoration.includes('line-through'),
+      // we initialize this as 0
+      strokeWidth: 0,
+      fontSize,
+      ...restOfOptions,
+    });
+    const textHeightScaleFactor = text.getScaledHeight() / text.height;
+    const lineHeightDiff =
+      (text.height + text.strokeWidth) * text.lineHeight - text.height;
+    const scaledDiff = lineHeightDiff * textHeightScaleFactor;
+    const textHeight = text.getScaledHeight() + scaledDiff;
 
     let offX = 0;
     /*

@@ -7,9 +7,9 @@ import type { CSSRules } from './typedefs';
  */
 const splitRules = (css: string): string[] => {
   const rules: string[] = [];
-  let start = 0,
-    depth = 0,
-    closing = '';
+  let start = 0;
+  let depth = 0;
+  let closing = '';
   for (let i = 0; i < css.length; i++) {
     const char = css[i];
     if (char === '\\') {
@@ -64,10 +64,12 @@ export function getCSSRules(doc: Document) {
       .filter((rule) => !rule.trim().startsWith('@'))
       // at this point we have hopefully an array of rules `body { style code... `
       .forEach((rule) => {
-        const match = rule.split('{'),
-          ruleObj: Record<string, string> = {},
-          declaration = match[1].trim(),
-          propertyValuePairs = declaration.split(';').filter(function (pair) {
+        const match = rule.split('{');
+        const ruleObj: Record<string, string> = {};
+        const declaration = match[1].trim();
+        const propertyValuePairs = declaration
+          .split(';')
+          .filter(function (pair) {
             return pair.trim();
           });
 

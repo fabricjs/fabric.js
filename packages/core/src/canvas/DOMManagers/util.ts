@@ -41,8 +41,8 @@ export const setCSSDimensions = (
  * @return {Object} Object with "left" and "top" properties
  */
 export function getElementOffset(element: HTMLElement) {
-  const doc = element && getDocumentFromElement(element),
-    offset = { left: 0, top: 0 };
+  const doc = element && getDocumentFromElement(element);
+  const offset = { left: 0, top: 0 };
 
   if (!doc) {
     return offset;

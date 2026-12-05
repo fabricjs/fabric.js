@@ -20,8 +20,8 @@ import { Group } from '../../shapes/Group';
  * @returns {fabric.Object} merged clip path
  */
 export const mergeClipPaths = (c1: FabricObject, c2: FabricObject) => {
-  let a = c1,
-    b = c2;
+  let a = c1;
+  let b = c2;
   if (a.inverted && !b.inverted) {
     //  case (2)
     a = c2;

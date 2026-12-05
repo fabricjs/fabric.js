@@ -320,8 +320,8 @@ describe('animate', () => {
     expect(Math.round(object.shadow!.offsetX)).toBe(100);
   });
   it('animate with color', async () => {
-    const object = new FabricObject(),
-      properties = FabricObject.colorProperties;
+    const object = new FabricObject();
+    const properties = FabricObject.colorProperties;
     properties.forEach((prop, index) => {
       object.set(prop, 'red');
       object.animate({ [prop]: 'blue' });

@@ -28,14 +28,14 @@ export const changeObjectDimensionGen =
       (originValue > 0 && localPointValue < 0) ||
       (originValue < 0 && localPointValue > 0)
     ) {
-      const { target } = transform,
-        strokePadding =
-          target.strokeWidth / (target.strokeUniform ? target[scale] : 1),
-        multiplier = isTransformCentered(transform) ? 2 : 1,
-        oldWidth = target[dimension],
-        newWidth =
-          Math.abs((localPointValue * multiplier) / target[scale]) -
-          strokePadding;
+      const { target } = transform;
+      const strokePadding =
+        target.strokeWidth / (target.strokeUniform ? target[scale] : 1);
+      const multiplier = isTransformCentered(transform) ? 2 : 1;
+      const oldWidth = target[dimension];
+      const newWidth =
+        Math.abs((localPointValue * multiplier) / target[scale]) -
+        strokePadding;
       target.set(dimension, Math.max(newWidth, 1));
       //  check against actual target width in case `newWidth` was rejected
       return oldWidth !== target[dimension];
