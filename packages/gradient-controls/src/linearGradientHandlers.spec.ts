@@ -75,7 +75,9 @@ const prepareRectWithGradient = () => {
 };
 
 describe('position generators', () => {
-  let p1: Point, p2: Point, color: Point;
+  let p1: Point;
+  let p2: Point;
+  let color: Point;
   describe('linearGradientCoordPositionHandlerGenerator', () => {
     test('places the controls correctly on the first coord point', () => {
       const { rect, gradient } = prepareRectWithGradient();

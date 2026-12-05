@@ -10,9 +10,9 @@ export function wrapWithFixedAnchor<T extends Transform>(
   actionHandler: TransformActionHandler<T>,
 ) {
   return ((eventData, transform, x, y) => {
-    const { target, originX, originY } = transform,
-      constraint = target.getPositionByOrigin(originX, originY),
-      actionPerformed = actionHandler(eventData, transform, x, y);
+    const { target, originX, originY } = transform;
+    const constraint = target.getPositionByOrigin(originX, originY);
+    const actionPerformed = actionHandler(eventData, transform, x, y);
     // flipping requires to change the transform origin, so we read from the mutated transform
     // instead of leveraging the one destructured before
     target.setPositionByOrigin(

@@ -319,8 +319,8 @@ export class FabricImage<
     if (!this.stroke || this.strokeWidth === 0) {
       return;
     }
-    const w = this.width / 2,
-      h = this.height / 2;
+    const w = this.width / 2;
+    const h = this.height / 2;
     ctx.beginPath();
     ctx.moveTo(-w, -h);
     ctx.lineTo(w, -h);
@@ -373,14 +373,14 @@ export class FabricImage<
    * of the instance
    */
   _toSVG() {
-    const imageMarkup: string[] = [],
-      element = this._element,
-      x = -this.width / 2,
-      y = -this.height / 2;
-    let svgString: string[] = [],
-      strokeSvg: string[] = [],
-      clipPath = '',
-      imageRendering = '';
+    const imageMarkup: string[] = [];
+    const element = this._element;
+    const x = -this.width / 2;
+    const y = -this.height / 2;
+    let svgString: string[] = [];
+    let strokeSvg: string[] = [];
+    let clipPath = '';
+    let imageRendering = '';
     if (!element) {
       return [];
     }
@@ -491,12 +491,12 @@ export class FabricImage<
   }
 
   applyResizeFilters() {
-    const filter = this.resizeFilter,
-      minimumScale = this.minimumScaleTrigger,
-      objectScale = this.getTotalObjectScaling(),
-      scaleX = objectScale.x,
-      scaleY = objectScale.y,
-      elementToFilter = this._filteredEl || this._originalElement;
+    const filter = this.resizeFilter;
+    const minimumScale = this.minimumScaleTrigger;
+    const objectScale = this.getTotalObjectScaling();
+    const scaleX = objectScale.x;
+    const scaleY = objectScale.y;
+    const elementToFilter = this._filteredEl || this._originalElement;
     if (this.group) {
       this.set('dirty', true);
     }
@@ -508,8 +508,8 @@ export class FabricImage<
       this._lastScaleY = scaleY;
       return;
     }
-    const canvasEl = createCanvasElementFor(elementToFilter),
-      { width, height } = elementToFilter;
+    const canvasEl = createCanvasElementFor(elementToFilter);
+    const { width, height } = elementToFilter;
     this._element = canvasEl;
     this._lastScaleX = filter.scaleX = scaleX;
     this._lastScaleY = filter.scaleY = scaleY;
@@ -545,11 +545,11 @@ export class FabricImage<
       return;
     }
 
-    const imgElement = this._originalElement,
-      sourceWidth =
-        (imgElement as HTMLImageElement).naturalWidth || imgElement.width,
-      sourceHeight =
-        (imgElement as HTMLImageElement).naturalHeight || imgElement.height;
+    const imgElement = this._originalElement;
+    const sourceWidth =
+      (imgElement as HTMLImageElement).naturalWidth || imgElement.width;
+    const sourceHeight =
+      (imgElement as HTMLImageElement).naturalHeight || imgElement.height;
 
     if (this._element === this._originalElement) {
       // if the _element a reference to _originalElement
@@ -622,27 +622,26 @@ export class FabricImage<
     if (!elementToDraw) {
       return;
     }
-    const scaleX = this._filterScalingX,
-      scaleY = this._filterScalingY,
-      w = this.width,
-      h = this.height,
-      // crop values cannot be lesser than 0.
-      cropX = Math.max(this.cropX, 0),
-      cropY = Math.max(this.cropY, 0),
-      elWidth =
-        (elementToDraw as HTMLImageElement).naturalWidth || elementToDraw.width,
-      elHeight =
-        (elementToDraw as HTMLImageElement).naturalHeight ||
-        elementToDraw.height,
-      sX = cropX * scaleX,
-      sY = cropY * scaleY,
-      // the width height cannot exceed element width/height, starting from the crop offset.
-      sW = Math.min(w * scaleX, elWidth - sX),
-      sH = Math.min(h * scaleY, elHeight - sY),
-      x = -w / 2,
-      y = -h / 2,
-      maxDestW = Math.min(w, elWidth / scaleX - cropX),
-      maxDestH = Math.min(h, elHeight / scaleY - cropY);
+    const scaleX = this._filterScalingX;
+    const scaleY = this._filterScalingY;
+    const w = this.width;
+    const h = this.height;
+    // crop values cannot be lesser than 0.
+    const cropX = Math.max(this.cropX, 0);
+    const cropY = Math.max(this.cropY, 0);
+    const elWidth =
+      (elementToDraw as HTMLImageElement).naturalWidth || elementToDraw.width;
+    const elHeight =
+      (elementToDraw as HTMLImageElement).naturalHeight || elementToDraw.height;
+    const sX = cropX * scaleX;
+    const sY = cropY * scaleY;
+    // the width height cannot exceed element width/height, starting from the crop offset.
+    const sW = Math.min(w * scaleX, elWidth - sX);
+    const sH = Math.min(h * scaleY, elHeight - sY);
+    const x = -w / 2;
+    const y = -h / 2;
+    const maxDestW = Math.min(w, elWidth / scaleX - cropX);
+    const maxDestH = Math.min(h, elHeight / scaleY - cropY);
 
     elementToDraw &&
       ctx.drawImage(elementToDraw, sX, sY, sW, sH, x, y, maxDestW, maxDestH);
@@ -683,20 +682,20 @@ export class FabricImage<
    */
   parsePreserveAspectRatioAttribute(): ParsedPAROffsets {
     const pAR = parsePreserveAspectRatioAttribute(
-        this.preserveAspectRatio || '',
-      ),
-      pWidth = this.width,
-      pHeight = this.height,
-      parsedAttributes = { width: pWidth, height: pHeight };
-    let rWidth = this._element.width,
-      rHeight = this._element.height,
-      scaleX = 1,
-      scaleY = 1,
-      offsetLeft = 0,
-      offsetTop = 0,
-      cropX = 0,
-      cropY = 0,
-      offset;
+      this.preserveAspectRatio || '',
+    );
+    const pWidth = this.width;
+    const pHeight = this.height;
+    const parsedAttributes = { width: pWidth, height: pHeight };
+    let rWidth = this._element.width;
+    let rHeight = this._element.height;
+    let scaleX = 1;
+    let scaleY = 1;
+    let offsetLeft = 0;
+    let offsetTop = 0;
+    let cropX = 0;
+    let cropY = 0;
+    let offset;
 
     if (pAR && (pAR.alignX !== NONE || pAR.alignY !== NONE)) {
       if (pAR.meetOrSlice === 'meet') {

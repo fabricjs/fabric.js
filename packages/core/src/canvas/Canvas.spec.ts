@@ -346,9 +346,9 @@ describe('Canvas', () => {
   it('implements _chooseObjectsToRender method', () => {
     expect(canvas._chooseObjectsToRender).toBeTypeOf('function');
     canvas.preserveObjectStacking = false;
-    const rect = makeRect(),
-      rect2 = makeRect(),
-      rect3 = makeRect();
+    const rect = makeRect();
+    const rect2 = makeRect();
+    const rect3 = makeRect();
     canvas.add(rect);
     canvas.add(rect2);
     canvas.add(rect3);
@@ -383,10 +383,10 @@ describe('Canvas', () => {
   });
 
   it('implements add method', () => {
-    const rect1 = makeRect(),
-      rect2 = makeRect(),
-      rect3 = makeRect(),
-      rect4 = makeRect();
+    const rect1 = makeRect();
+    const rect2 = makeRect();
+    const rect3 = makeRect();
+    const rect4 = makeRect();
 
     expect(canvas.add).toBeTypeOf('function');
     expect(
@@ -407,8 +407,8 @@ describe('Canvas', () => {
   });
 
   it('implements insertAt method', () => {
-    const rect1 = makeRect(),
-      rect2 = makeRect();
+    const rect1 = makeRect();
+    const rect2 = makeRect();
 
     canvas.add(rect1, rect2);
 
@@ -424,10 +424,10 @@ describe('Canvas', () => {
   });
 
   it('implements remove method', () => {
-    const rect1 = makeRect(),
-      rect2 = makeRect(),
-      rect3 = makeRect(),
-      rect4 = makeRect();
+    const rect1 = makeRect();
+    const rect2 = makeRect();
+    const rect3 = makeRect();
+    const rect4 = makeRect();
 
     canvas.add(rect1, rect2, rect3, rect4);
 
