@@ -1380,12 +1380,18 @@ export class StaticCanvas<
    * Will transfer object ownership to a new canvas, paint it, and set everything back.
    * This is an intermediary step used to get to a dataUrl but also it is useful to
    * create quick image copies of a canvas without passing for the dataUrl string
+   *
+   * The crop rectangle uses canvas viewport coordinates in logical pixels, before
+   * `multiplier` is applied. `left` and `top` offset the current viewport, while
+   * `width` and `height` determine the exported area. These values are not scene
+   * coordinates: convert scene-space object bounds with `viewportTransform` first
+   * when cropping to an object's bounding rect.
    * @param {Number} [multiplier] a zoom factor.
    * @param {Object} [options] Cropping informations
-   * @param {Number} [options.left] Cropping left offset.
-   * @param {Number} [options.top] Cropping top offset.
-   * @param {Number} [options.width] Cropping width.
-   * @param {Number} [options.height] Cropping height.
+   * @param {Number} [options.left] Left crop offset in viewport logical pixels.
+   * @param {Number} [options.top] Top crop offset in viewport logical pixels.
+   * @param {Number} [options.width] Crop width in viewport logical pixels.
+   * @param {Number} [options.height] Crop height in viewport logical pixels.
    * @param {(object: fabric.Object) => boolean} [options.filter] Function to filter objects.
    */
   toCanvasElement(
