@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
 - docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
 - docs(): add a loadFromJSON failure and cancellation recipe [#11195](https://github.com/fabricjs/fabric.js/pull/11195)
 
