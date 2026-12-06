@@ -366,6 +366,109 @@ describe('Group', () => {
     expect(eventsSpy).toBeCalledTimes(3);
   });
 
+  test.each([
+    {
+      name: 'ClipPathLayout',
+      makeLayout: () => new LayoutManager(new ClipPathLayout()),
+      clipPath: () =>
+        new Rect({
+          width: 200,
+          height: 200,
+          originX: 'center',
+          originY: 'center',
+        }),
+    },
+    {
+      name: 'FixedLayout',
+      makeLayout: () => new LayoutManager(new FixedLayout()),
+    },
+    {
+      name: 'FitContentLayout',
+      makeLayout: () => new LayoutManager(new FitContentLayout()),
+    },
+  ])(
+    'computes accurate oCoords when adding an existing object to an interactive group ($name)',
+    ({ makeLayout, clipPath }) => {
+      const testCanvas = new Canvas(undefined, {
+        enableRetinaScaling: false,
+        width: 500,
+        height: 500,
+      });
+      const existing = new Rect({
+        left: 0,
+        top: 0,
+        width: 40,
+        height: 40,
+        strokeWidth: 0,
+      });
+      const group = new Group([existing], {
+        left: 200,
+        top: 150,
+        width: 200,
+        height: 200,
+        scaleX: 1.5,
+        scaleY: 1.5,
+        angle: 30,
+        subTargetCheck: true,
+        interactive: true,
+        clipPath: clipPath?.(),
+        layoutManager: makeLayout(),
+      });
+      const rectRemovedFirst = new Rect({
+        left: 220,
+        top: 170,
+        width: 40,
+        height: 30,
+        strokeWidth: 0,
+      });
+      const rectDirect = new Rect({
+        left: 240,
+        top: 190,
+        width: 40,
+        height: 30,
+        strokeWidth: 0,
+      });
+
+      testCanvas.setViewportTransform([2, 0, 0, 2, 30, 20]);
+      testCanvas.add(group, rectRemovedFirst, rectDirect);
+
+      // Reposition before removing from canvas so prior oCoords are stale
+      rectRemovedFirst.set({ left: 260, top: 210 });
+      const expectedCoordsRemoved = rectRemovedFirst.calcACoords();
+      testCanvas.remove(rectRemovedFirst);
+      group.add(rectRemovedFirst);
+
+      expect(rectRemovedFirst.group).toBe(group);
+      expect(rectRemovedFirst.canvas).toBe(testCanvas);
+      expect(rectRemovedFirst.oCoords).toEqual(rectRemovedFirst.calcOCoords());
+      const removedSceneCoords = rectRemovedFirst.getCoords();
+      (
+        [
+          expectedCoordsRemoved.tl,
+          expectedCoordsRemoved.tr,
+          expectedCoordsRemoved.br,
+          expectedCoordsRemoved.bl,
+        ] as const
+      ).forEach((pt, i) => {
+        expect(removedSceneCoords[i].x).toBeCloseTo(pt.x, 5);
+        expect(removedSceneCoords[i].y).toBeCloseTo(pt.y, 5);
+      });
+
+      // Add an active object into group without removing from canvas first
+      testCanvas.setActiveObject(rectDirect);
+      const expectedCoordsDirect = rectDirect.getCoords();
+      group.add(rectDirect);
+
+      expect(rectDirect.group).toBe(group);
+      expect(rectDirect.canvas).toBe(testCanvas);
+      expect(rectDirect.oCoords).toEqual(rectDirect.calcOCoords());
+      rectDirect.getCoords().forEach((pt, i) => {
+        expect(pt.x).toBeCloseTo(expectedCoordsDirect[i].x, 5);
+        expect(pt.y).toBeCloseTo(expectedCoordsDirect[i].y, 5);
+      });
+    },
+  );
+
   const canvas = new StaticCanvas(undefined, {
     enableRetinaScaling: false,
     width: 600,
