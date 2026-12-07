@@ -2,7 +2,7 @@ import { Path } from '../shapes/Path';
 import { Rect } from '../shapes/Rect';
 import { loadSVGFromString } from './loadSVGFromString';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Polygon } from '../../../../fabric';
 
 const SVG_DOC_AS_STRING =
@@ -14,6 +14,10 @@ const SVG_DOC_AS_STRING =
     </svg>';
 
 describe('loadSVGFromString', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('returns successful parse of svg with use tag containing bad reference', async () => {
     // in this case, ignore bad use but still load rest of svg
     const str = `<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -41,6 +45,31 @@ describe('loadSVGFromString', () => {
     if (parsedSvg.objects[0] !== null) {
       expect(parsedSvg.objects[0] instanceof Path).toBe(true);
     }
+  });
+
+  it('skips an image whose href fails to load, warns, and keeps sibling elements', async () => {
+    const str = `<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <image href="__missing_image__.png" width="10" height="10" />
+      <rect width="10" height="10" fill="red" />
+      </svg>`;
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const abortController = new AbortController();
+    const parsePromise = loadSVGFromString(str, undefined, {
+      signal: abortController.signal,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    abortController.abort();
+    const parsedSvg = await parsePromise;
+    expect(warn).toHaveBeenCalledWith(
+      'fabric',
+      'Unable to parse Image',
+      expect.anything(),
+    );
+    expect(parsedSvg.objects).toHaveLength(2);
+    expect(parsedSvg.objects[0]).toBeNull();
+    expect(parsedSvg.objects[1]).toBeInstanceOf(Rect);
+    expect((parsedSvg.objects[1] as Rect).fill).toBe('red');
   });
 
   it('returns successful parse of svg with id starting with number', async () => {

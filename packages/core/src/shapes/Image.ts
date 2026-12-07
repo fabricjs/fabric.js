@@ -835,7 +835,7 @@ export class FabricImage<
       options,
       parsedAttributes,
     ).catch((err) => {
-      log('log', 'Unable to parse Image', err);
+      log('warn', 'Unable to parse Image', err);
       return null;
     });
   }
