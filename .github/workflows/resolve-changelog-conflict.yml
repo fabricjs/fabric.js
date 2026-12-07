@@ -1,6 +1,8 @@
 name: 'Resolve labeled PR changelog conflicts'
 
 on:
+  # GitHub requires an Actions event policy for this workflow in public repositories.
+  # pull_request does not fire when the PR has a merge conflict.
   pull_request_target:
     types: [labeled]
 
@@ -29,7 +31,7 @@ jobs:
       - name: Checkout resolver from master
         uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
         with:
-          ref: master
+          ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Merge master with union for the changelog

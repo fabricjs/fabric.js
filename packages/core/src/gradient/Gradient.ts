@@ -177,16 +177,14 @@ export class Gradient<
       additionalTransform: preTransform,
     }: { additionalTransform?: string } = {},
   ) {
-    const markup = [],
-      transform = (
-        this.gradientTransform
-          ? this.gradientTransform.concat()
-          : iMatrix.concat()
-      ) as TMat2D,
-      gradientUnits =
-        this.gradientUnits === 'pixels'
-          ? 'userSpaceOnUse'
-          : 'objectBoundingBox';
+    const markup = [];
+    const transform = (
+      this.gradientTransform
+        ? this.gradientTransform.concat()
+        : iMatrix.concat()
+    ) as TMat2D;
+    const gradientUnits =
+      this.gradientUnits === 'pixels' ? 'userSpaceOnUse' : 'objectBoundingBox';
     // colorStops must be sorted ascending, and guarded against deep mutations
     const colorStops = this.colorStops
       .map((colorStop) => ({ ...colorStop }))
@@ -194,8 +192,8 @@ export class Gradient<
         return a.offset - b.offset;
       });
 
-    let offsetX = -this.offsetX,
-      offsetY = -this.offsetY;
+    let offsetX = -this.offsetX;
+    let offsetY = -this.offsetY;
     if (gradientUnits === 'objectBoundingBox') {
       offsetX /= object.width;
       offsetY /= object.height;
@@ -242,8 +240,8 @@ export class Gradient<
         '">\n',
       );
     } else if (this.type === 'radial') {
-      const { x1, y1, x2, y2, r1, r2 } = this
-        .coords as GradientCoords<'radial'>;
+      const { x1, y1, x2, y2, r1, r2 } =
+        this.coords as GradientCoords<'radial'>;
       const sx1 = sanitizeCoord(x1);
       const sy1 = sanitizeCoord(y1);
       const sx2 = sanitizeCoord(x2);
@@ -277,8 +275,8 @@ export class Gradient<
       const minRadius = Math.min(sr1, sr2);
       if (minRadius > 0) {
         // i have to shift all colorStops and add new one in 0.
-        const maxRadius = Math.max(sr1, sr2),
-          percentageShift = minRadius / maxRadius;
+        const maxRadius = Math.max(sr1, sr2);
+        const percentageShift = minRadius / maxRadius;
         colorStops.forEach((colorStop) => {
           colorStop.offset += percentageShift * (1 - colorStop.offset);
         });

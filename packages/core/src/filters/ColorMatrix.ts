@@ -72,10 +72,10 @@ export class ColorMatrix<
    * @param {ImageData} options.imageData The Uint8Array to be filtered.
    */
   applyTo2d(options: T2DPipelineState) {
-    const imageData = options.imageData,
-      data = imageData.data,
-      m = this.matrix,
-      colorsOnly = this.colorsOnly;
+    const imageData = options.imageData;
+    const data = imageData.data;
+    const m = this.matrix;
+    const colorsOnly = this.colorsOnly;
 
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i];
@@ -106,26 +106,26 @@ export class ColorMatrix<
     gl: WebGLRenderingContext,
     uniformLocations: TWebGLUniformLocationMap,
   ) {
-    const m = this.matrix,
-      matrix = [
-        m[0],
-        m[1],
-        m[2],
-        m[3],
-        m[5],
-        m[6],
-        m[7],
-        m[8],
-        m[10],
-        m[11],
-        m[12],
-        m[13],
-        m[15],
-        m[16],
-        m[17],
-        m[18],
-      ],
-      constants = [m[4], m[9], m[14], m[19]];
+    const m = this.matrix;
+    const matrix = [
+      m[0],
+      m[1],
+      m[2],
+      m[3],
+      m[5],
+      m[6],
+      m[7],
+      m[8],
+      m[10],
+      m[11],
+      m[12],
+      m[13],
+      m[15],
+      m[16],
+      m[17],
+      m[18],
+    ];
+    const constants = [m[4], m[9], m[14], m[19]];
     gl.uniformMatrix4fv(uniformLocations.uColorMatrix, false, matrix);
     gl.uniform4fv(uniformLocations.uConstants, constants);
   }

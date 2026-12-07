@@ -228,10 +228,10 @@ describe('Circle', () => {
   it('fromObject', async () => {
     expect(Circle.fromObject).toBeTypeOf('function');
 
-    const left = 112,
-      top = 234,
-      radius = 13.45,
-      fill = 'ff5555';
+    const left = 112;
+    const top = 234;
+    const radius = 13.45;
+    const fill = 'ff5555';
 
     const circle = await Circle.fromObject({
       left: left,
