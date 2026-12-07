@@ -25,9 +25,9 @@ export function parseAttributes(
     return {};
   }
 
-  let parentAttributes: Record<string, string> = {},
-    fontSize: number,
-    parentFontSize = DEFAULT_SVG_FONT_SIZE;
+  let parentAttributes: Record<string, string> = {};
+  let fontSize: number;
+  let parentFontSize = DEFAULT_SVG_FONT_SIZE;
 
   // if there's a parent container (`g` or `a` or `symbol` node), parse its attributes recursively upwards
   if (

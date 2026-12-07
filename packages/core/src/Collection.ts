@@ -66,8 +66,8 @@ export function createCollectionMixin<TBase extends Constructor>(Base: TBase) {
      * @returns {FabricObject[]} removed objects
      */
     remove(...objects: FabricObject[]) {
-      const array = this._objects,
-        removed: FabricObject[] = [];
+      const array = this._objects;
+      const removed: FabricObject[] = [];
       objects.forEach((object) => {
         const index = array.indexOf(object);
         // only call onObjectRemoved if an object was actually removed
@@ -327,9 +327,9 @@ export function createCollectionMixin<TBase extends Constructor>(Base: TBase) {
       { left, top, width, height }: TBBox,
       { includeIntersecting = true }: { includeIntersecting?: boolean } = {},
     ) {
-      const objects: InteractiveFabricObject[] = [],
-        tl = new Point(left, top),
-        br = tl.add(new Point(width, height));
+      const objects: InteractiveFabricObject[] = [];
+      const tl = new Point(left, top);
+      const br = tl.add(new Point(width, height));
 
       // we iterate reverse order to collect top first in case of click.
       for (let i = this._objects.length - 1; i >= 0; i--) {

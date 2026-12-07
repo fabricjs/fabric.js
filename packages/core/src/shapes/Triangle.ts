@@ -40,8 +40,8 @@ export class Triangle<
    * @param {CanvasRenderingContext2D} ctx Context to render on
    */
   _render(ctx: CanvasRenderingContext2D) {
-    const widthBy2 = this.width / 2,
-      heightBy2 = this.height / 2;
+    const widthBy2 = this.width / 2;
+    const heightBy2 = this.height / 2;
 
     ctx.beginPath();
     ctx.moveTo(-widthBy2, heightBy2);
@@ -58,9 +58,9 @@ export class Triangle<
    * of the instance
    */
   _toSVG() {
-    const widthBy2 = this.width / 2,
-      heightBy2 = this.height / 2,
-      points = `${-widthBy2} ${heightBy2},0 ${-heightBy2},${widthBy2} ${heightBy2}`;
+    const widthBy2 = this.width / 2;
+    const heightBy2 = this.height / 2;
+    const points = `${-widthBy2} ${heightBy2},0 ${-heightBy2},${widthBy2} ${heightBy2}`;
     return ['<polygon ', 'COMMON_PARTS', 'points="', points, '" />'];
   }
 }

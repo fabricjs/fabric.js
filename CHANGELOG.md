@@ -3,6 +3,13 @@
 ## [next]
 
 - Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
+- fix(rect): omit zero rx and ry attributes in SVG export [#11255](https://github.com/fabricjs/fabric.js/pull/11255)
+- chore(lint): enable one-var rule and update oxfmt and rolldown [#11256](https://github.com/fabricjs/fabric.js/pull/11256)
+- chore(deps): bump @types/react from 19.3.0 to 19.3.3 in the react group across 1 directory [#11244](https://github.com/fabricjs/fabric.js/pull/11244)
+- chore(deps): bump @astrojs/starlight from 0.43.1 to 0.43.2 in the astro group across 1 directory [#11245](https://github.com/fabricjs/fabric.js/pull/11245)
+- chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11248](https://github.com/fabricjs/fabric.js/pull/11248)
+- chore(deps-dev): bump vite from 8.3.8 to 8.4.0 in the vite group [#11247](https://github.com/fabricjs/fabric.js/pull/11247)
+- chore(deps-dev): bump vite from 8.3.6 to 8.3.8 in the vite group across 1 directory [#11223](https://github.com/fabricjs/fabric.js/pull/11223)
 - chore(deps-dev): bump fast-check from 4.10.2 to 4.10.3 [#11232](https://github.com/fabricjs/fabric.js/pull/11232)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11230](https://github.com/fabricjs/fabric.js/pull/11230)
 - fix(IText): keep the hidden textarea in sync in insertChars and removeChars [#11217](https://github.com/fabricjs/fabric.js/pull/11217)
