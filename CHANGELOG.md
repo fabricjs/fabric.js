@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
 - ci: restore the changelog conflict resolver [#11264](https://github.com/fabricjs/fabric.js/pull/11264)
 - fix(text): mark text dirty in setSelectionStyles [#11263](https://github.com/fabricjs/fabric.js/pull/11263)
 - fix(rect): omit zero rx and ry attributes in SVG export [#11255](https://github.com/fabricjs/fabric.js/pull/11255)
