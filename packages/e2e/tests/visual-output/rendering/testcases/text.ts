@@ -1271,6 +1271,70 @@ const cases: renderTestType[] = [
       return el.toDataURL();
     },
   },
+  {
+    title: 'setSelectionStyles re-renders cached groups and textbox',
+    golden: 'textSelectionStylesInGroup.png',
+    percentage: 0.01,
+    size: [280, 170],
+    async renderFunction(canvas, fabric) {
+      // #10633: selection styles must invalidate cached groups and textbox
+      canvas.backgroundColor = 'white';
+      const style = {
+        fill: 'red',
+        textBackgroundColor: 'yellow',
+        underline: true,
+      };
+
+      const groupedIText = new fabric.IText('Group IText', {
+        left: 20,
+        top: 15,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 28,
+        fill: 'black',
+      });
+      const singleGroup = new fabric.Group([groupedIText], {
+        objectCaching: true,
+      });
+
+      const nestedText = new fabric.FabricText('Nested Group', {
+        left: 20,
+        top: 65,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 28,
+        fill: 'black',
+      });
+      const innerGroup = new fabric.Group([nestedText], {
+        objectCaching: true,
+      });
+      const outerGroup = new fabric.Group([innerGroup], {
+        objectCaching: true,
+      });
+
+      const textbox = new fabric.Textbox('Cached Box', {
+        left: 20,
+        top: 115,
+        originX: 'left',
+        originY: 'top',
+        width: 240,
+        fontSize: 28,
+        fill: 'black',
+        objectCaching: true,
+      });
+
+      canvas.add(singleGroup, outerGroup, textbox);
+      canvas.renderAll();
+
+      groupedIText.selectionStart = 0;
+      groupedIText.selectionEnd = 5;
+      groupedIText.setSelectionStyles(style);
+      nestedText.setSelectionStyles(style, 0, 6);
+      textbox.setSelectionStyles(style, 0, 6);
+
+      canvas.renderAll();
+    },
+  },
 ];
 
 export const textRenderingTests: renderTestType[] = cases.map((testCase) => ({
