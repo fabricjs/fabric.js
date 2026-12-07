@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(text): mark text dirty in setSelectionStyles [#11263](https://github.com/fabricjs/fabric.js/pull/11263)
 - fix(rect): omit zero rx and ry attributes in SVG export [#11255](https://github.com/fabricjs/fabric.js/pull/11255)
 - chore(lint): enable one-var rule and update oxfmt and rolldown [#11256](https://github.com/fabricjs/fabric.js/pull/11256)
 - chore(deps): bump @types/react from 19.3.0 to 19.3.3 in the react group across 1 directory [#11244](https://github.com/fabricjs/fabric.js/pull/11244)
