@@ -93,10 +93,12 @@ export class Intersection {
     );
     let hits = 0;
     for (let index = 0; index < points.length; index++) {
+      const a = points[index];
+      const b = points[(index + 1) % points.length];
       const inter = this.intersectSegmentSegment(
         // polygon side
-        points[index],
-        points[(index + 1) % points.length],
+        a,
+        b,
         // ray
         point,
         other,
@@ -105,7 +107,12 @@ export class Intersection {
         // point is on the polygon side
         return true;
       }
-      hits += Number(inter.status === 'Intersection');
+      // count a side only if it crosses the ray's line, treating each side as
+      // half open on y, so a ray passing through a vertex is counted once
+      if (a.y > point.y !== b.y > point.y) {
+        const x = a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y);
+        hits += Number(x < point.x);
+      }
     }
     return hits % 2 === 1;
   }

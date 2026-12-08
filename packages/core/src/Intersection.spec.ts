@@ -63,6 +63,26 @@ describe('Intersection', () => {
         );
       });
     });
+    describe('testing points level with a vertex', () => {
+      // a square rotated by 45°, its left and right vertices are at y = 5
+      const diamond = [
+        new Point(5, 0),
+        new Point(10, 5),
+        new Point(5, 10),
+        new Point(0, 5),
+      ];
+      test.each([
+        [new Point(5, 5), true],
+        [new Point(2, 5), true],
+        [new Point(9, 5), true],
+        [new Point(-1, 5), false],
+        [new Point(11, 5), false],
+        [new Point(5, -1), false],
+        [new Point(5, 11), false],
+      ])('%p is in polygon %p, case index %#', (point, result) => {
+        expect(Intersection.isPointInPolygon(point, diamond)).toBe(result);
+      });
+    });
     describe('testing coincident points', () => {
       test.each([
         [new Point(4, 1), true],
