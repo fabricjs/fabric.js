@@ -685,12 +685,12 @@ export abstract class ITextBehavior<
     this.lockMovementX = this._savedProps.lockMovementX;
     this.lockMovementY = this._savedProps.lockMovementY;
 
-    if (this.canvas) {
-      this.canvas.upperCanvasEl.setAttribute('draggable', 'false');
-      this.canvas.defaultCursor =
-        this._savedProps.defaultCursor || this.canvas.defaultCursor;
-      this.canvas.moveCursor =
-        this._savedProps.moveCursor || this.canvas.moveCursor;
+    const canvas = this.canvas;
+    if (canvas) {
+      canvas.upperCanvasEl.setAttribute('draggable', 'false');
+      canvas.defaultCursor =
+        this._savedProps.defaultCursor || canvas.defaultCursor;
+      canvas.moveCursor = this._savedProps.moveCursor || canvas.moveCursor;
     }
 
     delete this._savedProps;
