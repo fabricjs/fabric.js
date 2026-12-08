@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump @types/node from 24.13.6 to 26.6.11 [#11269](https://github.com/fabricjs/fabric.js/pull/11269)
 - chore(deps): bump sharp from 0.35.5 to 0.35.6 [#11270](https://github.com/fabricjs/fabric.js/pull/11270)
 - perf(canvas): use Set lookups in _fireSelectionEvents [#11262](https://github.com/fabricjs/fabric.js/pull/11262)
 - ci: restore the changelog conflict resolver [#11264](https://github.com/fabricjs/fabric.js/pull/11264)
