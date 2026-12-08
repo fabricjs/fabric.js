@@ -32,9 +32,9 @@ const interpolate = (a: XY, b: XY, t: number): XY => ({
   y: (1 - t) * a.y + t * b.y,
 });
 const pointOnCurve = ([a, b, c, d]: readonly XY[], t: number) => {
-  const ab = interpolate(a, b, t),
-    bc = interpolate(b, c, t),
-    cd = interpolate(c, d, t);
+  const ab = interpolate(a, b, t);
+  const bc = interpolate(b, c, t);
+  const cd = interpolate(c, d, t);
   return interpolate(interpolate(ab, bc, t), interpolate(bc, cd, t), t);
 };
 

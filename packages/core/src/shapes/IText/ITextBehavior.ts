@@ -246,8 +246,8 @@ export abstract class ITextBehavior<
    * @return {Number} New selection index
    */
   findWordBoundaryLeft(startFrom: number): number {
-    let offset = 0,
-      index = startFrom - 1;
+    let offset = 0;
+    let index = startFrom - 1;
 
     // remove space before cursor first
     if (this._reSpace.test(this._text[index])) {
@@ -270,8 +270,8 @@ export abstract class ITextBehavior<
    * @return {Number} New selection index
    */
   findWordBoundaryRight(startFrom: number): number {
-    let offset = 0,
-      index = startFrom;
+    let offset = 0;
+    let index = startFrom;
 
     // remove space after cursor first
     if (this._reSpace.test(this._text[index])) {
@@ -294,8 +294,8 @@ export abstract class ITextBehavior<
    * @return {Number} New selection index
    */
   findLineBoundaryLeft(startFrom: number): number {
-    let offset = 0,
-      index = startFrom - 1;
+    let offset = 0;
+    let index = startFrom - 1;
 
     while (!/\n/.test(this._text[index]) && index > -1) {
       offset++;
@@ -311,8 +311,8 @@ export abstract class ITextBehavior<
    * @return {Number} New selection index
    */
   findLineBoundaryRight(startFrom: number): number {
-    let offset = 0,
-      index = startFrom;
+    let offset = 0;
+    let index = startFrom;
 
     while (!/\n/.test(this._text[index]) && index < this._text.length) {
       offset++;
@@ -333,12 +333,12 @@ export abstract class ITextBehavior<
     // if we land on a space we move the cursor backwards
     // if we are searching boundary end we move the cursor backwards ONLY if we don't land on a line break
     let index =
-        selectionStart > 0 &&
-        this._reSpace.test(text[selectionStart]) &&
-        (direction === -1 || !reNewline.test(text[selectionStart - 1]))
-          ? selectionStart - 1
-          : selectionStart,
-      _char = text[index];
+      selectionStart > 0 &&
+      this._reSpace.test(text[selectionStart]) &&
+      (direction === -1 || !reNewline.test(text[selectionStart - 1]))
+        ? selectionStart - 1
+        : selectionStart;
+    let _char = text[index];
     while (index > 0 && index < text.length && !reNonWord.test(_char)) {
       index += direction;
       _char = text[index];
@@ -356,12 +356,12 @@ export abstract class ITextBehavior<
   selectWord(selectionStart?: number) {
     selectionStart = selectionStart ?? this.selectionStart;
     // search backwards
-    const newSelectionStart = this.searchWordBoundary(selectionStart, -1),
-      // search forward
-      newSelectionEnd = Math.max(
-        newSelectionStart,
-        this.searchWordBoundary(selectionStart, 1),
-      );
+    const newSelectionStart = this.searchWordBoundary(selectionStart, -1);
+    // search forward
+    const newSelectionEnd = Math.max(
+      newSelectionStart,
+      this.searchWordBoundary(selectionStart, 1),
+    );
 
     this.selectionStart = newSelectionStart;
     this.selectionEnd = newSelectionEnd;
@@ -377,8 +377,8 @@ export abstract class ITextBehavior<
    */
   selectLine(selectionStart?: number) {
     selectionStart = selectionStart ?? this.selectionStart;
-    const newSelectionStart = this.findLineBoundaryLeft(selectionStart),
-      newSelectionEnd = this.findLineBoundaryRight(selectionStart);
+    const newSelectionStart = this.findLineBoundaryLeft(selectionStart);
+    const newSelectionEnd = this.findLineBoundaryRight(selectionStart);
 
     this.selectionStart = newSelectionStart;
     this.selectionEnd = newSelectionEnd;
@@ -439,9 +439,9 @@ export abstract class ITextBehavior<
     // regain focus
     getDocumentFromElement(el).activeElement !== el && el.focus();
 
-    const newSelectionStart = this.getSelectionStartFromPointer(e),
-      currentStart = this.selectionStart,
-      currentEnd = this.selectionEnd;
+    const newSelectionStart = this.getSelectionStartFromPointer(e);
+    const currentStart = this.selectionStart;
+    const currentEnd = this.selectionEnd;
     if (
       (newSelectionStart !== this.__selectionStartOnMouseDown ||
         currentStart === currentEnd) &&
@@ -485,13 +485,13 @@ export abstract class ITextBehavior<
    * convert from textarea to grapheme indexes
    */
   fromStringToGraphemeSelection(start: number, end: number, text: string) {
-    const smallerTextStart = text.slice(0, start),
-      graphemeStart = this.graphemeSplit(smallerTextStart).length;
+    const smallerTextStart = text.slice(0, start);
+    const graphemeStart = this.graphemeSplit(smallerTextStart).length;
     if (start === end) {
       return { selectionStart: graphemeStart, selectionEnd: graphemeStart };
     }
-    const smallerTextEnd = text.slice(start, end),
-      graphemeEnd = this.graphemeSplit(smallerTextEnd).length;
+    const smallerTextEnd = text.slice(start, end);
+    const graphemeEnd = this.graphemeSplit(smallerTextEnd).length;
     return {
       selectionStart: graphemeStart,
       selectionEnd: graphemeStart + graphemeEnd,
@@ -506,13 +506,13 @@ export abstract class ITextBehavior<
     end: number,
     graphemes: string[],
   ) {
-    const smallerTextStart = graphemes.slice(0, start),
-      graphemeStart = smallerTextStart.join('').length;
+    const smallerTextStart = graphemes.slice(0, start);
+    const graphemeStart = smallerTextStart.join('').length;
     if (start === end) {
       return { selectionStart: graphemeStart, selectionEnd: graphemeStart };
     }
-    const smallerTextEnd = graphemes.slice(start, end),
-      graphemeEnd = smallerTextEnd.join('').length;
+    const smallerTextEnd = graphemes.slice(start, end);
+    const graphemeEnd = smallerTextEnd.join('').length;
     return {
       selectionStart: graphemeStart,
       selectionEnd: graphemeStart + graphemeEnd,
@@ -599,22 +599,22 @@ export abstract class ITextBehavior<
       return { left: '1px', top: '1px' };
     }
     const desiredPosition = this.inCompositionMode
-        ? this.compositionStart
-        : this.selectionStart,
-      boundaries = this._getCursorBoundaries(desiredPosition),
-      cursorLocation = this.get2DCursorLocation(desiredPosition),
-      lineIndex = cursorLocation.lineIndex,
-      charIndex = cursorLocation.charIndex,
-      charHeight =
-        this.getValueOfPropertyAt(lineIndex, charIndex, 'fontSize') *
-        this.lineHeight,
-      leftOffset = boundaries.leftOffset,
-      retinaScaling = this.getCanvasRetinaScaling(),
-      upperCanvas = this.canvas.upperCanvasEl,
-      upperCanvasWidth = upperCanvas.width / retinaScaling,
-      upperCanvasHeight = upperCanvas.height / retinaScaling,
-      maxWidth = upperCanvasWidth - charHeight,
-      maxHeight = upperCanvasHeight - charHeight;
+      ? this.compositionStart
+      : this.selectionStart;
+    const boundaries = this._getCursorBoundaries(desiredPosition);
+    const cursorLocation = this.get2DCursorLocation(desiredPosition);
+    const lineIndex = cursorLocation.lineIndex;
+    const charIndex = cursorLocation.charIndex;
+    const charHeight =
+      this.getValueOfPropertyAt(lineIndex, charIndex, 'fontSize') *
+      this.lineHeight;
+    const leftOffset = boundaries.leftOffset;
+    const retinaScaling = this.getCanvasRetinaScaling();
+    const upperCanvas = this.canvas.upperCanvasEl;
+    const upperCanvasWidth = upperCanvas.width / retinaScaling;
+    const upperCanvasHeight = upperCanvas.height / retinaScaling;
+    const maxWidth = upperCanvasWidth - charHeight;
+    const maxHeight = upperCanvasHeight - charHeight;
 
     const p = new Point(
       boundaries.left + leftOffset,
@@ -757,11 +757,11 @@ export abstract class ITextBehavior<
    */
   removeStyleFromTo(start: number, end: number) {
     const { lineIndex: lineStart, charIndex: charStart } =
-        this.get2DCursorLocation(start, true),
-      { lineIndex: lineEnd, charIndex: charEnd } = this.get2DCursorLocation(
-        end,
-        true,
-      );
+      this.get2DCursorLocation(start, true);
+    const { lineIndex: lineEnd, charIndex: charEnd } = this.get2DCursorLocation(
+      end,
+      true,
+    );
     if (lineStart === lineEnd) {
       // remove and shift left on the same line
       if (this.styles[lineStart]) {
@@ -918,10 +918,10 @@ export abstract class ITextBehavior<
     if (!this.styles) {
       this.styles = {};
     }
-    const currentLineStyles = this.styles[lineIndex],
-      currentLineStylesCloned = currentLineStyles
-        ? { ...currentLineStyles }
-        : {};
+    const currentLineStyles = this.styles[lineIndex];
+    const currentLineStylesCloned = currentLineStyles
+      ? { ...currentLineStyles }
+      : {};
 
     quantity || (quantity = 1);
     // shift all char styles by quantity forward
@@ -972,8 +972,8 @@ export abstract class ITextBehavior<
     start: number,
     copiedStyle?: TextStyleDeclaration[],
   ) {
-    const cursorLoc = this.get2DCursorLocation(start, true),
-      addedLines = [0];
+    const cursorLoc = this.get2DCursorLocation(start, true);
+    const addedLines = [0];
     let linesLength = 0;
     // get an array of how many char per lines are being added.
     for (let i = 0; i < insertedText.length; i++) {
@@ -1045,6 +1045,7 @@ export abstract class ITextBehavior<
     this.initDimensions();
     this.setCoords();
     this._removeExtraneousStyles();
+    this._syncTextareaValue();
   }
 
   /**
@@ -1080,6 +1081,20 @@ export abstract class ITextBehavior<
     this.initDimensions();
     this.setCoords();
     this._removeExtraneousStyles();
+    this._syncTextareaValue();
+  }
+
+  /**
+   * Writes the text to the hidden textarea after a change that did not come from it,
+   * or the next input event would restore the old textarea value.
+   * @private
+   */
+  _syncTextareaValue() {
+    if (this.hiddenTextarea) {
+      this.hiddenTextarea.value = this.text;
+      // writing the value moves the textarea caret to the end
+      this._updateTextarea();
+    }
   }
 
   /**

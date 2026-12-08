@@ -100,16 +100,16 @@ export abstract class StyledText<
       return false;
     }
     const obj = this.styles;
-    let stylesCount = 0,
-      letterCount,
-      stylePropertyValue,
-      allStyleObjectPropertiesMatch = true,
-      graphemeCount = 0;
+    let stylesCount = 0;
+    let letterCount;
+    let stylePropertyValue;
+    let allStyleObjectPropertiesMatch = true;
+    let graphemeCount = 0;
     for (const p1 in obj) {
       letterCount = 0;
       for (const p2 in obj[p1]) {
-        const styleObject = obj[p1][p2] || {},
-          stylePropertyHasBeenSet = styleObject[property] !== undefined;
+        const styleObject = obj[p1][p2] || {};
+        const stylePropertyHasBeenSet = styleObject[property] !== undefined;
 
         stylesCount++;
 
@@ -161,7 +161,9 @@ export abstract class StyledText<
       return;
     }
     const obj = this.styles;
-    let line, lineNum, charNum;
+    let line;
+    let lineNum;
+    let charNum;
     for (lineNum in obj) {
       line = obj[lineNum];
       for (charNum in line) {
@@ -237,11 +239,15 @@ export abstract class StyledText<
    * @param {Number} [endIndex] End index to get styles at, if not specified startIndex + 1
    */
   setSelectionStyles(styles: object, startIndex: number, endIndex?: number) {
-    for (let i = startIndex; i < (endIndex || startIndex); i++) {
-      this._extendStyles(i, styles);
+    const end = endIndex || startIndex;
+    if (startIndex < end) {
+      for (let i = startIndex; i < end; i++) {
+        this._extendStyles(i, styles);
+      }
+      /* not included in _extendStyles to avoid clearing cache more than once */
+      this._forceClearCache = true;
+      this.set('dirty', true);
     }
-    /* not included in _extendStyles to avoid clearing cache more than once */
-    this._forceClearCache = true;
   }
 
   /**

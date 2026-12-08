@@ -199,8 +199,8 @@ export class Line<
    */
   calcLinePoints(): UniqueLineProps {
     const { x1: _x1, x2: _x2, y1: _y1, y2: _y2, width, height } = this;
-    const xMult = _x1 <= _x2 ? -0.5 : 0.5,
-      yMult = _y1 <= _y2 ? -0.5 : 0.5;
+    const xMult = _x1 <= _x2 ? -0.5 : 0.5;
+    const yMult = _y1 <= _y2 ? -0.5 : 0.5;
 
     return {
       x1: xMult * width,

@@ -7,10 +7,10 @@ import type { TBBox } from '../../typedefs';
  * @return {Object} Object with left, top, width, height properties
  */
 export const makeBoundingBoxFromPoints = (points: XY[]): TBBox => {
-  let left = 0,
-    top = 0,
-    width = 0,
-    height = 0;
+  let left = 0;
+  let top = 0;
+  let width = 0;
+  let height = 0;
 
   for (let i = 0, len = points.length; i < len; i++) {
     const { x, y } = points[i];

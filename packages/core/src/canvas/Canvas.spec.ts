@@ -5,6 +5,7 @@ import '../shapes/ActiveSelection';
 
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest';
 import { config } from '../config';
+import { FabricError } from '../util/internals/console';
 import type {
   FabricObject,
   MultiSelectionStacking,
@@ -345,9 +346,9 @@ describe('Canvas', () => {
   it('implements _chooseObjectsToRender method', () => {
     expect(canvas._chooseObjectsToRender).toBeTypeOf('function');
     canvas.preserveObjectStacking = false;
-    const rect = makeRect(),
-      rect2 = makeRect(),
-      rect3 = makeRect();
+    const rect = makeRect();
+    const rect2 = makeRect();
+    const rect3 = makeRect();
     canvas.add(rect);
     canvas.add(rect2);
     canvas.add(rect3);
@@ -395,10 +396,10 @@ describe('Canvas', () => {
   });
 
   it('implements add method', () => {
-    const rect1 = makeRect(),
-      rect2 = makeRect(),
-      rect3 = makeRect(),
-      rect4 = makeRect();
+    const rect1 = makeRect();
+    const rect2 = makeRect();
+    const rect3 = makeRect();
+    const rect4 = makeRect();
 
     expect(canvas.add).toBeTypeOf('function');
     expect(
@@ -419,8 +420,8 @@ describe('Canvas', () => {
   });
 
   it('implements insertAt method', () => {
-    const rect1 = makeRect(),
-      rect2 = makeRect();
+    const rect1 = makeRect();
+    const rect2 = makeRect();
 
     canvas.add(rect1, rect2);
 
@@ -436,10 +437,10 @@ describe('Canvas', () => {
   });
 
   it('implements remove method', () => {
-    const rect1 = makeRect(),
-      rect2 = makeRect(),
-      rect3 = makeRect(),
-      rect4 = makeRect();
+    const rect1 = makeRect();
+    const rect2 = makeRect();
+    const rect3 = makeRect();
+    const rect4 = makeRect();
 
     canvas.add(rect1, rect2, rect3, rect4);
 
@@ -1077,6 +1078,9 @@ describe('Canvas', () => {
   it('fires multiple events from _fireSelectionEvents', () => {
     let rect1Deselected = false;
     let rect3Selected = false;
+    const rect2Selected = vi.fn();
+    const rect2Deselected = vi.fn();
+    const selectionUpdated = vi.fn();
     const rect1 = new Rect();
     const rect2 = new Rect();
     const rect3 = new Rect();
@@ -1086,15 +1090,32 @@ describe('Canvas', () => {
     rect1.on('deselected', () => {
       rect1Deselected = true;
     });
+    rect2.on('selected', rect2Selected);
+    rect2.on('deselected', rect2Deselected);
     rect3.on('selected', () => {
       rect3Selected = true;
     });
+    canvas.on('selection:updated', selectionUpdated);
     const currentObjects = canvas.getActiveObjects();
     activeSelection.remove(rect1);
     activeSelection.add(rect3);
-    canvas._fireSelectionEvents(currentObjects, {} as TPointerEvent);
+    const e = {} as TPointerEvent;
+    canvas._fireSelectionEvents(currentObjects, e);
     expect(rect3Selected, 'rect 3 selected').toBeTruthy();
     expect(rect1Deselected, 'rect 1 deselected').toBeTruthy();
+    expect(rect2Selected, 'rect 2 not re-selected').not.toHaveBeenCalled();
+    expect(rect2Deselected, 'rect 2 not deselected').not.toHaveBeenCalled();
+    expect(selectionUpdated, 'selection:updated payload').toHaveBeenCalledWith({
+      e,
+      selected: [rect3],
+      deselected: [rect1],
+    });
+    selectionUpdated.mockClear();
+    canvas._fireSelectionEvents(canvas.getActiveObjects(), e);
+    expect(
+      selectionUpdated,
+      'selection:updated not fired when selection is unchanged',
+    ).not.toHaveBeenCalled();
   });
 
   it('implements getContext method', () => {
@@ -1168,6 +1189,27 @@ describe('Canvas', () => {
     canvas.toCanvasElement();
     expect(mockSetCtx).toHaveBeenCalledWith(undefined);
     expect(mockSetCtx).toHaveBeenCalledTimes(2);
+  });
+
+  it('restores the canvas state when toCanvasElement throws', () => {
+    const canvas = new Canvas(undefined, { width: 200, height: 100 });
+    const contextTop = canvas.contextTop;
+    const vpt = canvas.viewportTransform;
+    const error = new FabricError('render failed');
+    canvas.on('after:render', () => {
+      if (!canvas.contextTop) {
+        throw error;
+      }
+    });
+
+    expect(() => canvas.toCanvasElement(2)).toThrow(error);
+    expect(canvas.contextTop).toBe(contextTop);
+    expect(canvas.width).toBe(200);
+    expect(canvas.height).toBe(100);
+    expect(canvas.viewportTransform).toBe(vpt);
+    expect(canvas['skipControlsDrawing']).toBe(false);
+    canvas.contextTopDirty = true;
+    expect(() => canvas.renderAll()).not.toThrow();
   });
 
   it('implements toDataURL method that returns valid data URL', () => {

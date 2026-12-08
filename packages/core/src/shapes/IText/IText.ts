@@ -463,9 +463,9 @@ export class IText<
     index: number = this.selectionStart,
     skipCaching?: boolean,
   ): CursorBoundaries {
-    const left = this._getLeftOffset(),
-      top = this._getTopOffset(),
-      offsets = this._getCursorBoundariesOffsets(index, skipCaching);
+    const left = this._getLeftOffset();
+    const top = this._getTopOffset();
+    const offsets = this._getCursorBoundariesOffsets(index, skipCaching);
     return {
       left: left,
       top: top,
@@ -499,8 +499,8 @@ export class IText<
    * @param {number} index index from start
    */
   __getCursorBoundariesOffsets(index: number) {
-    let topOffset = 0,
-      leftOffset = 0;
+    let topOffset = 0;
+    let leftOffset = 0;
     const { charIndex, lineIndex } = this.get2DCursorLocation(index);
     const { textAlign, direction } = this;
     for (let i = 0; i < lineIndex; i++) {
@@ -568,19 +568,23 @@ export class IText<
     selectionStart: number = this.selectionStart,
     boundaries: CursorBoundaries = this._getCursorBoundaries(selectionStart),
   ): CursorRenderingData {
-    const cursorLocation = this.get2DCursorLocation(selectionStart),
-      lineIndex = cursorLocation.lineIndex,
-      charIndex =
-        cursorLocation.charIndex > 0 ? cursorLocation.charIndex - 1 : 0,
-      charHeight = this.getValueOfPropertyAt(lineIndex, charIndex, 'fontSize'),
-      multiplier = this.getObjectScaling().x * this.canvas!.getZoom(),
-      cursorWidth = this.cursorWidth / multiplier,
-      dy = this.getValueOfPropertyAt(lineIndex, charIndex, 'deltaY'),
-      topOffset =
-        boundaries.topOffset +
-        ((1 - this._fontSizeFraction) * this.getHeightOfLine(lineIndex)) /
-          this.lineHeight -
-        charHeight * (1 - this._fontSizeFraction);
+    const cursorLocation = this.get2DCursorLocation(selectionStart);
+    const lineIndex = cursorLocation.lineIndex;
+    const charIndex =
+      cursorLocation.charIndex > 0 ? cursorLocation.charIndex - 1 : 0;
+    const charHeight = this.getValueOfPropertyAt(
+      lineIndex,
+      charIndex,
+      'fontSize',
+    );
+    const multiplier = this.getObjectScaling().x * this.canvas!.getZoom();
+    const cursorWidth = this.cursorWidth / multiplier;
+    const dy = this.getValueOfPropertyAt(lineIndex, charIndex, 'deltaY');
+    const topOffset =
+      boundaries.topOffset +
+      ((1 - this._fontSizeFraction) * this.getHeightOfLine(lineIndex)) /
+        this.lineHeight -
+      charHeight * (1 - this._fontSizeFraction);
 
     return {
       color:
@@ -658,21 +662,21 @@ export class IText<
     boundaries: CursorBoundaries,
   ) {
     const { textAlign, direction } = this;
-    const selectionStart = selection.selectionStart,
-      selectionEnd = selection.selectionEnd,
-      isJustify = textAlign.includes(JUSTIFY),
-      start = this.get2DCursorLocation(selectionStart),
-      end = this.get2DCursorLocation(selectionEnd),
-      startLine = start.lineIndex,
-      endLine = end.lineIndex,
-      startChar = start.charIndex < 0 ? 0 : start.charIndex,
-      endChar = end.charIndex < 0 ? 0 : end.charIndex;
+    const selectionStart = selection.selectionStart;
+    const selectionEnd = selection.selectionEnd;
+    const isJustify = textAlign.includes(JUSTIFY);
+    const start = this.get2DCursorLocation(selectionStart);
+    const end = this.get2DCursorLocation(selectionEnd);
+    const startLine = start.lineIndex;
+    const endLine = end.lineIndex;
+    const startChar = start.charIndex < 0 ? 0 : start.charIndex;
+    const endChar = end.charIndex < 0 ? 0 : end.charIndex;
 
     for (let i = startLine; i <= endLine; i++) {
       const lineOffset = this._getLineLeftOffset(i) || 0;
-      let lineHeight = this.getHeightOfLine(i),
-        boxStart = 0,
-        boxEnd = 0;
+      let lineHeight = this.getHeightOfLine(i);
+      let boxStart = 0;
+      let boxEnd = 0;
 
       if (i === startLine) {
         boxStart = this.__charBounds[startLine][startChar].left;
@@ -697,9 +701,9 @@ export class IText<
       if (this.lineHeight < 1 || (i === endLine && this.lineHeight > 1)) {
         lineHeight /= this.lineHeight;
       }
-      let drawStart = boundaries.left + lineOffset + boxStart,
-        drawHeight = lineHeight,
-        extraTop = 0;
+      let drawStart = boundaries.left + lineOffset + boxStart;
+      let drawHeight = lineHeight;
+      let extraTop = 0;
       const drawWidth = boxEnd - boxStart;
       if (this.inCompositionMode) {
         ctx.fillStyle = this.compositionColor || 'black';
@@ -761,9 +765,9 @@ export class IText<
    * @private
    */
   _getCurrentCharIndex() {
-    const cursorPosition = this.get2DCursorLocation(this.selectionStart, true),
-      charIndex =
-        cursorPosition.charIndex > 0 ? cursorPosition.charIndex - 1 : 0;
+    const cursorPosition = this.get2DCursorLocation(this.selectionStart, true);
+    const charIndex =
+      cursorPosition.charIndex > 0 ? cursorPosition.charIndex - 1 : 0;
     return { l: cursorPosition.lineIndex, c: charIndex };
   }
 
