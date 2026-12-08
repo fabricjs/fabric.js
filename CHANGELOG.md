@@ -3,6 +3,10 @@
 ## [next]
 
 - fix(text): isolate text with non-source-over globalCompositeOperation [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- chore(deps-dev): bump vite from 8.4.0 to 8.4.1 in the vite group across 1 directory [#11268](https://github.com/fabricjs/fabric.js/pull/11268)
+- chore(deps): bump the astro group across 1 directory with 2 updates [#11266](https://github.com/fabricjs/fabric.js/pull/11266)
+- chore(deps): bump @types/node from 24.13.6 to 26.6.11 [#11269](https://github.com/fabricjs/fabric.js/pull/11269)
+- chore(deps): bump sharp from 0.35.5 to 0.35.6 [#11270](https://github.com/fabricjs/fabric.js/pull/11270)
 - perf(canvas): use Set lookups in _fireSelectionEvents [#11262](https://github.com/fabricjs/fabric.js/pull/11262)
 - ci: restore the changelog conflict resolver [#11264](https://github.com/fabricjs/fabric.js/pull/11264)
 - fix(text): mark text dirty in setSelectionStyles [#11263](https://github.com/fabricjs/fabric.js/pull/11263)
