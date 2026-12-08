@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump jsdom from 26.1.0 to 31.0.1 in the node-canvas group [#11267](https://github.com/fabricjs/fabric.js/pull/11267)
 - perf(canvas): use Set lookups in _fireSelectionEvents [#11262](https://github.com/fabricjs/fabric.js/pull/11262)
 - ci: restore the changelog conflict resolver [#11264](https://github.com/fabricjs/fabric.js/pull/11264)
 - fix(text): mark text dirty in setSelectionStyles [#11263](https://github.com/fabricjs/fabric.js/pull/11263)
