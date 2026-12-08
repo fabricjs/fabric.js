@@ -8,7 +8,7 @@ This repository has been configured to require all GitHub Actions to be pinned t
 
 ```yaml
 # Checkout repository
-uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.3
 
 # Setup Node.js
 uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
