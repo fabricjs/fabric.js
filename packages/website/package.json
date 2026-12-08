@@ -29,7 +29,7 @@
     "jsdom": "catalog:",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "starlight-typedoc": "0.23.3",
     "thememirror": "2.0.1",
     "typedoc-plugin-no-inherit": "1.6.1",
