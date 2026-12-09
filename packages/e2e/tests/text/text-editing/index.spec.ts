@@ -93,3 +93,55 @@ test('textbox typing and resizing', async ({ page, canvasUtil }) => {
     name: 'decrease_width_ml.png',
   });
 });
+
+test('drag-select joined Arabic letters', async ({ page, canvasUtil }) => {
+  const { start, end, y } = await canvasUtil.executeInBrowser((canvas) => {
+    const word = 'مهنة';
+    const text = new window.fabric.IText(word, {
+      left: 220,
+      top: 80,
+      originX: 'right',
+      originY: 'top',
+      direction: 'rtl',
+      textAlign: 'right',
+      fontSize: 48,
+      fontFamily: 'Arial',
+      strokeWidth: 0,
+    });
+    canvas.add(text);
+    canvas.setActiveObject(text);
+    text.enterEditing();
+    canvas.renderAll();
+
+    const span = document.createElement('span');
+    span.style.cssText =
+      'display:inline-block;direction:rtl;white-space:pre;font:48px Arial';
+    span.textContent = word;
+    document.body.appendChild(span);
+    const range = document.createRange();
+    range.setStart(span.firstChild!, 3);
+    range.collapse(true);
+    const advance =
+      span.getBoundingClientRect().right - range.getBoundingClientRect().left;
+    span.remove();
+    const bounds = canvas.upperCanvasEl.getBoundingClientRect();
+    const right = bounds.left + text.left;
+    return {
+      start: right - 1,
+      end: right - advance,
+      y: bounds.top + text.top + text.height / 2,
+    };
+  });
+  await page.mouse.move(start, y);
+  await page.mouse.down();
+  await page.mouse.move(end, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('textarea')).toBeFocused();
+  expect(
+    await page
+      .locator('textarea')
+      .evaluate((el: HTMLTextAreaElement) =>
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      ),
+  ).toBe('مهن');
+});
