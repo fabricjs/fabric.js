@@ -958,15 +958,23 @@ export class FabricText<
     const lineBounds = new Array<GraphemeBBox>(llength);
 
     this.__charBounds[lineIndex] = lineBounds;
-    // The browser shapes an unstyled RTL line as one run in _renderChars.
+    // A drop may copy the object styles onto each grapheme. _renderChars still
+    // shapes the whole line together if the effective styles match.
     // Isolated graphemes and pairs can have different widths in joining scripts.
     if (
       this.direction === RTL &&
       !path &&
       !this.charSpacing &&
       !this.textAlign.includes(JUSTIFY) &&
-      this.isEmptyStyles(lineIndex) &&
-      line.some((grapheme) => /\p{Script=Arabic}/u.test(grapheme))
+      line.some((grapheme) => /\p{Script=Arabic}/u.test(grapheme)) &&
+      (this.isEmptyStyles(lineIndex) ||
+        line.every(
+          (_, i) =>
+            !hasStyleChanged(
+              this,
+              this.getCompleteStyleDeclaration(lineIndex, i),
+            ),
+        ))
     ) {
       const positions = measureJoinedRTLLine(
         getMeasuringContext()!,
