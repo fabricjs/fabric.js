@@ -217,6 +217,30 @@ describe('IText cursor animation snapshot', () => {
     expect(currentAnimation).toMatchSnapshot();
     iText.abortCursorAnimation();
   });
+  test('a new tick aborts the running cursor animation', () => {
+    const iText = new IText('', { canvas });
+    iText.initDelayedCursor(true);
+    vi.advanceTimersByTime(160);
+    const running = iText['_currentTickState']!;
+    expect(running.isDone()).toBe(false);
+    iText['_tick']();
+    expect(running.isDone()).toBe(true);
+    iText.abortCursorAnimation();
+  });
+  test('restartCursorIfNeeded restarts only a stopped animation', () => {
+    const iText = new IText('asd', { canvas });
+    const initDelayedCursor = vi.spyOn(iText, 'initDelayedCursor');
+    iText.restartCursorIfNeeded();
+    expect(initDelayedCursor).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    iText.restartCursorIfNeeded();
+    expect(initDelayedCursor).toHaveBeenCalledTimes(1);
+    iText.selectionEnd = 3;
+    vi.advanceTimersByTime(1000);
+    iText.restartCursorIfNeeded();
+    expect(initDelayedCursor).toHaveBeenCalledTimes(2);
+    iText.abortCursorAnimation();
+  });
   test('Animation is configurable - fast cursor with delay', () => {
     const iText = new IText('', { canvas });
     iText.cursorDelay = 200;

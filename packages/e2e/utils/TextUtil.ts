@@ -22,10 +22,8 @@ export class TextUtil<T extends IText = IText> extends ObjectUtil<T> {
 
   isCursorActive() {
     return this.executeInBrowser((object) => {
-      return [
-        object['_currentTickState'],
-        object['_currentTickCompleteState'],
-      ].some((cursorAnimation) => cursorAnimation && !cursorAnimation.isDone());
+      const cursorAnimation = object['_currentTickState'];
+      return !!cursorAnimation && !cursorAnimation.isDone();
     }, null);
   }
 }
