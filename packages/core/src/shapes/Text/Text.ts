@@ -1929,6 +1929,7 @@ export class FabricText<
     'text-decoration-thickness',
     'text-decoration-color',
     'text-anchor',
+    'textLength',
   );
 
   /**
@@ -1956,6 +1957,7 @@ export class FabricText<
       left = 0,
       fontSize = DEFAULT_SVG_FONT_SIZE,
       strokeWidth = 1,
+      textLength = 0,
       ...restOfOptions
     } = { ...options, ...parsedAttributes };
 
@@ -1975,6 +1977,15 @@ export class FabricText<
       fontSize,
       ...restOfOptions,
     });
+    // fill textLength by spreading the remaining width between the characters
+    const charGaps = text._text.length - 1;
+    if (textLength > 0 && charGaps > 0) {
+      text.set(
+        'charSpacing',
+        text.charSpacing +
+          ((textLength - text.width) * 1000) / (text.fontSize * charGaps),
+      );
+    }
     const textHeightScaleFactor = text.getScaledHeight() / text.height;
     const lineHeightDiff =
       (text.height + text.strokeWidth) * text.lineHeight - text.height;
