@@ -12,10 +12,10 @@ export class PatternBrush extends PencilBrush {
   }
 
   getPatternSrc() {
-    const dotWidth = 20,
-      dotDistance = 5,
-      patternCanvas = createCanvasElement(),
-      patternCtx = patternCanvas.getContext('2d');
+    const dotWidth = 20;
+    const dotDistance = 5;
+    const patternCanvas = createCanvasElement();
+    const patternCtx = patternCanvas.getContext('2d');
 
     patternCanvas.width = patternCanvas.height = dotWidth + dotDistance;
     if (patternCtx) {
@@ -57,8 +57,8 @@ export class PatternBrush extends PencilBrush {
    * Creates path
    */
   createPath(pathData: TSimplePathData) {
-    const path = super.createPath(pathData),
-      topLeft = path._getLeftTopCoords().scalarAdd(path.strokeWidth / 2);
+    const path = super.createPath(pathData);
+    const topLeft = path._getLeftTopCoords().scalarAdd(path.strokeWidth / 2);
 
     path.stroke = new Pattern({
       source: this.source || this.getPatternSrc(),

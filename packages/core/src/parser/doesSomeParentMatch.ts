@@ -4,8 +4,8 @@ export function doesSomeParentMatch(
   element: HTMLElement | SVGElement,
   selectors: string[],
 ) {
-  let selector: string,
-    parentMatching = true;
+  let selector: string;
+  let parentMatching = true;
   while (
     element.parentElement &&
     element.parentElement.nodeType === 1 &&

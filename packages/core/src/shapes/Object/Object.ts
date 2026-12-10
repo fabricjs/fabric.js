@@ -401,10 +401,10 @@ export class FabricObject<
   _limitCacheSize(
     dims: TCacheCanvasDimensions & { capped?: boolean },
   ): TCacheCanvasDimensions & { capped?: boolean } {
-    const width = dims.width,
-      height = dims.height,
-      max = config.maxCacheSideLimit,
-      min = config.minCacheSideLimit;
+    const width = dims.width;
+    const height = dims.height;
+    const max = config.maxCacheSideLimit;
+    const min = config.minCacheSideLimit;
     if (
       width <= max &&
       height <= max &&
@@ -418,10 +418,10 @@ export class FabricObject<
       }
       return dims;
     }
-    const ar = width / height,
-      [limX, limY] = cache.limitDimsByArea(ar),
-      x = capValue(min, limX, max),
-      y = capValue(min, limY, max);
+    const ar = width / height;
+    const [limX, limY] = cache.limitDimsByArea(ar);
+    const x = capValue(min, limX, max);
+    const y = capValue(min, limY, max);
     if (width > x) {
       dims.zoomX /= width / x;
       dims.width = x;
@@ -442,11 +442,11 @@ export class FabricObject<
    * @return {TCacheCanvasDimensions} Informations about the object to be cached
    */
   _getCacheCanvasDimensions(): TCacheCanvasDimensions {
-    const objectScale = this.getTotalObjectScaling(),
-      // calculate dimensions without skewing
-      dim = this._getTransformedDimensions({ skewX: 0, skewY: 0 }),
-      neededX = (dim.x * objectScale.x) / this.scaleX,
-      neededY = (dim.y * objectScale.y) / this.scaleY;
+    const objectScale = this.getTotalObjectScaling();
+    // calculate dimensions without skewing
+    const dim = this._getTransformedDimensions({ skewX: 0, skewY: 0 });
+    const neededX = (dim.x * objectScale.x) / this.scaleX;
+    const neededY = (dim.y * objectScale.y) / this.scaleY;
     return {
       // for sure this ALIASING_LIMIT is slightly creating problem
       // in situation in which the cache canvas gets an upper limit
@@ -467,13 +467,14 @@ export class FabricObject<
    * @return {Boolean} true if the canvas has been resized
    */
   _updateCacheCanvas() {
-    const canvas = this._cacheCanvas!,
-      context = this._cacheContext,
-      { width, height, zoomX, zoomY, x, y } = this._limitCacheSize(
-        this._getCacheCanvasDimensions(),
-      ),
-      dimensionsChanged = width !== canvas.width || height !== canvas.height,
-      zoomChanged = this.zoomX !== zoomX || this.zoomY !== zoomY;
+    const canvas = this._cacheCanvas!;
+    const context = this._cacheContext;
+    const { width, height, zoomX, zoomY, x, y } = this._limitCacheSize(
+      this._getCacheCanvasDimensions(),
+    );
+    const dimensionsChanged =
+      width !== canvas.width || height !== canvas.height;
+    const zoomChanged = this.zoomX !== zoomX || this.zoomY !== zoomY;
 
     if (!canvas || !context) {
       return false;
@@ -829,8 +830,8 @@ export class FabricObject<
     forClipping: boolean | undefined,
     context: DrawContext,
   ) {
-    const originalFill = this.fill,
-      originalStroke = this.stroke;
+    const originalFill = this.fill;
+    const originalStroke = this.stroke;
     if (forClipping) {
       this.fill = 'black';
       this.stroke = '';
@@ -1050,13 +1051,15 @@ export class FabricObject<
       return;
     }
 
-    const shadow = this.shadow,
-      canvas = this.canvas,
-      retinaScaling = this.getCanvasRetinaScaling(),
-      [sx, , , sy] = canvas?.viewportTransform || iMatrix,
-      multX = sx * retinaScaling,
-      multY = sy * retinaScaling,
-      scaling = shadow.nonScaling ? new Point(1, 1) : this.getObjectScaling();
+    const shadow = this.shadow;
+    const canvas = this.canvas;
+    const retinaScaling = this.getCanvasRetinaScaling();
+    const [sx, , , sy] = canvas?.viewportTransform || iMatrix;
+    const multX = sx * retinaScaling;
+    const multY = sy * retinaScaling;
+    const scaling = shadow.nonScaling
+      ? new Point(1, 1)
+      : this.getObjectScaling();
     ctx.shadowColor = shadow.color;
     ctx.shadowBlur =
       (shadow.blur *
@@ -1096,8 +1099,8 @@ export class FabricObject<
     const t =
       (filler as Gradient<'linear'>).gradientTransform ||
       (filler as Pattern).patternTransform;
-    const offsetX = -this.width / 2 + filler.offsetX || 0,
-      offsetY = -this.height / 2 + filler.offsetY || 0;
+    const offsetX = -this.width / 2 + filler.offsetX || 0;
+    const offsetY = -this.height / 2 + filler.offsetY || 0;
 
     if ((filler as Gradient<'linear'>).gradientUnits === 'percentage') {
       ctx.transform(this.width, 0, 0, this.height, offsetX, offsetY);
@@ -1193,16 +1196,16 @@ export class FabricObject<
     ctx: CanvasRenderingContext2D,
     filler: TFiller,
   ) {
-    const dims = this._limitCacheSize(this._getCacheCanvasDimensions()),
-      retinaScaling = this.getCanvasRetinaScaling(),
-      width = dims.x / this.scaleX / retinaScaling,
-      height = dims.y / this.scaleY / retinaScaling,
-      pCanvas = createCanvasElementFor({
-        // in case width and height are less than 1px, we have to round up.
-        // since the pattern is no-repeat, this is fine
-        width: Math.ceil(width),
-        height: Math.ceil(height),
-      });
+    const dims = this._limitCacheSize(this._getCacheCanvasDimensions());
+    const retinaScaling = this.getCanvasRetinaScaling();
+    const width = dims.x / this.scaleX / retinaScaling;
+    const height = dims.y / this.scaleY / retinaScaling;
+    const pCanvas = createCanvasElementFor({
+      // in case width and height are less than 1px, we have to round up.
+      // since the pattern is no-repeat, this is fine
+      width: Math.ceil(width),
+      height: Math.ceil(height),
+    });
 
     const pCtx = pCanvas.getContext('2d');
     if (!pCtx) {
@@ -1299,21 +1302,23 @@ export class FabricObject<
    * @return {HTMLCanvasElement} Returns DOM element <canvas> with the FabricObject
    */
   toCanvasElement(options: ObjectToCanvasElementOptions = {}) {
-    const origParams = saveObjectTransform(this),
-      originalTransform = this.calcTransformMatrix(),
-      originalGroup = this.group,
-      originalShadow = this.shadow,
-      abs = Math.abs,
-      retinaScaling = options.enableRetinaScaling ? getDevicePixelRatio() : 1,
-      multiplier = (options.multiplier || 1) * retinaScaling,
-      canvasProvider: (el: HTMLCanvasElement) => StaticCanvas =
-        options.canvasProvider ||
-        ((el: HTMLCanvasElement) =>
-          new StaticCanvas(el, {
-            enableRetinaScaling: false,
-            renderOnAddRemove: false,
-            skipOffscreen: false,
-          }));
+    const origParams = saveObjectTransform(this);
+    const originalTransform = this.calcTransformMatrix();
+    const originalGroup = this.group;
+    const originalShadow = this.shadow;
+    const abs = Math.abs;
+    const retinaScaling = options.enableRetinaScaling
+      ? getDevicePixelRatio()
+      : 1;
+    const multiplier = (options.multiplier || 1) * retinaScaling;
+    const canvasProvider: (el: HTMLCanvasElement) => StaticCanvas =
+      options.canvasProvider ||
+      ((el: HTMLCanvasElement) =>
+        new StaticCanvas(el, {
+          enableRetinaScaling: false,
+          renderOnAddRemove: false,
+          skipOffscreen: false,
+        }));
     delete this.group;
     if (options.withoutTransform) {
       resetObjectTransform(this);
@@ -1326,10 +1331,10 @@ export class FabricObject<
     }
 
     this.setCoords();
-    const el = createCanvasElement(),
-      boundingRect = this.getBoundingRect(),
-      shadow = this.shadow,
-      shadowOffset = new Point();
+    const el = createCanvasElement();
+    const boundingRect = this.getBoundingRect();
+    const shadow = this.shadow;
+    const shadowOffset = new Point();
 
     if (shadow) {
       const shadowBlur = shadow.blur;
@@ -1342,8 +1347,8 @@ export class FabricObject<
       shadowOffset.y =
         2 * Math.round(abs(shadow.offsetY) + shadowBlur) * abs(scaling.y);
     }
-    const width = boundingRect.width + shadowOffset.x,
-      height = boundingRect.height + shadowOffset.y;
+    const width = boundingRect.width + shadowOffset.x;
+    const height = boundingRect.height + shadowOffset.y;
     // if the current width/height is not an integer
     // we need to make it so.
     el.width = Math.ceil(width);
@@ -1742,14 +1747,14 @@ export class FabricObject<
     if (!firstCommonAncestor) {
       return undefined;
     }
-    const headOfFork = ancestorData.fork.pop(),
-      headOfOtherFork = ancestorData.otherFork.pop(),
-      thisIndex = (firstCommonAncestor as TCollection)._objects.indexOf(
-        headOfFork as any,
-      ),
-      otherIndex = (firstCommonAncestor as TCollection)._objects.indexOf(
-        headOfOtherFork as any,
-      );
+    const headOfFork = ancestorData.fork.pop();
+    const headOfOtherFork = ancestorData.otherFork.pop();
+    const thisIndex = (firstCommonAncestor as TCollection)._objects.indexOf(
+      headOfFork as any,
+    );
+    const otherIndex = (firstCommonAncestor as TCollection)._objects.indexOf(
+      headOfOtherFork as any,
+    );
     return thisIndex > -1 && thisIndex > otherIndex;
   }
 

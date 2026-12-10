@@ -129,11 +129,13 @@ export class Shadow {
    * @return {Object} Shadow object with color, offsetX, offsetY and blur
    */
   static parseShadow(value: string) {
-    const shadowStr = value.trim(),
-      [, offsetX = 0, offsetY = 0, blur = 0] = (
-        reOffsetsAndBlur.exec(shadowStr) || []
-      ).map((value) => parseFloat(value) || 0),
-      color = (shadowStr.replace(reOffsetsAndBlur, '') || 'rgb(0,0,0)').trim();
+    const shadowStr = value.trim();
+    const [, offsetX = 0, offsetY = 0, blur = 0] = (
+      reOffsetsAndBlur.exec(shadowStr) || []
+    ).map((value) => parseFloat(value) || 0);
+    const color = (
+      shadowStr.replace(reOffsetsAndBlur, '') || 'rgb(0,0,0)'
+    ).trim();
 
     return {
       color,
@@ -159,14 +161,14 @@ export class Shadow {
    */
   toSVG(object: FabricObject) {
     const offset = rotateVector(
-        new Point(this.offsetX, this.offsetY),
-        degreesToRadians(-object.angle),
-      ),
-      BLUR_BOX = 20,
-      NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS,
-      color = new Color(this.color);
-    let fBoxX = 40,
-      fBoxY = 40;
+      new Point(this.offsetX, this.offsetY),
+      degreesToRadians(-object.angle),
+    );
+    const BLUR_BOX = 20;
+    const NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
+    const color = new Color(this.color);
+    let fBoxX = 40;
+    let fBoxY = 40;
 
     if (object.width && object.height) {
       //http://www.w3.org/TR/SVG/filters.html#FilterEffectsRegion

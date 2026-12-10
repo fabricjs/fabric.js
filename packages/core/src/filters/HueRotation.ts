@@ -45,12 +45,12 @@ export class HueRotation extends ColorMatrix<
   static defaults = hueRotationDefaultValues;
 
   calculateMatrix() {
-    const rad = this.rotation * Math.PI,
-      cosine = cos(rad),
-      sine = sin(rad),
-      aThird = 1 / 3,
-      aThirdSqtSin = Math.sqrt(aThird) * sine,
-      OneMinusCos = 1 - cosine;
+    const rad = this.rotation * Math.PI;
+    const cosine = cos(rad);
+    const sine = sin(rad);
+    const aThird = 1 / 3;
+    const aThirdSqtSin = Math.sqrt(aThird) * sine;
+    const OneMinusCos = 1 - cosine;
     this.matrix = [
       cosine + OneMinusCos / 3,
       aThird * OneMinusCos - aThirdSqtSin,

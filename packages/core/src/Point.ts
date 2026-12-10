@@ -238,8 +238,8 @@ export class Point implements XY {
    * @return {Number}
    */
   distanceFrom(that: XY): number {
-    const dx = this.x - that.x,
-      dy = this.y - that.y;
+    const dx = this.x - that.x;
+    const dy = this.y - that.y;
     return Math.sqrt(dx * dx + dy * dy);
   }
 
@@ -322,8 +322,8 @@ export class Point implements XY {
    * @param {XY} that
    */
   swap(that: XY) {
-    const x = this.x,
-      y = this.y;
+    const x = this.x;
+    const y = this.y;
     this.x = that.x;
     this.y = that.y;
     that.x = x;
@@ -347,8 +347,8 @@ export class Point implements XY {
   rotate(radians: TRadian, origin: XY = ZERO): Point {
     // TODO benchmark and verify the add and subtract how much cost
     // and then in case early return if no origin is passed
-    const sinus = sin(radians),
-      cosinus = cos(radians);
+    const sinus = sin(radians);
+    const cosinus = cos(radians);
     const p = this.subtract(origin);
     const rotated = new Point(
       p.x * cosinus - p.y * sinus,

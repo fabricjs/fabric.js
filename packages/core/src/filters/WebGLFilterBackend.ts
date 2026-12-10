@@ -74,13 +74,13 @@ export class WebGLFilterBackend {
   createWebGLCanvas(width: number, height: number): void {
     const canvas = createCanvasElementFor({ width, height });
     const glOptions = {
-        alpha: true,
-        premultipliedAlpha: false,
-        depth: false,
-        stencil: false,
-        antialias: false,
-      },
-      gl = canvas.getContext('webgl', glOptions) as WebGLRenderingContext;
+      alpha: true,
+      premultipliedAlpha: false,
+      depth: false,
+      stencil: false,
+      antialias: false,
+    };
+    const gl = canvas.getContext('webgl', glOptions) as WebGLRenderingContext;
 
     if (!gl) {
       return;
@@ -318,9 +318,9 @@ export class WebGLFilterBackend {
    * @param {Object} pipelineState The 2D target canvas to copy on to.
    */
   copyGLTo2D(gl: WebGLRenderingContext, pipelineState: TWebGLPipelineState) {
-    const glCanvas = gl.canvas,
-      targetCanvas = pipelineState.targetCanvas,
-      ctx = targetCanvas.getContext('2d');
+    const glCanvas = gl.canvas;
+    const targetCanvas = pipelineState.targetCanvas;
+    const ctx = targetCanvas.getContext('2d');
     if (!ctx) {
       return;
     }
@@ -354,11 +354,11 @@ export class WebGLFilterBackend {
     gl: WebGLRenderingContext,
     pipelineState: TWebGLPipelineState,
   ) {
-    const targetCanvas = pipelineState.targetCanvas,
-      ctx = targetCanvas.getContext('2d'),
-      dWidth = pipelineState.destinationWidth,
-      dHeight = pipelineState.destinationHeight,
-      numBytes = dWidth * dHeight * 4;
+    const targetCanvas = pipelineState.targetCanvas;
+    const ctx = targetCanvas.getContext('2d');
+    const dWidth = pipelineState.destinationWidth;
+    const dHeight = pipelineState.destinationHeight;
+    const numBytes = dWidth * dHeight * 4;
     if (!ctx) {
       return;
     }
@@ -381,8 +381,8 @@ export class WebGLFilterBackend {
     if (this.gpuInfo) {
       return this.gpuInfo;
     }
-    const gl = this.gl,
-      gpuInfo = { renderer: '', vendor: '' };
+    const gl = this.gl;
+    const gpuInfo = { renderer: '', vendor: '' };
     if (!gl) {
       return gpuInfo;
     }
@@ -403,11 +403,11 @@ export class WebGLFilterBackend {
 }
 
 function resizeCanvasIfNeeded(pipelineState: TWebGLPipelineState): void {
-  const targetCanvas = pipelineState.targetCanvas,
-    width = targetCanvas.width,
-    height = targetCanvas.height,
-    dWidth = pipelineState.destinationWidth,
-    dHeight = pipelineState.destinationHeight;
+  const targetCanvas = pipelineState.targetCanvas;
+  const width = targetCanvas.width;
+  const height = targetCanvas.height;
+  const dWidth = pipelineState.destinationWidth;
+  const dHeight = pipelineState.destinationHeight;
 
   if (width !== dWidth || height !== dHeight) {
     targetCanvas.width = dWidth;

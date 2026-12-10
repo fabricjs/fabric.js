@@ -51,10 +51,10 @@ export const stylesToArray = (
   styles: TextStyle,
   text: string,
 ): TextStyleArray => {
-  const textLines = text.split(reNewline),
-    stylesArray = [];
-  let charIndex = -1,
-    prevStyle = {};
+  const textLines = text.split(reNewline);
+  const stylesArray = [];
+  let charIndex = -1;
+  let prevStyle = {};
   // clone style structure to prevent mutation
   styles = cloneStyles(styles);
 
@@ -106,10 +106,10 @@ export const stylesFromArray = (
     // clone to prevent mutation
     return cloneStyles(styles);
   }
-  const textLines = text.split(reNewline),
-    stylesObject: TextStyle = {};
-  let charIndex = -1,
-    styleIndex = 0;
+  const textLines = text.split(reNewline);
+  const stylesObject: TextStyle = {};
+  let charIndex = -1;
+  let styleIndex = 0;
   //loop through each textLine
   for (let i = 0; i < textLines.length; i++) {
     const chars = graphemeSplit(textLines[i]);
