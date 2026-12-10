@@ -498,6 +498,22 @@ describe('FabricText', () => {
     ).toEqual(expectedObject);
   });
 
+  it('fromElement fills textLength using charSpacing', async () => {
+    const elText = createSVGElement('text', {
+      'font-size': 20,
+      'letter-spacing': 2,
+      textLength: 200,
+    });
+    elText.textContent = 'hello';
+    const text = await FabricText.fromElement(elText);
+    expect(text.width).toBeCloseTo(200);
+    expect(text.get('textLength')).toBeUndefined();
+
+    elText.textContent = 'x';
+    const singleChar = await FabricText.fromElement(elText);
+    expect(singleChar.charSpacing).toBe(100);
+  });
+
   it('dimensions after text change', () => {
     const text = new FabricText('x');
 

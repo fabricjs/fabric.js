@@ -2,6 +2,7 @@
 
 ## [next]
 
+- feat(Text): support the SVG textLength attribute in fromElement [#11274](https://github.com/fabricjs/fabric.js/pull/11274)
 - chore(deps-dev): bump vite from 8.4.0 to 8.4.1 in the vite group across 1 directory [#11268](https://github.com/fabricjs/fabric.js/pull/11268)
 - chore(deps): bump the astro group across 1 directory with 2 updates [#11266](https://github.com/fabricjs/fabric.js/pull/11266)
 - chore(deps): bump @types/node from 24.13.6 to 26.6.11 [#11269](https://github.com/fabricjs/fabric.js/pull/11269)
