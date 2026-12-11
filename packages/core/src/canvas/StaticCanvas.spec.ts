@@ -772,15 +772,16 @@ describe('StaticCanvas', () => {
     expect(svg).toEqualSVG(CANVAS_SVG);
   });
 
-  it('supports different encodings in SVG (ISO-8859-1)', () => {
-    expect(canvas.toSVG).toBeTypeOf('function');
-    canvas.clear();
-    canvas.viewportTransform = [1, 0, 0, 1, 0, 0];
-    const svg = canvas.toSVG({ encoding: 'ISO-8859-1' });
-    const svgDefaultEncoding = canvas.toSVG();
-    expect(svg).not.toBe(svgDefaultEncoding);
-    expect(svg).toEqualSVG(
-      CANVAS_SVG.replace('encoding="UTF-8"', 'encoding="ISO-8859-1"'),
+  it.each([
+    ['UTF-8', 'UTF-8'],
+    ['base64', 'base64'],
+    ['UTF-16', 'UTF-16'],
+    ['ISO-8859-1', 'ISO-8859-1'],
+    ['ISO-8859-2', 'UTF-8'],
+    ['encoding & "name"', 'UTF-8'],
+  ])('exports SVG with encoding %s as %s', (encoding, expected) => {
+    expect(canvas.toSVG({ encoding })).toEqualSVG(
+      CANVAS_SVG.replace('encoding="UTF-8"', `encoding="${expected}"`),
     );
   });
 
@@ -800,6 +801,40 @@ describe('StaticCanvas', () => {
       viewBox: { x: 100, y: 100, width: 300, height: 300 },
     });
     expect(svg).toEqualSVG(CANVAS_SVG_VIEWBOX);
+
+    const svgWithOptions = canvas.toSVG({
+      width: '10 & "units"',
+      height: '20 & "units"',
+      viewBox: {
+        x: 0,
+        y: 0,
+        width: 300,
+        height: '25 & units' as unknown as number,
+      },
+    });
+    expect(svgWithOptions).toContain(
+      'width="10 &amp; &quot;units&quot;" height="20 &amp; &quot;units&quot;" viewBox="0 0 300 25 &amp; units"',
+    );
+  });
+
+  it('escapes canvas dimensions loaded from JSON when exporting SVG', async () => {
+    const canvas = new StaticCanvas(undefined, {
+      renderOnAddRemove: false,
+      svgViewportTransformation: false,
+    });
+    await canvas.loadFromJSON({
+      width: '200 & "width"',
+      height: '300 & "height"',
+    });
+    canvas.backgroundColor = new Gradient({ type: 'linear' });
+
+    const svg = canvas.toSVG();
+    const dimensions =
+      'width="200 &amp; &quot;width&quot;" height="300 &amp; &quot;height&quot;"';
+    expect(svg).toContain(
+      `${dimensions} viewBox="0 0 200 &amp; &quot;width&quot; 300 &amp; &quot;height&quot;"`,
+    );
+    expect(svg).toContain(`${dimensions} fill="url(#SVGID_`);
   });
 
   it('handles reviver function for all objects', () => {
