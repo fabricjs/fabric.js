@@ -240,7 +240,12 @@ describe('Polygon', () => {
   });
 
   it('toSVG', () => {
-    const polygon = new Polygon(getPoints(), { fill: 'red', stroke: 'blue' });
+    class CustomPolygon extends Polygon {
+      static type = 'CustomPolygon';
+    }
+
+    const options = { fill: 'red', stroke: 'blue' };
+    const polygon = new Polygon(getPoints(), options);
 
     expect(polygon.toSVG, 'toSVG should be a function').toBeTypeOf('function');
 
@@ -250,6 +255,7 @@ describe('Polygon', () => {
     expect(polygon.toSVG(), 'SVG output should match expected').toBe(
       EXPECTED_SVG,
     );
+    expect(new CustomPolygon(getPoints(), options).toSVG()).toBe(EXPECTED_SVG);
   });
 
   it('fromObject', async () => {
