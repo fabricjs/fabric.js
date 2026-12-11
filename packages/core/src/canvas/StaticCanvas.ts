@@ -1202,13 +1202,13 @@ export class StaticCanvas<
           (repeat === 'repeat-x' || repeat === 'no-repeat') && isPattern(filler)
             ? (filler.source as HTMLImageElement).height
             : finalHeight
-        }" fill="url(#SVGID_${filler.id})"></rect>\n`,
+        }" fill="url(#SVGID_${escapeXml(filler.id)})"></rect>\n`,
       );
     } else {
       markup.push(
         '<rect x="0" y="0" width="100%" height="100%" ',
         'fill="',
-        filler,
+        escapeXml(filler),
         '"',
         '></rect>\n',
       );

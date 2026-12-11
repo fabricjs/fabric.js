@@ -2286,6 +2286,17 @@ describe('StaticCanvas', () => {
     expect(svg).toEqualSVG(expectedSVG);
   });
 
+  it('escapes background and overlay color values when exporting SVG', async () => {
+    await canvas.loadFromJSON({
+      background: 'background & "color"',
+      overlay: "overlay < 'color' >",
+    });
+
+    const svg = canvas.toSVG();
+    expect(svg).toContain('fill="background &amp; &quot;color&quot;"');
+    expect(svg).toContain('fill="overlay &lt; &apos;color&apos; &gt;"');
+  });
+
   it('exports SVG with background, zoom and svgViewportTransformation', () => {
     const canvas2 = new StaticCanvas();
     canvas2.backgroundColor = 'blue';
@@ -2305,6 +2316,7 @@ describe('StaticCanvas', () => {
   it('exports SVG with background gradient', () => {
     const canvas2 = new StaticCanvas();
     canvas2.backgroundColor = new Gradient({
+      id: 'gradient&fill',
       type: 'linear',
       colorStops: [
         { offset: 0, color: 'black' },
@@ -2318,12 +2330,14 @@ describe('StaticCanvas', () => {
       },
     });
 
-    const svg = canvas2.toSVG();
+    const svg = canvas2
+      .toSVG()
+      .replace(/SVGID_gradient&amp;fill_\d+/g, 'SVGID_gradient&amp;fill');
 
     const expectedSVG =
       '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="300" height="150" viewBox="0 0 300 150" xml:space="preserve">\n<desc>Created with Fabric.js ' +
       version +
-      '</desc>\n<defs>\n<linearGradient id="SVGID_0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 1 0 0) matrix(1 0 0 1 -150 -75)"  x1="0" y1="0" x2="300" y2="0">\n<stop offset="0%" style="stop-color:black;"/>\n<stop offset="100%" style="stop-color:white;"/>\n</linearGradient>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_0)"></rect>\n</svg>';
+      '</desc>\n<defs>\n<linearGradient id="SVGID_gradient&amp;fill" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 1 0 0) matrix(1 0 0 1 -150 -75)"  x1="0" y1="0" x2="300" y2="0">\n<stop offset="0%" style="stop-color:black;"/>\n<stop offset="100%" style="stop-color:white;"/>\n</linearGradient>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_gradient&amp;fill)"></rect>\n</svg>';
 
     expect(svg).toEqualSVG(expectedSVG);
   });
@@ -2359,19 +2373,17 @@ describe('StaticCanvas', () => {
 
     const img = getFabricDocument().createElement('img');
     img.src = 'a.jpg';
-    canvas2.backgroundColor = new Pattern({
-      repeat: 'repeat',
-      source: img,
-    });
+    const patternOptions = { source: img, id: 'pattern&fill' };
+    canvas2.backgroundColor = new Pattern(patternOptions);
 
     const svg = canvas2.toSVG();
 
     const expectedSVG =
       '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="300" height="150" viewBox="0 0 300 150" xml:space="preserve">\n<desc>Created with Fabric.js ' +
       version +
-      '</desc>\n<defs>\n<pattern id="SVGID_0" x="0" y="0" width="0" height="0">\n<image x="0" y="0" width="0" height="0" xlink:href="' +
+      '</desc>\n<defs>\n<pattern id="SVGID_pattern&amp;fill" x="0" y="0" width="0" height="0">\n<image x="0" y="0" width="0" height="0" xlink:href="' +
       img.src +
-      '"></image>\n</pattern>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_0)"></rect>\n</svg>';
+      '"></image>\n</pattern>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_pattern&amp;fill)"></rect>\n</svg>';
 
     expect(svg).toEqualSVG(expectedSVG);
   });
