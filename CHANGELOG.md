@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(Intersection): count a ray through a polygon vertex once in isPointInPolygon [#11271](https://github.com/fabricjs/fabric.js/pull/11271)
+- fix(export): keep absolute clip paths in place [#11254](https://github.com/fabricjs/fabric.js/pull/11254)
 - chore(deps-dev): bump vite from 8.4.0 to 8.4.1 in the vite group across 1 directory [#11268](https://github.com/fabricjs/fabric.js/pull/11268)
 - chore(deps): bump the astro group across 1 directory with 2 updates [#11266](https://github.com/fabricjs/fabric.js/pull/11266)
 - chore(deps): bump @types/node from 24.13.6 to 26.6.11 [#11269](https://github.com/fabricjs/fabric.js/pull/11269)
@@ -110,6 +111,7 @@
 - Ci(): Fix GitHub pages deploy [#11082](https://github.com/fabricjs/fabric.js/pull/11082)
 - ci(): add GitHub Pages deploy workflow for website [#11081](https://github.com/fabricjs/fabric.js/pull/11081)
 - Pull in docs [#11070](https://github.com/fabricjs/fabric.js/pull/11070)
+- fix(Intersection): reject mirrored points in isPointContained infinite check [#11075](https://github.com/fabricjs/fabric.js/pull/11075)
 - chore(deps-dev): bump @playwright/test from 1.60.0 to 1.62.0 [#11063](https://github.com/fabricjs/fabric.js/pull/11063)
 - test(), chore(): Various things i forgot [#11065](https://github.com/fabricjs/fabric.js/pull/11065)
 - feat(): Add backend network request callback [#11064](https://github.com/fabricjs/fabric.js/pull/11064)

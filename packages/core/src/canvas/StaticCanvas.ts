@@ -130,6 +130,9 @@ export class StaticCanvas<
 
   declare viewportTransform: TMat2D;
 
+  /** Maps original scene coordinates onto an object export canvas. @internal */
+  declare _sourceToExportTransform?: TMat2D;
+
   /**
    * The viewport bounding box in scene plane coordinates, see {@link calcViewportBoundaries}
    */
