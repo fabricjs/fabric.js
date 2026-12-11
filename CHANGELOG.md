@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(Intersection): count a ray through a polygon vertex once in isPointInPolygon [#11271](https://github.com/fabricjs/fabric.js/pull/11271)
 - fix(export): keep absolute clip paths in place [#11254](https://github.com/fabricjs/fabric.js/pull/11254)
 - chore(deps-dev): bump vite from 8.4.0 to 8.4.1 in the vite group across 1 directory [#11268](https://github.com/fabricjs/fabric.js/pull/11268)
 - chore(deps): bump the astro group across 1 directory with 2 updates [#11266](https://github.com/fabricjs/fabric.js/pull/11266)
