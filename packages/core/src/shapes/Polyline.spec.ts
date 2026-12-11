@@ -2,8 +2,12 @@ import { Polyline } from './Polyline';
 import { Point } from '../Point';
 
 import { describe, expect, it } from 'vitest';
+import { ActiveSelection } from './ActiveSelection';
 import { Polygon } from './Polygon';
+import { Rect } from './Rect';
 import { FabricObject } from './Object/FabricObject';
+import { transformPoint } from '../util/misc/matrix';
+import { applyTransformToObject } from '../util/misc/objectTransforms';
 import {
   createReferenceObject,
   createSVGElement,
@@ -338,6 +342,174 @@ describe('Polyline', () => {
       points: expectedPoints,
       left: 20,
       top: 20,
+    });
+  });
+
+  describe('exactBoundingBox with applyTransformToObject and ActiveSelection', () => {
+    const trianglePoints = [
+      { x: 0, y: 100 },
+      { x: 50, y: 0 },
+      { x: 100, y: 100 },
+    ];
+
+    const getCanvasVertices = (poly: Polyline) => {
+      const matrix = poly.calcTransformMatrix();
+      return poly.points.map((point) =>
+        transformPoint(
+          new Point(point.x - poly.pathOffset.x, point.y - poly.pathOffset.y),
+          matrix,
+        ),
+      );
+    };
+
+    const expectVerticesClose = (actual: Point[], expected: Point[]) => {
+      expect(actual).toHaveLength(expected.length);
+      actual.forEach((point, index) => {
+        expect(point.x).toBeCloseTo(expected[index].x, 5);
+        expect(point.y).toBeCloseTo(expected[index].y, 5);
+      });
+    };
+
+    it('preserves vertex positions when selecting a skewed polygon with exactBoundingBox and strokeUniform', () => {
+      const polygon = new Polygon(trianglePoints, {
+        left: 200,
+        top: 300,
+        stroke: 'blue',
+        strokeWidth: 40,
+        scaleX: 2,
+        scaleY: 1,
+        angle: 15,
+        strokeUniform: true,
+        exactBoundingBox: true,
+        strokeMiterLimit: 9999,
+        skewX: 10,
+        skewY: 10,
+      });
+      const other = new Rect({ left: 50, top: 50, width: 50, height: 50 });
+      const initialVertices = getCanvasVertices(polygon);
+
+      const activeSelection = new ActiveSelection([other]);
+      activeSelection.multiSelectAdd(polygon);
+      expectVerticesClose(getCanvasVertices(polygon), initialVertices);
+
+      activeSelection.removeAll();
+      expect(polygon.skewY).toBe(0);
+      expectVerticesClose(getCanvasVertices(polygon), initialVertices);
+
+      const recomputed = polygon._calcDimensions();
+      expect(polygon.width).toBeCloseTo(recomputed.width, 5);
+      expect(polygon.height).toBeCloseTo(recomputed.height, 5);
+      expect(polygon.pathOffset.x).toBeCloseTo(recomputed.pathOffset.x, 5);
+      expect(polygon.pathOffset.y).toBeCloseTo(recomputed.pathOffset.y, 5);
+    });
+
+    it('recalculates exactBoundingBox without shifting vertices when strokeUniform is false and skewY is decomposed', () => {
+      const polygon = new Polygon(trianglePoints, {
+        left: 200,
+        top: 300,
+        stroke: 'yellow',
+        strokeWidth: 40,
+        scaleX: 2,
+        scaleY: 1,
+        angle: 10,
+        strokeUniform: false,
+        exactBoundingBox: true,
+        strokeMiterLimit: 9999,
+        skewX: 10,
+        skewY: 10,
+      });
+      const initialVertices = getCanvasVertices(polygon);
+
+      applyTransformToObject(polygon, polygon.calcOwnMatrix());
+
+      expect(polygon.skewY).toBe(0);
+      expectVerticesClose(getCanvasVertices(polygon), initialVertices);
+
+      const recomputed = polygon._calcDimensions();
+      expect(polygon.width).toBeCloseTo(recomputed.width, 5);
+      expect(polygon.height).toBeCloseTo(recomputed.height, 5);
+      expect(polygon.pathOffset.x).toBeCloseTo(recomputed.pathOffset.x, 5);
+      expect(polygon.pathOffset.y).toBeCloseTo(recomputed.pathOffset.y, 5);
+    });
+
+    it('preserves vertex positions across skew, rotation, scale, flip, and origin combinations', () => {
+      const configs = [
+        {
+          scaleX: 2,
+          scaleY: 1,
+          angle: 15,
+          skewX: 10,
+          skewY: 10,
+          flipX: false,
+          flipY: false,
+          originX: 'left' as const,
+          originY: 'top' as const,
+        },
+        {
+          scaleX: 1,
+          scaleY: 2.5,
+          angle: -35,
+          skewX: 0,
+          skewY: 25,
+          flipX: true,
+          flipY: false,
+          originX: 'right' as const,
+          originY: 'bottom' as const,
+        },
+        {
+          scaleX: 1.5,
+          scaleY: 0.75,
+          angle: 45,
+          skewX: -15,
+          skewY: 20,
+          flipX: false,
+          flipY: true,
+          originX: 'center' as const,
+          originY: 'center' as const,
+        },
+      ];
+
+      configs.forEach((config) => {
+        const polyline = new Polyline(trianglePoints, {
+          left: 180,
+          top: 240,
+          stroke: 'red',
+          strokeWidth: 30,
+          strokeLineCap: 'square',
+          strokeUniform: true,
+          exactBoundingBox: true,
+          ...config,
+        });
+        const initialVertices = getCanvasVertices(polyline);
+
+        applyTransformToObject(polyline, polyline.calcOwnMatrix());
+
+        expect(polyline.skewY).toBe(0);
+        expectVerticesClose(getCanvasVertices(polyline), initialVertices);
+      });
+    });
+
+    it('preserves vertex positions when exiting a scaled and rotated ActiveSelection', () => {
+      const polygon = new Polygon(trianglePoints, {
+        left: 200,
+        top: 300,
+        stroke: 'blue',
+        strokeWidth: 40,
+        scaleX: 1,
+        scaleY: 1,
+        angle: 0,
+        strokeUniform: true,
+        exactBoundingBox: true,
+        strokeMiterLimit: 9999,
+      });
+      const other = new Rect({ left: 50, top: 50, width: 50, height: 50 });
+      const activeSelection = new ActiveSelection([polygon, other]);
+      activeSelection.set({ scaleX: 2, scaleY: 1, angle: 25 });
+      const verticesBeforeExit = getCanvasVertices(polygon);
+
+      activeSelection.removeAll();
+
+      expectVerticesClose(getCanvasVertices(polygon), verticesBeforeExit);
     });
   });
 });
