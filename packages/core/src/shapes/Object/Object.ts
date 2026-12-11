@@ -862,10 +862,17 @@ export class FabricObject<
     context.parentClipPaths.push(clipPath);
     if (clipPath.absolutePositioned) {
       const m = invertTransform(this.calcTransformMatrix());
-      ctx.transform(...m);
+      ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
       const exportTransform = this.canvas?._sourceToExportTransform;
       if (exportTransform) {
-        ctx.transform(...exportTransform);
+        ctx.transform(
+          exportTransform[0],
+          exportTransform[1],
+          exportTransform[2],
+          exportTransform[3],
+          exportTransform[4],
+          exportTransform[5],
+        );
       }
     }
     clipPath.transform(ctx);
