@@ -303,11 +303,13 @@ describe('Selectable Canvas', () => {
       expect(canvas['_pointIsInObjectSelectionArea'](object, point3)).toBe(
         false,
       );
-      // point4 is outside of object (right)
-      const point4 = new Point(107, 50);
-      expect(canvas['_pointIsInObjectSelectionArea'](object, point4)).toBe(
-        false,
-      );
+      // The exact right edge is included. One pixel beyond it is outside.
+      expect(
+        canvas['_pointIsInObjectSelectionArea'](object, new Point(107, 50)),
+      ).toBe(true);
+      expect(
+        canvas['_pointIsInObjectSelectionArea'](object, new Point(108, 50)),
+      ).toBe(false);
       // point5 is outside of object (top left)
       const point5 = new Point(-8, -8);
       expect(canvas['_pointIsInObjectSelectionArea'](object, point5)).toBe(

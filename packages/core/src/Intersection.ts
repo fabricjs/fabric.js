@@ -82,29 +82,18 @@ export class Intersection {
 
   /**
    * Use the ray casting algorithm to determine if point is in the polygon defined by points
+   * Points on an edge or vertex are considered inside.
    * @see https://en.wikipedia.org/wiki/Point_in_polygon
    * @param point
    * @param points polygon points
    * @returns
    */
   static isPointInPolygon(point: Point, points: Point[]) {
-    const other = new Point(point).setX(
-      Math.min(point.x - 1, ...points.map((p) => p.x)),
-    );
     let hits = 0;
     for (let index = 0; index < points.length; index++) {
       const a = points[index];
       const b = points[(index + 1) % points.length];
-      const inter = this.intersectSegmentSegment(
-        // polygon side
-        a,
-        b,
-        // ray
-        point,
-        other,
-      );
-      if (inter.includes(point)) {
-        // point is on the polygon side
+      if (this.isPointContained(point, a, b)) {
         return true;
       }
       // count a side only if it crosses the ray's line, treating each side as

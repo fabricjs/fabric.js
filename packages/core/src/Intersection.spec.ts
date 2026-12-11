@@ -83,14 +83,19 @@ describe('Intersection', () => {
         expect(Intersection.isPointInPolygon(point, diamond)).toBe(result);
       });
     });
-    describe('testing coincident points', () => {
+    describe('testing points on the polygon boundary', () => {
+      const square = [
+        new Point(0, 0),
+        new Point(10, 0),
+        new Point(10, 10),
+        new Point(0, 10),
+      ];
       test.each([
-        [new Point(4, 1), true],
-        [new Point(6, 2), true],
-      ])('%p is in polygon %p, case index %#', (point, result) => {
-        expect(Intersection.isPointInPolygon(point, polygonPoints)).toBe(
-          result,
-        );
+        [new Point(4, 1), polygonPoints],
+        [new Point(6, 2), polygonPoints],
+        [new Point(5, 10), square],
+      ])('includes boundary point %#', (point, vertices) => {
+        expect(Intersection.isPointInPolygon(point, vertices)).toBe(true);
       });
     });
   });
