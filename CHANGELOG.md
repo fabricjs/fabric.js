@@ -2,6 +2,7 @@
 
 ## [next]
 
+- docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
 - ci: accept compact release tags in the npm publishing workflow
 
 ## [7.5.0-beta.2]
