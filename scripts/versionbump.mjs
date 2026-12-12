@@ -130,7 +130,7 @@ function printPlan(plan, tags) {
   );
 }
 
-function applyVersionBump(version) {
+export function bumpAndBuild(version) {
   const args = [
     '-r',
     ...publishablePackages.flatMap(({ importName }) => [
@@ -142,13 +142,14 @@ function applyVersionBump(version) {
     '--no-git-tag-version',
     '--no-git-checks',
   ];
-  const result = cp.spawnSync('pnpm', args, { cwd: wd, stdio: 'inherit' });
+  const options = { cwd: wd, stdio: 'inherit' };
+  const bump = cp.spawnSync('pnpm', args, options);
+  const result =
+    bump.status === 0 ? cp.spawnSync('npm', ['run', 'build'], options) : bump;
   if (result.error) {
     throw result.error;
   }
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1;
-  }
+  return result.status ?? 1;
 }
 
 if (import.meta.main) {
@@ -164,7 +165,7 @@ if (import.meta.main) {
     const tags = findExistingReleaseTags(version);
     printPlan(plan, tags);
     if (!options.includes('--dry-run')) {
-      applyVersionBump(version);
+      process.exitCode = bumpAndBuild(version);
     }
   } catch (error) {
     console.error(error.message);

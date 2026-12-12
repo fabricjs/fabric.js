@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import cp from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
+  bumpAndBuild,
   createVersionBumpPlan,
   releaseTagNames,
   validateVersion,
@@ -68,4 +70,23 @@ test('supports both accepted release tag forms', () => {
     'v7.5.0-beta.2',
     '7.5.0-beta.2',
   ]);
+});
+
+test('builds after a successful bump and propagates command failures', (t) => {
+  let bumpStatus = 0;
+  const spawn = t.mock.method(cp, 'spawnSync', (command) => ({
+    status: command === 'pnpm' ? bumpStatus : 2,
+  }));
+
+  assert.equal(bumpAndBuild('7.5.0-beta.2'), 2);
+  assert.equal(spawn.mock.calls[0].arguments[0], 'pnpm');
+  assert.deepEqual(spawn.mock.calls[1].arguments.slice(0, 2), [
+    'npm',
+    ['run', 'build'],
+  ]);
+
+  bumpStatus = 3;
+  spawn.mock.resetCalls();
+  assert.equal(bumpAndBuild('7.5.0-beta.2'), 3);
+  assert.equal(spawn.mock.calls.length, 1);
 });
