@@ -3,11 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import {
-  createVersionBumpPlan,
-  releaseTagNames,
-  validateVersion,
-} from './versionbump.mjs';
+import { releaseTagNames } from './release-tags.mjs';
+import { createVersionBumpPlan, validateVersion } from './versionbump.mjs';
 
 function fixtures(t, versions) {
   const tmp = fs.mkdtempSync(
@@ -63,9 +60,10 @@ test('rejects unaligned or unchanged package versions', (t) => {
   );
 });
 
-test('supports both accepted release tag forms', () => {
+test('includes all accepted release tag forms in version bump checks', () => {
   assert.deepEqual(releaseTagNames('7.5.0-beta.2'), [
     'v7.5.0-beta.2',
     '7.5.0-beta.2',
+    'v750-beta.2',
   ]);
 });

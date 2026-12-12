@@ -2,6 +2,8 @@
 
 ## [next]
 
+- ci: accept compact release tags in the npm publishing workflow
+
 ## [7.5.0-beta.2]
 
 - fix(svg): escape background and overlay colors and paint references in SVG export [GHSA-rqmw-vqr5-gp3g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-rqmw-vqr5-gp3g)

@@ -20,29 +20,28 @@ function fixtures(t, versions) {
   });
 }
 
-test('matching release versions select beta or latest with an optional v prefix', (t) => {
-  for (const [version, prerelease, npmTag] of [
-    ['7.5.0-beta.1', 'true', 'beta'],
-    ['7.5.0', 'false', 'latest'],
+test('matching dotted or compact release tags select beta or latest', (t) => {
+  for (const [version, compact, prerelease, npmTag] of [
+    ['7.5.0-beta.2', 'v750-beta.2', 'true', 'beta'],
+    ['7.5.0', 'v750', 'false', 'latest'],
   ]) {
     const packages = fixtures(t, [version, version]);
-    for (const prefix of ['', 'v']) {
-      assert.equal(
-        validateRelease(`${prefix}${version}`, prerelease, packages),
-        npmTag,
-      );
+    for (const tag of [version, `v${version}`, compact]) {
+      assert.equal(validateRelease(tag, prerelease, packages), npmTag);
     }
   }
 });
 
 test('rejects a release tag or package version that differs from the root version', (t) => {
   const packages = fixtures(t, ['7.5.0-beta.1', '7.4.0']);
+  for (const tag of ['v7.4.0', 'v740-beta.1', 'v750-beta.2', 'v750-beta1']) {
+    assert.throws(
+      () => validateRelease(tag, 'true', packages),
+      /Release tag must be/,
+    );
+  }
   assert.throws(
-    () => validateRelease('v7.4.0', 'true', packages),
-    /Release tag must be/,
-  );
-  assert.throws(
-    () => validateRelease('v7.5.0-beta.1', 'true', packages),
+    () => validateRelease('v750-beta.1', 'true', packages),
     /@fabricjs\/core is 7.4.0/,
   );
 });

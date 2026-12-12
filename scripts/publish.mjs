@@ -2,6 +2,7 @@ import cp from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { wd } from './dirname.mjs';
+import { releaseTagNames } from './release-tags.mjs';
 import { publishablePackages } from './workspace-packages.mjs';
 
 export function validateRelease(
@@ -22,8 +23,9 @@ export function validateRelease(
     return pkg;
   });
   const version = manifests[0].version;
-  if (tagName !== version && tagName !== `v${version}`) {
-    throw new Error(`Release tag must be ${version} or v${version}.`);
+  const tags = releaseTagNames(version);
+  if (!tags.includes(tagName)) {
+    throw new Error(`Release tag must be one of ${tags.join(', ')}.`);
   }
   for (const pkg of manifests) {
     if (pkg.version !== version) {
@@ -45,16 +47,18 @@ if (import.meta.main) {
         'Usage: node scripts/publish.mjs <tag> <true|false> [--check|--dry-run|--publish]',
       );
     }
-    const npmTag = validateRelease(tagName, isPrerelease);
+    const releaseDir = path.resolve(process.env.FABRIC_RELEASE_DIR ?? wd);
+    const packages = publishablePackages.map(({ dir, importName }) => ({
+      dir: path.resolve(releaseDir, path.relative(wd, dir)),
+      importName,
+    }));
+    const npmTag = validateRelease(tagName, isPrerelease, packages);
     console.log(
-      `Validated ${publishablePackages.length} packages for ${tagName} (${npmTag}).`,
+      `Validated ${packages.length} packages for ${tagName} (${npmTag}).`,
     );
     if (mode !== '--check') {
       const args = [
-        ...publishablePackages.flatMap(({ importName }) => [
-          '--filter',
-          importName,
-        ]),
+        ...packages.flatMap(({ importName }) => ['--filter', importName]),
         '-r',
         'publish',
         '--tag',
@@ -64,7 +68,10 @@ if (import.meta.main) {
         '--no-git-checks',
         ...(mode === '--dry-run' ? ['--dry-run'] : []),
       ];
-      const result = cp.spawnSync('pnpm', args, { cwd: wd, stdio: 'inherit' });
+      const result = cp.spawnSync('pnpm', args, {
+        cwd: releaseDir,
+        stdio: 'inherit',
+      });
       if (result.error) {
         throw result.error;
       }
