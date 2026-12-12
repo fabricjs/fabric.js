@@ -514,8 +514,8 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
     e: TPointerEvent,
     target?: FabricObject,
   ): target is undefined {
-    const activeObjects = this.getActiveObjects(),
-      activeObject = this._activeObject;
+    const activeObjects = this.getActiveObjects();
+    const activeObject = this._activeObject;
 
     return !!(
       !target ||
@@ -631,64 +631,64 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
           target.group.calcTransformMatrix(),
         )
       : this.getScenePoint(e);
-    const { key: corner = '', control } = target.getActiveControl() || {},
-      actionHandler =
-        alreadySelected && control
-          ? control.getActionHandler(e, target, control)?.bind(control)
-          : dragHandler,
-      action = getActionFromCorner(alreadySelected, corner, e, target),
-      altKey = e[this.centeredKey as ModifierKey],
-      origin = this._shouldCenterTransform(target, action, altKey)
-        ? ({ x: CENTER, y: CENTER } as const)
-        : this._getOriginFromCorner(target, corner),
-      {
-        scaleX,
-        scaleY,
-        skewX,
-        skewY,
-        left,
-        top,
-        angle,
-        width,
-        height,
-        cropX,
-        cropY,
-      } = target as FabricImage,
-      /**
-       * relative to target's containing coordinate plane
-       * both agree on every point
-       **/
-      transform: Transform = {
-        target,
-        action,
-        actionHandler,
-        actionPerformed: false,
-        corner,
-        scaleX,
-        scaleY,
-        skewX,
-        skewY,
-        offsetX: pointer.x - left,
-        offsetY: pointer.y - top,
+    const { key: corner = '', control } = target.getActiveControl() || {};
+    const actionHandler =
+      alreadySelected && control
+        ? control.getActionHandler(e, target, control)?.bind(control)
+        : dragHandler;
+    const action = getActionFromCorner(alreadySelected, corner, e, target);
+    const altKey = e[this.centeredKey as ModifierKey];
+    const origin = this._shouldCenterTransform(target, action, altKey)
+      ? ({ x: CENTER, y: CENTER } as const)
+      : this._getOriginFromCorner(target, corner);
+    const {
+      scaleX,
+      scaleY,
+      skewX,
+      skewY,
+      left,
+      top,
+      angle,
+      width,
+      height,
+      cropX,
+      cropY,
+    } = target as FabricImage;
+    /**
+     * relative to target's containing coordinate plane
+     * both agree on every point
+     **/
+    const transform: Transform = {
+      target,
+      action,
+      actionHandler,
+      actionPerformed: false,
+      corner,
+      scaleX,
+      scaleY,
+      skewX,
+      skewY,
+      offsetX: pointer.x - left,
+      offsetY: pointer.y - top,
+      originX: origin.x,
+      originY: origin.y,
+      ex: pointer.x,
+      ey: pointer.y,
+      lastX: pointer.x,
+      lastY: pointer.y,
+      theta: degreesToRadians(angle),
+      width,
+      height,
+      shiftKey: e.shiftKey,
+      altKey,
+      original: {
+        ...saveObjectTransform(target),
         originX: origin.x,
         originY: origin.y,
-        ex: pointer.x,
-        ey: pointer.y,
-        lastX: pointer.x,
-        lastY: pointer.y,
-        theta: degreesToRadians(angle),
-        width,
-        height,
-        shiftKey: e.shiftKey,
-        altKey,
-        original: {
-          ...saveObjectTransform(target),
-          originX: origin.x,
-          originY: origin.y,
-          cropX,
-          cropY,
-        },
-      };
+        cropX,
+        cropY,
+      },
+    };
 
     this._currentTransform = transform;
 
@@ -712,18 +712,18 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @param {CanvasRenderingContext2D} ctx to draw the selection on
    */
   _drawSelection(ctx: CanvasRenderingContext2D): void {
-    const { x, y, deltaX, deltaY } = this._groupSelector!,
-      start = new Point(x, y).transform(this.viewportTransform),
-      extent = new Point(x + deltaX, y + deltaY).transform(
-        this.viewportTransform,
-      ),
-      strokeOffset = this.selectionLineWidth / 2;
-    let minX = Math.min(start.x, extent.x),
-      minY = Math.min(start.y, extent.y),
-      maxX = Math.max(start.x, extent.x),
-      maxY = Math.max(start.y, extent.y);
-    const width = maxX - minX,
-      height = maxY - minY;
+    const { x, y, deltaX, deltaY } = this._groupSelector!;
+    const start = new Point(x, y).transform(this.viewportTransform);
+    const extent = new Point(x + deltaX, y + deltaY).transform(
+      this.viewportTransform,
+    );
+    const strokeOffset = this.selectionLineWidth / 2;
+    let minX = Math.min(start.x, extent.x);
+    let minY = Math.min(start.y, extent.y);
+    let maxX = Math.max(start.x, extent.x);
+    let maxY = Math.max(start.y, extent.y);
+    const width = maxX - minX;
+    const height = maxY - minY;
 
     if (this.selectionColor) {
       ctx.fillStyle = this.selectionColor;
@@ -774,12 +774,12 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
       };
     }
 
-    const pointer = this.getScenePoint(e),
-      activeObject = this._activeObject,
-      aObjects = this.getActiveObjects(),
-      // searching a target in all possible objects means also avoiding the Active selection and check if
-      // you are over a target that  is behind the active selection.
-      targetInfo = this.searchPossibleTargets(this._objects, pointer);
+    const pointer = this.getScenePoint(e);
+    const activeObject = this._activeObject;
+    const aObjects = this.getActiveObjects();
+    // searching a target in all possible objects means also avoiding the Active selection and check if
+    // you are over a target that  is behind the active selection.
+    const targetInfo = this.searchPossibleTargets(this._objects, pointer);
 
     const {
       subTargets: currentSubTargets,
@@ -872,11 +872,11 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
       // we could use getTotalAngle, but is way easier to look at it
       // from how coords are oriented, since if something went wrong
       // at least we are consistent.
-      const angleRadians = Math.atan2(tr.y - tl.y, tr.x - tl.x),
-        cosP = cos(angleRadians) * padding,
-        sinP = sin(angleRadians) * padding,
-        cosPSinP = cosP + sinP,
-        cosPMinusSinP = cosP - sinP;
+      const angleRadians = Math.atan2(tr.y - tl.y, tr.x - tl.x);
+      const cosP = cos(angleRadians) * padding;
+      const sinP = sin(angleRadians) * padding;
+      const cosPSinP = cosP + sinP;
+      const cosPMinusSinP = cosP - sinP;
 
       coords = [
         new Point(tl.x - cosPMinusSinP, tl.y - cosPSinP),
@@ -1061,11 +1061,11 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @return {Point}
    */
   protected _getPointerImpl(e: TPointerEvent, fromViewport = false): Point {
-    const upperCanvasEl = this.upperCanvasEl,
-      bounds = upperCanvasEl.getBoundingClientRect();
-    let pointer = getPointer(e),
-      boundsWidth = bounds.width || 0,
-      boundsHeight = bounds.height || 0;
+    const upperCanvasEl = this.upperCanvasEl;
+    const bounds = upperCanvasEl.getBoundingClientRect();
+    let pointer = getPointer(e);
+    let boundsWidth = bounds.width || 0;
+    let boundsHeight = bounds.height || 0;
 
     if (!boundsWidth || !boundsHeight) {
       if (TOP in bounds && BOTTOM in bounds) {
@@ -1179,33 +1179,39 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @param {TPointerEvent} e mouse event triggering the selection events
    */
   _fireSelectionEvents(oldObjects: FabricObject[], e?: TPointerEvent) {
-    let somethingChanged = false,
-      invalidate = false;
-    const objects = this.getActiveObjects(),
-      added: FabricObject[] = [],
-      removed: FabricObject[] = [];
+    let somethingChanged = false;
+    let invalidate = false;
+    const objects = this.getActiveObjects();
+    const added: FabricObject[] = [];
+    const removed: FabricObject[] = [];
 
-    oldObjects.forEach((target) => {
-      if (!objects.includes(target)) {
-        somethingChanged = true;
-        target.fire('deselected', {
-          e,
-          target,
-        });
-        removed.push(target);
-      }
-    });
+    if (oldObjects.length) {
+      const objectsSet = new Set(objects);
+      oldObjects.forEach((target) => {
+        if (!objectsSet.has(target)) {
+          somethingChanged = true;
+          target.fire('deselected', {
+            e,
+            target,
+          });
+          removed.push(target);
+        }
+      });
+    }
 
-    objects.forEach((target) => {
-      if (!oldObjects.includes(target)) {
-        somethingChanged = true;
-        target.fire('selected', {
-          e,
-          target,
-        });
-        added.push(target);
-      }
-    });
+    if (objects.length) {
+      const oldObjectsSet = new Set(oldObjects);
+      objects.forEach((target) => {
+        if (!oldObjectsSet.has(target)) {
+          somethingChanged = true;
+          target.fire('selected', {
+            e,
+            target,
+          });
+          added.push(target);
+        }
+      });
+    }
 
     if (oldObjects.length > 0 && objects.length > 0) {
       invalidate = true;
@@ -1316,8 +1322,8 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @return {Boolean} true if the active object has been discarded
    */
   discardActiveObject(e?: TPointerEvent): this is { _activeObject: undefined } {
-    const currentActives = this.getActiveObjects(),
-      activeObject = this.getActiveObject();
+    const currentActives = this.getActiveObjects();
+    const activeObject = this.getActiveObject();
     if (currentActives.length) {
       this.fire('before:selection:cleared', {
         e,
@@ -1350,14 +1356,14 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @param {Event} e send the mouse event that generate the finalize down, so it can be used in the event
    */
   _finalizeCurrentTransform(e?: TPointerEvent) {
-    const transform = this._currentTransform!,
-      target = transform.target,
-      options = {
-        e,
-        target,
-        transform,
-        action: transform.action,
-      };
+    const transform = this._currentTransform!;
+    const target = transform.target;
+    const options = {
+      e,
+      target,
+      transform,
+      action: transform.action,
+    };
 
     if (target._scaling) {
       target._scaling = false;
@@ -1443,8 +1449,8 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
     // be transformed appropriately
     // i.e. it should be serialised as it would appear if the selection group
     // were to be destroyed.
-    const originalProperties = this._realizeGroupTransformOnObject(instance),
-      object = super._toObject(instance, methodName, propertiesToInclude);
+    const originalProperties = this._realizeGroupTransformOnObject(instance);
+    const object = super._toObject(instance, methodName, propertiesToInclude);
     //Undo the damage we did by changing all of its properties
     instance.set(originalProperties);
     return object;

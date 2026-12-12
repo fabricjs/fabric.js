@@ -124,13 +124,13 @@ export class StrokeLineJoinProjections extends StrokeProjectionsBase {
    * @see https://github.com/fabricjs/fabric.js/pull/8344#2-1-miter
    */
   projectMiter() {
-    const projections: Point[] = [],
-      alpha = Math.abs(this.alpha),
-      hypotUnitScalar = 1 / Math.sin(alpha / 2),
-      miterVector = this.scaleUnitVector(
-        this.bisector,
-        -this.strokeProjectionMagnitude * hypotUnitScalar,
-      );
+    const projections: Point[] = [];
+    const alpha = Math.abs(this.alpha);
+    const hypotUnitScalar = 1 / Math.sin(alpha / 2);
+    const miterVector = this.scaleUnitVector(
+      this.bisector,
+      -this.strokeProjectionMagnitude * hypotUnitScalar,
+    );
 
     // When two line segments meet at a sharp angle, it is possible for the join to extend,
     // far beyond the thickness of the line stroking the path. The stroke-miterlimit imposes
@@ -165,22 +165,22 @@ export class StrokeLineJoinProjections extends StrokeProjectionsBase {
    * @see https://github.com/fabricjs/fabric.js/pull/8344#2-3-1-round-without-skew
    */
   private projectRoundNoSkew(startCircle: Point, endCircle: Point) {
-    const projections: Point[] = [],
-      // correctSide is used to only consider projecting for the outer side
-      correctSide = new Point(
-        StrokeLineJoinProjections.getOrthogonalRotationFactor(this.bisector),
-        StrokeLineJoinProjections.getOrthogonalRotationFactor(
-          new Point(this.bisector.y, this.bisector.x),
-        ),
+    const projections: Point[] = [];
+    // correctSide is used to only consider projecting for the outer side
+    const correctSide = new Point(
+      StrokeLineJoinProjections.getOrthogonalRotationFactor(this.bisector),
+      StrokeLineJoinProjections.getOrthogonalRotationFactor(
+        new Point(this.bisector.y, this.bisector.x),
       ),
-      radiusOnAxisX = new Point(1, 0)
-        .scalarMultiply(this.strokeProjectionMagnitude)
-        .multiply(this.strokeUniformScalar)
-        .multiply(correctSide),
-      radiusOnAxisY = new Point(0, 1)
-        .scalarMultiply(this.strokeProjectionMagnitude)
-        .multiply(this.strokeUniformScalar)
-        .multiply(correctSide);
+    );
+    const radiusOnAxisX = new Point(1, 0)
+      .scalarMultiply(this.strokeProjectionMagnitude)
+      .multiply(this.strokeUniformScalar)
+      .multiply(correctSide);
+    const radiusOnAxisY = new Point(0, 1)
+      .scalarMultiply(this.strokeProjectionMagnitude)
+      .multiply(this.strokeUniformScalar)
+      .multiply(correctSide);
 
     [radiusOnAxisX, radiusOnAxisY].forEach((vector) => {
       if (isBetweenVectors(vector, startCircle, endCircle)) {
@@ -200,37 +200,37 @@ export class StrokeLineJoinProjections extends StrokeProjectionsBase {
   private projectRoundWithSkew(startCircle: Point, endCircle: Point) {
     const projections: Point[] = [];
 
-    const { skewX, skewY, scaleX, scaleY, strokeUniform } = this.options,
-      shearing = new Point(
-        Math.tan(degreesToRadians(skewX)),
-        Math.tan(degreesToRadians(skewY)),
-      );
+    const { skewX, skewY, scaleX, scaleY, strokeUniform } = this.options;
+    const shearing = new Point(
+      Math.tan(degreesToRadians(skewX)),
+      Math.tan(degreesToRadians(skewY)),
+    );
     // The points furthest from the vertex in the direction of the X and Y axes after distortion
-    const circleRadius = this.strokeProjectionMagnitude,
-      newY = strokeUniform
-        ? circleRadius /
-          scaleY /
-          Math.sqrt(1 / scaleY ** 2 + (1 / scaleX ** 2) * shearing.y ** 2)
-        : circleRadius / Math.sqrt(1 + shearing.y ** 2),
-      furthestY = new Point(
-        // Safe guard due to floating point precision. In some situations the square root
-        // was returning NaN because of a negative number close to zero.
-        Math.sqrt(Math.max(circleRadius ** 2 - newY ** 2, 0)),
-        newY,
-      ),
-      newX = strokeUniform
-        ? circleRadius /
-          Math.sqrt(
-            1 +
-              (shearing.x ** 2 * (1 / scaleY) ** 2) /
-                (1 / scaleX + (1 / scaleX) * shearing.x * shearing.y) ** 2,
-          )
-        : circleRadius /
-          Math.sqrt(1 + shearing.x ** 2 / (1 + shearing.x * shearing.y) ** 2),
-      furthestX = new Point(
-        newX,
-        Math.sqrt(Math.max(circleRadius ** 2 - newX ** 2, 0)),
-      );
+    const circleRadius = this.strokeProjectionMagnitude;
+    const newY = strokeUniform
+      ? circleRadius /
+        scaleY /
+        Math.sqrt(1 / scaleY ** 2 + (1 / scaleX ** 2) * shearing.y ** 2)
+      : circleRadius / Math.sqrt(1 + shearing.y ** 2);
+    const furthestY = new Point(
+      // Safe guard due to floating point precision. In some situations the square root
+      // was returning NaN because of a negative number close to zero.
+      Math.sqrt(Math.max(circleRadius ** 2 - newY ** 2, 0)),
+      newY,
+    );
+    const newX = strokeUniform
+      ? circleRadius /
+        Math.sqrt(
+          1 +
+            (shearing.x ** 2 * (1 / scaleY) ** 2) /
+              (1 / scaleX + (1 / scaleX) * shearing.x * shearing.y) ** 2,
+        )
+      : circleRadius /
+        Math.sqrt(1 + shearing.x ** 2 / (1 + shearing.x * shearing.y) ** 2);
+    const furthestX = new Point(
+      newX,
+      Math.sqrt(Math.max(circleRadius ** 2 - newX ** 2, 0)),
+    );
 
     [
       furthestX,
@@ -262,22 +262,22 @@ export class StrokeLineJoinProjections extends StrokeProjectionsBase {
     projections.push(...this.projectBevel());
     // let's determines which one of the orthogonal projection is the beginning and end of the circle segment.
     // when `alpha` equals 0 or 2*PI, we have a straight line, so the way to find the start/end is different.
-    const isStraightLine = this.alpha % twoMathPi === 0,
-      // change the origin of the projections to point A
-      // so that the cross product calculation is correct
-      newOrigin = this.applySkew(this.A),
-      proj0 = projections[isStraightLine ? 0 : 2].subtract(newOrigin),
-      proj1 = projections[isStraightLine ? 1 : 0].subtract(newOrigin),
-      // when `isStraightLine` === true, we compare with the vector opposite AB, otherwise we compare with the bisector.
-      comparisonVector = isStraightLine
-        ? this.applySkew(this.AB.scalarMultiply(-1))
-        : this.applySkew(
-            this.bisector.multiply(this.strokeUniformScalar).scalarMultiply(-1),
-          ),
-      // the beginning of the circle segment is always to the right of the comparison vector (cross product > 0)
-      isProj0Start = crossProduct(proj0, comparisonVector) > 0,
-      startCircle = isProj0Start ? proj0 : proj1,
-      endCircle = isProj0Start ? proj1 : proj0;
+    const isStraightLine = this.alpha % twoMathPi === 0;
+    // change the origin of the projections to point A
+    // so that the cross product calculation is correct
+    const newOrigin = this.applySkew(this.A);
+    const proj0 = projections[isStraightLine ? 0 : 2].subtract(newOrigin);
+    const proj1 = projections[isStraightLine ? 1 : 0].subtract(newOrigin);
+    // when `isStraightLine` === true, we compare with the vector opposite AB, otherwise we compare with the bisector.
+    const comparisonVector = isStraightLine
+      ? this.applySkew(this.AB.scalarMultiply(-1))
+      : this.applySkew(
+          this.bisector.multiply(this.strokeUniformScalar).scalarMultiply(-1),
+        );
+    // the beginning of the circle segment is always to the right of the comparison vector (cross product > 0)
+    const isProj0Start = crossProduct(proj0, comparisonVector) > 0;
+    const startCircle = isProj0Start ? proj0 : proj1;
+    const endCircle = isProj0Start ? proj1 : proj0;
     if (this.isSkewed()) {
       projections.push(...this.projectRoundWithSkew(startCircle, endCircle));
     } else {

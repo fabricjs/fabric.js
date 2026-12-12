@@ -62,10 +62,10 @@ export class Gamma extends BaseFilter<typeof GAMMA, GammaOwnProps> {
    * @param {ImageData} options.imageData The Uint8Array to be filtered.
    */
   applyTo2d({ imageData: { data } }: T2DPipelineState) {
-    const gamma = this.gamma,
-      rInv = 1 / gamma[0],
-      gInv = 1 / gamma[1],
-      bInv = 1 / gamma[2];
+    const gamma = this.gamma;
+    const rInv = 1 / gamma[0];
+    const gInv = 1 / gamma[1];
+    const bInv = 1 / gamma[2];
 
     if (!this.rgbValues) {
       this.rgbValues = {

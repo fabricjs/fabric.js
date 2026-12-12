@@ -193,17 +193,17 @@ export abstract class ITextKeyBehavior<
       return;
     }
     // decisions about style changes.
-    const nextText = this._splitTextIntoLines(value).graphemeText,
-      charCount = this._text.length,
-      nextCharCount = nextText.length,
-      _selectionStart = this.selectionStart,
-      _selectionEnd = this.selectionEnd,
-      selection = _selectionStart !== _selectionEnd;
-    let copiedStyle: TextStyleDeclaration[] | undefined,
-      removedText,
-      charDiff = nextCharCount - charCount,
-      removeFrom,
-      removeTo;
+    const nextText = this._splitTextIntoLines(value).graphemeText;
+    const charCount = this._text.length;
+    const nextCharCount = nextText.length;
+    const _selectionStart = this.selectionStart;
+    const _selectionEnd = this.selectionEnd;
+    const selection = _selectionStart !== _selectionEnd;
+    let copiedStyle: TextStyleDeclaration[] | undefined;
+    let removedText;
+    let charDiff = nextCharCount - charCount;
+    let removeFrom;
+    let removeTo;
 
     const textareaSelection = this.fromStringToGraphemeSelection(
       selectionStart,
@@ -332,8 +332,8 @@ export abstract class ITextKeyBehavior<
    * @return {Number} widthBeforeCursor width before cursor
    */
   _getWidthBeforeCursor(lineIndex: number, charIndex: number): number {
-    let widthBeforeCursor = this._getLineLeftOffset(lineIndex),
-      bound;
+    let widthBeforeCursor = this._getLineLeftOffset(lineIndex);
+    let bound;
 
     if (charIndex > 0) {
       bound = this.__charBounds[lineIndex][charIndex - 1];
@@ -349,9 +349,9 @@ export abstract class ITextKeyBehavior<
    * @return {Number}
    */
   getDownCursorOffset(e: KeyboardEvent, isRight: boolean): number {
-    const selectionProp = this._getSelectionForOffset(e, isRight),
-      cursorLocation = this.get2DCursorLocation(selectionProp),
-      lineIndex = cursorLocation.lineIndex;
+    const selectionProp = this._getSelectionForOffset(e, isRight);
+    const cursorLocation = this.get2DCursorLocation(selectionProp);
+    const lineIndex = cursorLocation.lineIndex;
     // if on last line, down cursor goes to end of line
     if (
       lineIndex === this._textLines.length - 1 ||
@@ -361,10 +361,13 @@ export abstract class ITextKeyBehavior<
       // move to the end of a text
       return this._text.length - selectionProp;
     }
-    const charIndex = cursorLocation.charIndex,
-      widthBeforeCursor = this._getWidthBeforeCursor(lineIndex, charIndex),
-      indexOnOtherLine = this._getIndexOnLine(lineIndex + 1, widthBeforeCursor),
-      textAfterCursor = this._textLines[lineIndex].slice(charIndex);
+    const charIndex = cursorLocation.charIndex;
+    const widthBeforeCursor = this._getWidthBeforeCursor(lineIndex, charIndex);
+    const indexOnOtherLine = this._getIndexOnLine(
+      lineIndex + 1,
+      widthBeforeCursor,
+    );
+    const textAfterCursor = this._textLines[lineIndex].slice(charIndex);
     return (
       textAfterCursor.length +
       indexOnOtherLine +
@@ -394,18 +397,21 @@ export abstract class ITextKeyBehavior<
    * @return {Number}
    */
   getUpCursorOffset(e: KeyboardEvent, isRight: boolean): number {
-    const selectionProp = this._getSelectionForOffset(e, isRight),
-      cursorLocation = this.get2DCursorLocation(selectionProp),
-      lineIndex = cursorLocation.lineIndex;
+    const selectionProp = this._getSelectionForOffset(e, isRight);
+    const cursorLocation = this.get2DCursorLocation(selectionProp);
+    const lineIndex = cursorLocation.lineIndex;
     if (lineIndex === 0 || e.metaKey || e.keyCode === 33) {
       // if on first line, up cursor goes to start of line
       return -selectionProp;
     }
-    const charIndex = cursorLocation.charIndex,
-      widthBeforeCursor = this._getWidthBeforeCursor(lineIndex, charIndex),
-      indexOnOtherLine = this._getIndexOnLine(lineIndex - 1, widthBeforeCursor),
-      textBeforeCursor = this._textLines[lineIndex].slice(0, charIndex),
-      missingNewlineOffset = this.missingNewlineOffset(lineIndex - 1);
+    const charIndex = cursorLocation.charIndex;
+    const widthBeforeCursor = this._getWidthBeforeCursor(lineIndex, charIndex);
+    const indexOnOtherLine = this._getIndexOnLine(
+      lineIndex - 1,
+      widthBeforeCursor,
+    );
+    const textBeforeCursor = this._textLines[lineIndex].slice(0, charIndex);
+    const missingNewlineOffset = this.missingNewlineOffset(lineIndex - 1);
     // return a negative offset
     return (
       -this._textLines[lineIndex - 1].length +
@@ -420,22 +426,22 @@ export abstract class ITextKeyBehavior<
    * @private
    */
   _getIndexOnLine(lineIndex: number, width: number) {
-    const line = this._textLines[lineIndex],
-      lineLeftOffset = this._getLineLeftOffset(lineIndex);
-    let widthOfCharsOnLine = lineLeftOffset,
-      indexOnLine = 0,
-      charWidth,
-      foundMatch;
+    const line = this._textLines[lineIndex];
+    const lineLeftOffset = this._getLineLeftOffset(lineIndex);
+    let widthOfCharsOnLine = lineLeftOffset;
+    let indexOnLine = 0;
+    let charWidth;
+    let foundMatch;
 
     for (let j = 0, jlen = line.length; j < jlen; j++) {
       charWidth = this.__charBounds[lineIndex][j].width;
       widthOfCharsOnLine += charWidth;
       if (widthOfCharsOnLine > width) {
         foundMatch = true;
-        const leftEdge = widthOfCharsOnLine - charWidth,
-          rightEdge = widthOfCharsOnLine,
-          offsetFromLeftEdge = Math.abs(leftEdge - width),
-          offsetFromRightEdge = Math.abs(rightEdge - width);
+        const leftEdge = widthOfCharsOnLine - charWidth;
+        const rightEdge = widthOfCharsOnLine;
+        const offsetFromLeftEdge = Math.abs(leftEdge - width);
+        const offsetFromRightEdge = Math.abs(rightEdge - width);
 
         indexOnLine = offsetFromRightEdge < offsetFromLeftEdge ? j : j - 1;
         break;
