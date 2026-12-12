@@ -25,7 +25,6 @@ import {
   TOP,
 } from '../constants';
 import type { CSSRules } from '../parser/typedefs';
-import { escapeXml } from '../util/lang_string';
 
 export const polylineDefaultValues: Partial<TClassProperties<Polyline>> = {
   /**
@@ -342,15 +341,8 @@ export class Polyline<
       )
       .join(' ');
 
-    return [
-      `<${
-        escapeXml((this.constructor as typeof Polyline).type).toLowerCase() as
-          | 'polyline'
-          | 'polygon'
-      } `,
-      'COMMON_PARTS',
-      `points="${points}" />\n`,
-    ];
+    const tagName = this.isOpen() ? 'polyline' : 'polygon';
+    return [`<${tagName} `, 'COMMON_PARTS', `points="${points}" />\n`];
   }
 
   /**

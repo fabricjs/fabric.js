@@ -1185,27 +1185,33 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
     const added: FabricObject[] = [];
     const removed: FabricObject[] = [];
 
-    oldObjects.forEach((target) => {
-      if (!objects.includes(target)) {
-        somethingChanged = true;
-        target.fire('deselected', {
-          e,
-          target,
-        });
-        removed.push(target);
-      }
-    });
+    if (oldObjects.length) {
+      const objectsSet = new Set(objects);
+      oldObjects.forEach((target) => {
+        if (!objectsSet.has(target)) {
+          somethingChanged = true;
+          target.fire('deselected', {
+            e,
+            target,
+          });
+          removed.push(target);
+        }
+      });
+    }
 
-    objects.forEach((target) => {
-      if (!oldObjects.includes(target)) {
-        somethingChanged = true;
-        target.fire('selected', {
-          e,
-          target,
-        });
-        added.push(target);
-      }
-    });
+    if (objects.length) {
+      const oldObjectsSet = new Set(oldObjects);
+      objects.forEach((target) => {
+        if (!oldObjectsSet.has(target)) {
+          somethingChanged = true;
+          target.fire('selected', {
+            e,
+            target,
+          });
+          added.push(target);
+        }
+      });
+    }
 
     if (oldObjects.length > 0 && objects.length > 0) {
       invalidate = true;

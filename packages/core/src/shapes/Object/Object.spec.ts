@@ -657,6 +657,37 @@ describe('Object', () => {
     expect(cObj.canvas, 'canvas ref should remain unchanged').toBe(canvas);
   });
 
+  it.each([false, true])(
+    'exports the visible part of an absolutely clipped object (grouped: %s)',
+    (grouped) => {
+      const object = new Rect({
+        left: 100,
+        top: 80,
+        width: 80,
+        height: 50,
+        strokeWidth: 0,
+        clipPath: new Rect({
+          left: 112,
+          top: 72,
+          width: 24,
+          height: 16,
+          strokeWidth: 0,
+          absolutePositioned: true,
+        }),
+      });
+      const target = grouped ? new Group([object]) : object;
+      canvas.add(target);
+      const crop = canvas.toCanvasElement(1, target.getBoundingRect());
+
+      expect(crop.getContext('2d')!.getImageData(52, 17, 1, 1).data[3]).toBe(
+        255,
+      );
+      // Exercise the export even if the live canvas just cached the group.
+      target.dirty = true;
+      expect(target.toCanvasElement().toDataURL()).toBe(crop.toDataURL());
+    },
+  );
+
   it('toCanvasElement activeSelection', () => {
     const cObj = new Rect({
       width: 100,

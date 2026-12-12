@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Gradient } from '../gradient';
-import { loadSVGFromString, Path } from '../../../../fabric';
+import {
+  Circle,
+  loadSVGFromString,
+  loadSVGFromURL,
+  Path,
+} from '../../../../fabric';
 import { Rect } from '../shapes/Rect';
 import { cos, sin } from '../util';
 import { parseAttributes } from './parseAttributes';
@@ -10,6 +15,9 @@ import { parsePointsAttribute } from './parsePointsAttribute';
 import { parseTransformAttribute } from './parseTransformAttribute';
 import { getCSSRules } from './getCSSRules';
 import { createSVGElement } from '../../../../test/utils';
+
+const IMAGE_DATA_URL =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 function makeElement() {
   return createSVGElement('path', {
@@ -783,13 +791,76 @@ describe('fabric.Parser', () => {
     const string =
       '<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' +
       '<defs>' +
-      '<image id="image" x="0" y="0" width="4346.7" height="4346.7" xlink:href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"/>' +
+      `<image id="image" x="0" y="0" width="4346.7" height="4346.7" xlink:href="${IMAGE_DATA_URL}"/>` +
       '</defs>' +
       '<use xlink:href="#image"/>' +
       '<rect width="10" height="10" />' +
       '</svg>';
 
-    const { objects } = await loadSVGFromString(string);
+    const resourceValidator = vi.fn(async () => true);
+    const { objects } = await loadSVGFromString(string, undefined, {
+      resourceValidator,
+    });
+    expect(resourceValidator).toHaveBeenCalledWith(IMAGE_DATA_URL);
     expect(objects[0]!.constructor).toHaveProperty('type', 'Image');
+
+    resourceValidator.mockResolvedValue(false);
+    const denied = await loadSVGFromString(string, undefined, {
+      resourceValidator,
+    });
+    expect(denied.objects).toEqual([null, expect.any(Rect)]);
+  });
+
+  it('validates the SVG URL before fetching and validates its embedded images', async () => {
+    const svgUrl = 'https://example.test/shape.svg';
+    const fetchSvg = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        `<svg xmlns="http://www.w3.org/2000/svg">
+          <rect width="10" height="10"/>
+          <image href="${IMAGE_DATA_URL}" width="1" height="1"/>
+        </svg>`,
+      ),
+    );
+    const resourceValidator = vi
+      .fn((url: string) => url === svgUrl)
+      .mockReturnValueOnce(false);
+
+    const denied = await loadSVGFromURL(svgUrl, undefined, {
+      resourceValidator,
+    });
+    expect(denied.objects).toEqual([]);
+    expect(fetchSvg).not.toHaveBeenCalled();
+
+    const allowed = await loadSVGFromURL(`\n ${svgUrl} `, undefined, {
+      resourceValidator,
+    });
+    expect(fetchSvg).toHaveBeenCalledExactlyOnceWith(svgUrl, {
+      signal: undefined,
+    });
+    expect(resourceValidator.mock.calls).toEqual([
+      [svgUrl],
+      [svgUrl],
+      [IMAGE_DATA_URL],
+    ]);
+    expect(allowed.objects).toEqual([expect.any(Rect), null]);
+  });
+
+  it('keeps drawable clip path shapes when the validator skips an image', async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="clip">
+          <circle cx="5" cy="5" r="3"/>
+          <image href="${IMAGE_DATA_URL}" width="1" height="1"/>
+        </clipPath>
+      </defs>
+      <rect clip-path="url(#clip)" width="10" height="10"/>
+    </svg>`;
+    const resourceValidator = vi.fn(() => false);
+
+    const { objects } = await loadSVGFromString(svg, undefined, {
+      resourceValidator,
+    });
+    expect(resourceValidator).toHaveBeenCalledExactlyOnceWith(IMAGE_DATA_URL);
+    expect(objects[0]?.clipPath).toBeInstanceOf(Circle);
   });
 });
