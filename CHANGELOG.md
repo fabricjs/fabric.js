@@ -2,6 +2,7 @@
 
 ## [next]
 
+- ci: publish GitHub prereleases to npm beta [#11277](https://github.com/fabricjs/fabric.js/pull/11277)
 - fix: preserve fixed group bounds during manual layout [#11237](https://github.com/fabricjs/fabric.js/pull/11237)
 - fix(Intersection): count a ray through a polygon vertex once in isPointInPolygon [#11271](https://github.com/fabricjs/fabric.js/pull/11271)
 - fix(export): keep absolute clip paths in place [#11254](https://github.com/fabricjs/fabric.js/pull/11254)
