@@ -65,5 +65,7 @@ test('includes all accepted release tag forms in version bump checks', () => {
     'v7.5.0-beta.2',
     '7.5.0-beta.2',
     'v750-beta.2',
+    'v750-beta2',
+    'v750beta2',
   ]);
 });
