@@ -7,7 +7,8 @@ const RE_KEY_VALUE_PAIRS = /\s*;\s*/;
 const RE_KEY_VALUE = /\s*:\s*/;
 
 function parseColorStop(el: SVGStopElement, opacityMultiplier: number) {
-  let colorValue, opacityValue;
+  let colorValue;
+  let opacityValue;
   const style = el.getAttribute('style');
   if (style) {
     const keyValuePairs = style.split(RE_KEY_VALUE_PAIRS);
@@ -48,9 +49,9 @@ export function parseColorStops(
   el: SVGGradientElement,
   opacityAttr: string | null,
 ) {
-  const colorStops: ColorStop[] = [],
-    colorStopEls = el.getElementsByTagName('stop'),
-    multiplier = parsePercent(opacityAttr, 1);
+  const colorStops: ColorStop[] = [];
+  const colorStopEls = el.getElementsByTagName('stop');
+  const multiplier = parsePercent(opacityAttr, 1);
   for (let i = colorStopEls.length; i--;) {
     colorStops.push(parseColorStop(colorStopEls[i], multiplier));
   }

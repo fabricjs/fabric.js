@@ -1056,8 +1056,8 @@ describe('Canvas events mixin', () => {
   });
 
   it('fires mouseover and mouseout events for subTargets when subTargetCheck is enabled', async () => {
-    let counterOver = 0,
-      counterOut = 0;
+    let counterOver = 0;
+    let counterOut = 0;
     const testCanvas = new Canvas();
 
     function setSubTargetCheckRecursive(obj: any) {
@@ -1124,8 +1124,8 @@ describe('Canvas events mixin', () => {
   });
 
   it('fires mouseover and mouseout events for subTargets when subTargetCheck is enabled but not twice', async () => {
-    let counterOver = 0,
-      counterOut = 0;
+    let counterOver = 0;
+    let counterOut = 0;
     const testCanvas = new Canvas();
 
     function setSubTargetCheckRecursive(obj: any) {

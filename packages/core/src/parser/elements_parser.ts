@@ -70,11 +70,14 @@ export class ElementsParser {
   async createObject(el: Element): Promise<FabricObject | null> {
     const klass = findTag(el);
     if (klass) {
-      const obj: NotParsedFabricObject = await klass.fromElement(
+      const obj: NotParsedFabricObject | null = await klass.fromElement(
         el,
         this.options,
         this.cssRules,
       );
+      if (!obj) {
+        return null;
+      }
       this.resolveGradient(obj, el, FILL);
       this.resolveGradient(obj, el, STROKE);
       if (obj instanceof FabricImage && obj._originalElement) {
@@ -194,11 +197,14 @@ export class ElementsParser {
       const updatedProcessedClipPaths = new Set(processedClipPaths);
       updatedProcessedClipPaths.add(clipPathDefinition.id);
 
-      const container = await Promise.all(
+      const clipPathObjects = await Promise.all(
         clipPathElements.map(async (clipPathElement) => {
-          const enlivedClippath: NotParsedFabricObject = await findTag(
+          const enlivedClippath: NotParsedFabricObject | null = await findTag(
             clipPathElement,
           ).fromElement(clipPathElement, this.options, this.cssRules);
+          if (!enlivedClippath) {
+            return null;
+          }
           removeTransformMatrixForSvgParsing(enlivedClippath);
           enlivedClippath.fillRule = enlivedClippath.clipRule!;
           delete enlivedClippath.clipRule;
@@ -215,6 +221,7 @@ export class ElementsParser {
           return enlivedClippath;
         }),
       );
+      const container = clipPathObjects.filter((object) => object !== null);
       const clipPath =
         container.length === 1 ? container[0] : new Group(container);
       const gTransform = multiplyTransformMatrices(

@@ -125,8 +125,8 @@ describe('matrix', () => {
     });
 
     it('returns the scale factor of a rotated matrix regardless of angle', () => {
-      const cos = Math.SQRT1_2,
-        sin = Math.SQRT1_2;
+      const cos = Math.SQRT1_2;
+      const sin = Math.SQRT1_2;
       expect(calcPlaneZoom([cos, sin, -sin, cos, 0, 0])).toBeCloseTo(1);
       expect(
         calcPlaneZoom([2 * cos, 2 * sin, -2 * sin, 2 * cos, 0, 0]),
@@ -148,8 +148,8 @@ describe('matrix', () => {
     });
 
     it('returns the Y scale factor of a rotated matrix regardless of angle', () => {
-      const cos = Math.SQRT1_2,
-        sin = Math.SQRT1_2;
+      const cos = Math.SQRT1_2;
+      const sin = Math.SQRT1_2;
       expect(calcPlaneScaleY([cos, sin, -sin, cos, 0, 0])).toBeCloseTo(1);
       expect(
         calcPlaneScaleY([2 * cos, 2 * sin, -2 * sin, 2 * cos, 0, 0]),

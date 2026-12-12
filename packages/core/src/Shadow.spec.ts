@@ -163,9 +163,9 @@ describe('Shadow', () => {
   it('clone with affectStroke', () => {
     const shadow = new Shadow({ affectStroke: true, blur: 5 });
     expect(shadow.toObject).toBeTypeOf('function');
-    const object = shadow.toObject(),
-      shadow2 = new Shadow(object),
-      object2 = shadow2.toObject();
+    const object = shadow.toObject();
+    const shadow2 = new Shadow(object);
+    const object2 = shadow2.toObject();
     expect(shadow.affectStroke).toBe(shadow2.affectStroke);
     expect(object).toEqual(object2);
   });

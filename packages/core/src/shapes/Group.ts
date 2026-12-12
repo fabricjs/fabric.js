@@ -649,10 +649,10 @@ export class Group
    */
   getSvgStyles(): string {
     const opacity =
-        typeof this.opacity !== 'undefined' && this.opacity !== 1
-          ? `opacity: ${escapeXml(this.opacity)};`
-          : '',
-      visibility = this.visible ? '' : ' visibility: hidden;';
+      typeof this.opacity !== 'undefined' && this.opacity !== 1
+        ? `opacity: ${escapeXml(this.opacity)};`
+        : '';
+    const visibility = this.visible ? '' : ' visibility: hidden;';
     return [opacity, this.getSvgFilter(), visibility].join('');
   }
 

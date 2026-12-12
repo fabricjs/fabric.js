@@ -166,8 +166,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
   }
 
   addOrRemove(functor: any, forTouch = false) {
-    const canvasElement = this.upperCanvasEl,
-      eventTypePrefix = this._getEventPrefix();
+    const canvasElement = this.upperCanvasEl;
+    const eventTypePrefix = this._getEventPrefix();
     functor(getWindowFromElement(canvasElement), 'resize', this._onResize);
     functor(canvasElement, eventTypePrefix + 'down', this._onMouseDown);
     functor(
@@ -357,16 +357,16 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    */
   private _onDragEnd(e: DragEvent) {
     const { currentSubTargets } = this.findTarget(e);
-    const didDrop = !!e.dataTransfer && e.dataTransfer.dropEffect !== NONE,
-      dropTarget = didDrop ? this._activeObject : undefined,
-      options = {
-        e,
-        target: this._dragSource as FabricObject,
-        subTargets: currentSubTargets,
-        dragSource: this._dragSource as FabricObject,
-        didDrop,
-        dropTarget: dropTarget as FabricObject,
-      };
+    const didDrop = !!e.dataTransfer && e.dataTransfer.dropEffect !== NONE;
+    const dropTarget = didDrop ? this._activeObject : undefined;
+    const options = {
+      e,
+      target: this._dragSource as FabricObject,
+      subTargets: currentSubTargets,
+      dragSource: this._dragSource as FabricObject,
+      didDrop,
+      dropTarget: dropTarget as FabricObject,
+    };
     removeListener(
       this.upperCanvasEl,
       'drag',
@@ -556,15 +556,15 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
       | { ping: number } = {},
   ) {
     this._cacheTransformEventData(e);
-    const { target, subTargets } = this.findTarget(e),
-      options = {
-        e,
-        target,
-        subTargets,
-        ...getEventPoints(this, e),
-        transform: this._currentTransform,
-        ...extraData,
-      };
+    const { target, subTargets } = this.findTarget(e);
+    const options = {
+      e,
+      target,
+      subTargets,
+      ...getEventPoints(this, e),
+      transform: this._currentTransform,
+      ...extraData,
+    };
     this.fire(eventName, options);
     // this may be a little be more complicated of what we want to handle
     target && target.fire(secondaryName, options);
@@ -648,8 +648,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     }
     // prevent default, will block scrolling from start
     shouldPreventScrolling && e.preventDefault();
-    const canvasElement = this.upperCanvasEl,
-      eventTypePrefix = this._getEventPrefix();
+    const canvasElement = this.upperCanvasEl;
+    const eventTypePrefix = this._getEventPrefix();
     const doc = getDocumentFromElement(canvasElement);
     addListener(
       doc,
@@ -687,8 +687,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     if (this.disposed || this.destroyed) {
       return;
     }
-    const canvasElement = this.upperCanvasEl,
-      eventTypePrefix = this._getEventPrefix();
+    const canvasElement = this.upperCanvasEl;
+    const eventTypePrefix = this._getEventPrefix();
     // switch from moving on the canvas element to moving on the document
     removeListener(
       canvasElement,
@@ -761,8 +761,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     if (this.disposed || this.destroyed) {
       return;
     }
-    const canvasElement = this.upperCanvasEl,
-      eventTypePrefix = this._getEventPrefix();
+    const canvasElement = this.upperCanvasEl;
+    const eventTypePrefix = this._getEventPrefix();
     if (this._isMainEvent(e)) {
       const doc = getDocumentFromElement(this.upperCanvasEl);
       removeListener(
@@ -875,7 +875,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
           (!targetWasActive && target === this._activeObject);
       }
     }
-    let pointer, corner;
+    let pointer;
+    let corner;
     if (target) {
       const found = target.findControl(
         this.getViewportPoint(e),
@@ -906,14 +907,10 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
       (transform.target !== target || transform.corner !== corner)
     ) {
       const originalControl =
-          transform.target && transform.target.controls[transform.corner],
-        originalMouseUpHandler =
-          originalControl &&
-          originalControl.getMouseUpHandler(
-            e,
-            transform.target,
-            originalControl,
-          );
+        transform.target && transform.target.controls[transform.corner];
+      const originalMouseUpHandler =
+        originalControl &&
+        originalControl.getMouseUpHandler(e, transform.target, originalControl);
       pointer = pointer || this.getScenePoint(e);
       originalMouseUpHandler &&
         originalMouseUpHandler.call(
@@ -964,17 +961,15 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     eventType: T,
     extraData?: TEventsExtraData[T],
   ) {
-    const { target, subTargets } = this.findTarget(e),
-      options: CanvasEvents[`mouse:${T}`] = {
-        e,
-        target,
-        subTargets,
-        ...getEventPoints(this, e),
-        transform: this._currentTransform,
-        ...(eventType === 'down:before' || eventType === 'down'
-          ? extraData
-          : {}),
-      } as CanvasEvents[`mouse:${T}`];
+    const { target, subTargets } = this.findTarget(e);
+    const options: CanvasEvents[`mouse:${T}`] = {
+      e,
+      target,
+      subTargets,
+      ...getEventPoints(this, e),
+      transform: this._currentTransform,
+      ...(eventType === 'down:before' || eventType === 'down' ? extraData : {}),
+    } as CanvasEvents[`mouse:${T}`];
     if (eventType === 'up:before' || eventType === 'up') {
       (options as CanvasEvents[`mouse:up`]).isClick = this._isClick;
     }
@@ -1124,10 +1119,10 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
       );
       if (target === this._activeObject && (handle || !grouped)) {
         this._setupCurrentTransform(e, target, alreadySelected);
-        const control = handle ? handle.control : undefined,
-          pointer = this.getScenePoint(e),
-          mouseDownHandler =
-            control && control.getMouseDownHandler(e, target, control);
+        const control = handle ? handle.control : undefined;
+        const pointer = this.getScenePoint(e);
+        const mouseDownHandler =
+          control && control.getMouseDownHandler(e, target, control);
         mouseDownHandler &&
           mouseDownHandler.call(
             control,
@@ -1225,9 +1220,9 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @private
    */
   _fireOverOutEvents(e: TPointerEvent, target?: FabricObject) {
-    const { _hoveredTarget, _hoveredTargets } = this,
-      { subTargets, currentTarget: actualTarget } = this.findTarget(e),
-      length = Math.max(_hoveredTargets.length, subTargets.length);
+    const { _hoveredTarget, _hoveredTargets } = this;
+    const { subTargets, currentTarget: actualTarget } = this.findTarget(e);
+    const length = Math.max(_hoveredTargets.length, subTargets.length);
 
     this.fireSyntheticInOutEvents('mouse', {
       e,
@@ -1266,10 +1261,10 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     target: FabricObject | undefined,
     data: DragEventData,
   ) {
-    const draggedoverTarget = this._draggedoverTarget,
-      _hoveredTargets = this._hoveredTargets,
-      { subTargets } = this.findTarget(e),
-      length = Math.max(_hoveredTargets.length, subTargets.length);
+    const draggedoverTarget = this._draggedoverTarget;
+    const _hoveredTargets = this._hoveredTargets;
+    const { subTargets } = this.findTarget(e);
+    const length = Math.max(_hoveredTargets.length, subTargets.length);
 
     this.fireSyntheticInOutEvents('drag', {
       ...data,
@@ -1367,18 +1362,18 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event fired on mousemove
    */
   _transformObject(e: TPointerEvent) {
-    const scenePoint = this.getScenePoint(e),
-      transform = this._currentTransform!,
-      target = transform.target,
-      //  transform pointer to target's containing coordinate plane
-      //  both pointer and object should agree on every point
-      localPointer = target.group
-        ? sendPointToPlane(
-            scenePoint,
-            undefined,
-            target.group.calcTransformMatrix(),
-          )
-        : scenePoint;
+    const scenePoint = this.getScenePoint(e);
+    const transform = this._currentTransform!;
+    const target = transform.target;
+    //  transform pointer to target's containing coordinate plane
+    //  both pointer and object should agree on every point
+    const localPointer = target.group
+      ? sendPointToPlane(
+          scenePoint,
+          undefined,
+          target.group.calcTransformMatrix(),
+        )
+      : scenePoint;
     transform.shiftKey = e.shiftKey;
     transform.altKey = !!this.centeredKey && e[this.centeredKey];
 
@@ -1421,15 +1416,15 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     }
     let hoverCursor = target.hoverCursor || this.hoverCursor;
     const activeSelection = isActiveSelection(this._activeObject)
-        ? this._activeObject
-        : null,
-      // only show proper corner when group selection is not active
-      corner =
-        (!activeSelection || target.group !== activeSelection) &&
-        // here we call findTargetCorner always with undefined for the touch parameter.
-        // we assume that if you are using a cursor you do not need to interact with
-        // the bigger touch area.
-        target.findControl(this.getViewportPoint(e));
+      ? this._activeObject
+      : null;
+    // only show proper corner when group selection is not active
+    const corner =
+      (!activeSelection || target.group !== activeSelection) &&
+      // here we call findTargetCorner always with undefined for the touch parameter.
+      // we assume that if you are using a cursor you do not need to interact with
+      // the bigger touch area.
+      target.findControl(this.getViewportPoint(e));
 
     if (corner) {
       const { control, coord } = corner;
@@ -1566,12 +1561,12 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     if (!this.selection || !this._groupSelector) {
       return false;
     }
-    const { x, y, deltaX, deltaY } = this._groupSelector,
-      point1 = new Point(x, y),
-      point2 = point1.add(new Point(deltaX, deltaY)),
-      tl = point1.min(point2),
-      br = point1.max(point2),
-      size = br.subtract(tl);
+    const { x, y, deltaX, deltaY } = this._groupSelector;
+    const point1 = new Point(x, y);
+    const point2 = point1.add(new Point(deltaX, deltaY));
+    const tl = point1.min(point2);
+    const br = point1.max(point2);
+    const size = br.subtract(tl);
 
     const collectedObjects = this.collectObjects(
       {

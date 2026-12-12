@@ -117,10 +117,10 @@ export class Resize extends BaseFilter<'Resize', ResizeOwnProps> {
   }
 
   getTaps(this: ResizeDuringWEBGLResize) {
-    const lobeFunction = this.lanczosCreate(this.lanczosLobes),
-      scale = this.tempScale,
-      filterWindow = this.getFilterWindow(),
-      taps = new Array(filterWindow);
+    const lobeFunction = this.lanczosCreate(this.lanczosLobes);
+    const scale = this.tempScale;
+    const filterWindow = this.getFilterWindow();
+    const taps = new Array(filterWindow);
     for (let i = 1; i <= filterWindow; i++) {
       taps[i - 1] = lobeFunction(i * scale);
     }
@@ -219,9 +219,9 @@ export class Resize extends BaseFilter<'Resize', ResizeOwnProps> {
   }
 
   applyTo2d(this: ResizeDuring2DResize, options: T2DPipelineState) {
-    const imageData = options.imageData,
-      scaleX = this.scaleX,
-      scaleY = this.scaleY;
+    const imageData = options.imageData;
+    const scaleX = this.scaleX;
+    const scaleY = this.scaleY;
 
     this.rcpScaleX = 1 / scaleX;
     this.rcpScaleY = 1 / scaleY;
@@ -330,7 +330,17 @@ export class Resize extends BaseFilter<'Resize', ResizeOwnProps> {
     dH: number,
   ): ImageData {
     function process(u: number): ImageData {
-      let v, i, weight, idx, a, red, green, blue, alpha, fX, fY;
+      let v;
+      let i;
+      let weight;
+      let idx;
+      let a;
+      let red;
+      let green;
+      let blue;
+      let alpha;
+      let fX;
+      let fY;
       center.x = (u + 0.5) * ratioX;
       icenter.x = Math.floor(center.x);
       for (v = 0; v < dH; v++) {
@@ -386,19 +396,19 @@ export class Resize extends BaseFilter<'Resize', ResizeOwnProps> {
       }
     }
 
-    const srcData = options.imageData.data,
-      destImg = options.ctx.createImageData(dW, dH),
-      destData = destImg.data,
-      lanczos = this.lanczosCreate(this.lanczosLobes),
-      ratioX = this.rcpScaleX,
-      ratioY = this.rcpScaleY,
-      rcpRatioX = 2 / this.rcpScaleX,
-      rcpRatioY = 2 / this.rcpScaleY,
-      range2X = Math.ceil((ratioX * this.lanczosLobes) / 2),
-      range2Y = Math.ceil((ratioY * this.lanczosLobes) / 2),
-      cacheLanc: Record<number, Record<number, number>> = {},
-      center: XY = { x: 0, y: 0 },
-      icenter: XY = { x: 0, y: 0 };
+    const srcData = options.imageData.data;
+    const destImg = options.ctx.createImageData(dW, dH);
+    const destData = destImg.data;
+    const lanczos = this.lanczosCreate(this.lanczosLobes);
+    const ratioX = this.rcpScaleX;
+    const ratioY = this.rcpScaleY;
+    const rcpRatioX = 2 / this.rcpScaleX;
+    const rcpRatioY = 2 / this.rcpScaleY;
+    const range2X = Math.ceil((ratioX * this.lanczosLobes) / 2);
+    const range2Y = Math.ceil((ratioY * this.lanczosLobes) / 2);
+    const cacheLanc: Record<number, Record<number, number>> = {};
+    const center: XY = { x: 0, y: 0 };
+    const icenter: XY = { x: 0, y: 0 };
 
     return process(0);
   }
@@ -483,14 +493,14 @@ export class Resize extends BaseFilter<'Resize', ResizeOwnProps> {
     dW: number,
     dH: number,
   ) {
-    const ratioW = this.rcpScaleX,
-      ratioH = this.rcpScaleY,
-      ratioWHalf = Math.ceil(ratioW / 2),
-      ratioHHalf = Math.ceil(ratioH / 2),
-      img = options.imageData,
-      data = img.data,
-      img2 = options.ctx.createImageData(dW, dH),
-      data2 = img2.data;
+    const ratioW = this.rcpScaleX;
+    const ratioH = this.rcpScaleY;
+    const ratioWHalf = Math.ceil(ratioW / 2);
+    const ratioHHalf = Math.ceil(ratioH / 2);
+    const img = options.imageData;
+    const data = img.data;
+    const img2 = options.ctx.createImageData(dW, dH);
+    const data2 = img2.data;
     for (let j = 0; j < dH; j++) {
       for (let i = 0; i < dW; i++) {
         const x2 = (i + j * dW) * 4;
@@ -503,9 +513,9 @@ export class Resize extends BaseFilter<'Resize', ResizeOwnProps> {
         let gxA = 0;
         const centerY = (j + 0.5) * ratioH;
         for (let yy = Math.floor(j * ratioH); yy < (j + 1) * ratioH; yy++) {
-          const dy = Math.abs(centerY - (yy + 0.5)) / ratioHHalf,
-            centerX = (i + 0.5) * ratioW,
-            w0 = dy * dy;
+          const dy = Math.abs(centerY - (yy + 0.5)) / ratioHHalf;
+          const centerX = (i + 0.5) * ratioW;
+          const w0 = dy * dy;
           for (let xx = Math.floor(i * ratioW); xx < (i + 1) * ratioW; xx++) {
             let dx = Math.abs(centerX - (xx + 0.5)) / ratioWHalf;
             const w = Math.sqrt(w0 + dx * dx);

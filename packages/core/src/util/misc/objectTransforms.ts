@@ -24,11 +24,11 @@ export const removeTransformFromObject = (
   object: FabricObject,
   transform: TMat2D,
 ) => {
-  const inverted = invertTransform(transform),
-    finalTransform = multiplyTransformMatrices(
-      inverted,
-      object.calcOwnMatrix(),
-    );
+  const inverted = invertTransform(transform);
+  const finalTransform = multiplyTransformMatrices(
+    inverted,
+    object.calcOwnMatrix(),
+  );
   applyTransformToObject(object, finalTransform);
 };
 
@@ -56,8 +56,8 @@ export const applyTransformToObject = (
   transform: TMat2D,
 ) => {
   const { translateX, translateY, scaleX, scaleY, ...otherOptions } =
-      qrDecompose(transform),
-    center = new Point(translateX, translateY);
+    qrDecompose(transform);
+  const center = new Point(translateX, translateY);
   object.flipX = false;
   object.flipY = false;
   Object.assign(object, otherOptions);
@@ -109,14 +109,14 @@ export const sizeAfterTransform = (
   height: number,
   t: TMat2D,
 ) => {
-  const dimX = width / 2,
-    dimY = height / 2,
-    points = [
-      new Point(-dimX, -dimY),
-      new Point(dimX, -dimY),
-      new Point(-dimX, dimY),
-      new Point(dimX, dimY),
-    ].map((p) => p.transform(t)),
-    bbox = makeBoundingBoxFromPoints(points);
+  const dimX = width / 2;
+  const dimY = height / 2;
+  const points = [
+    new Point(-dimX, -dimY),
+    new Point(dimX, -dimY),
+    new Point(-dimX, dimY),
+    new Point(dimX, dimY),
+  ].map((p) => p.transform(t));
+  const bbox = makeBoundingBoxFromPoints(points);
   return new Point(bbox.width, bbox.height);
 };

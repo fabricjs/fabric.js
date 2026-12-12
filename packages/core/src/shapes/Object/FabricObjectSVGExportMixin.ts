@@ -29,41 +29,37 @@ export class FabricObjectSVGExportMixin {
     skipShadow?: boolean,
   ) {
     const fillRule =
-        this.fillRule == null ? 'nonzero' : getSafeSvgStyleToken(this.fillRule),
-      strokeWidth =
-        this.strokeWidth == null
-          ? '0'
-          : getSafeSvgStyleNumber(this.strokeWidth),
-      strokeDashArray =
-        this.strokeDashArray == null
-          ? NONE
-          : this.strokeDashArray.every((value) =>
-                Number.isFinite(Number(value)),
-              )
-            ? this.strokeDashArray.join(' ')
-            : '',
-      strokeDashOffset =
-        this.strokeDashOffset == null
-          ? '0'
-          : getSafeSvgStyleNumber(this.strokeDashOffset),
-      strokeLineCap =
-        this.strokeLineCap == null
-          ? 'butt'
-          : getSafeSvgStyleToken(this.strokeLineCap),
-      strokeLineJoin =
-        this.strokeLineJoin == null
-          ? 'miter'
-          : getSafeSvgStyleToken(this.strokeLineJoin),
-      strokeMiterLimit =
-        this.strokeMiterLimit == null
-          ? '4'
-          : getSafeSvgStyleNumber(this.strokeMiterLimit),
-      opacity =
-        this.opacity == null ? '1' : getSafeSvgStyleNumber(this.opacity),
-      visibility = this.visible ? '' : ' visibility: hidden;',
-      filter = skipShadow ? '' : this.getSvgFilter(),
-      fill = colorPropToSVG(FILL, this.fill),
-      stroke = colorPropToSVG(STROKE, this.stroke);
+      this.fillRule == null ? 'nonzero' : getSafeSvgStyleToken(this.fillRule);
+    const strokeWidth =
+      this.strokeWidth == null ? '0' : getSafeSvgStyleNumber(this.strokeWidth);
+    const strokeDashArray =
+      this.strokeDashArray == null
+        ? NONE
+        : this.strokeDashArray.every((value) => Number.isFinite(Number(value)))
+          ? this.strokeDashArray.join(' ')
+          : '';
+    const strokeDashOffset =
+      this.strokeDashOffset == null
+        ? '0'
+        : getSafeSvgStyleNumber(this.strokeDashOffset);
+    const strokeLineCap =
+      this.strokeLineCap == null
+        ? 'butt'
+        : getSafeSvgStyleToken(this.strokeLineCap);
+    const strokeLineJoin =
+      this.strokeLineJoin == null
+        ? 'miter'
+        : getSafeSvgStyleToken(this.strokeLineJoin);
+    const strokeMiterLimit =
+      this.strokeMiterLimit == null
+        ? '4'
+        : getSafeSvgStyleNumber(this.strokeMiterLimit);
+    const opacity =
+      this.opacity == null ? '1' : getSafeSvgStyleNumber(this.opacity);
+    const visibility = this.visible ? '' : ' visibility: hidden;';
+    const filter = skipShadow ? '' : this.getSvgFilter();
+    const fill = colorPropToSVG(FILL, this.fill);
+    const stroke = colorPropToSVG(STROKE, this.stroke);
 
     return [
       stroke,
@@ -121,8 +117,8 @@ export class FabricObjectSVGExportMixin {
     full?: boolean,
     additionalTransform = '',
   ) {
-    const transform = full ? this.calcTransformMatrix() : this.calcOwnMatrix(),
-      svgTransform = `transform="${matrixToSVG(transform)}`;
+    const transform = full ? this.calcTransformMatrix() : this.calcOwnMatrix();
+    const svgTransform = `transform="${matrixToSVG(transform)}`;
     return `${svgTransform}${additionalTransform}" `;
   }
 
@@ -180,11 +176,11 @@ export class FabricObjectSVGExportMixin {
     }: { reviver?: TSVGReviver; additionalTransform?: string } = {},
   ) {
     const commonPieces = [
-        this.getSvgTransform(true, additionalTransform),
-        this.getSvgCommons(),
-      ].join(''),
-      // insert commons in the markup, style and svgCommons
-      index = objectMarkup.indexOf('COMMON_PARTS');
+      this.getSvgTransform(true, additionalTransform),
+      this.getSvgCommons(),
+    ].join('');
+    // insert commons in the markup, style and svgCommons
+    const index = objectMarkup.indexOf('COMMON_PARTS');
     objectMarkup[index] = commonPieces;
     return reviver ? reviver(objectMarkup.join('')) : objectMarkup.join('');
   }
@@ -207,19 +203,19 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const styleInfo = noStyle ? '' : `style="${this.getSvgStyles()}" `,
-      shadowInfo = withShadow ? `style="${this.getSvgFilter()}" ` : '',
-      clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject,
-      vectorEffect = this.strokeUniform
-        ? 'vector-effect="non-scaling-stroke" '
-        : '',
-      absoluteClipPath = clipPath && clipPath.absolutePositioned,
-      stroke = this.stroke,
-      fill = this.fill,
-      shadow = this.shadow,
-      markup = [],
-      // insert commons in the markup, style and svgCommons
-      index = objectMarkup.indexOf('COMMON_PARTS');
+    const styleInfo = noStyle ? '' : `style="${this.getSvgStyles()}" `;
+    const shadowInfo = withShadow ? `style="${this.getSvgFilter()}" ` : '';
+    const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
+    const vectorEffect = this.strokeUniform
+      ? 'vector-effect="non-scaling-stroke" '
+      : '';
+    const absoluteClipPath = clipPath && clipPath.absolutePositioned;
+    const stroke = this.stroke;
+    const fill = this.fill;
+    const shadow = this.shadow;
+    const markup = [];
+    // insert commons in the markup, style and svgCommons
+    const index = objectMarkup.indexOf('COMMON_PARTS');
     let clipPathMarkup;
     if (clipPath) {
       clipPath.clipPathId = `CLIPPATH_${uid()}`;

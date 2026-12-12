@@ -28,6 +28,7 @@ export const createEmptyResponse = (): SVGParsingOutput => ({
  * @param {Object} [options] Object containing options for parsing
  * @param {String} [options.crossOrigin] crossOrigin setting to use for external resources
  * @param {AbortSignal} [options.signal] handle aborting, see https://developer.mozilla.org/en-US/docs/Web/API/AbortController/signal
+ * @param {(url: string) => boolean | Promise<boolean>} [options.resourceValidator] validates embedded resource URLs before loading
  * @return {SVGParsingOutput}
  * {@link SVGParsingOutput} also receives `allElements` array as the last argument. This is the full list of svg nodes available in the document.
  * You may want to use it if you are trying to regroup the objects as they were originally grouped in the SVG. ( This was the reason why it was added )
@@ -35,7 +36,7 @@ export const createEmptyResponse = (): SVGParsingOutput => ({
 export async function parseSVGDocument(
   doc: Document,
   reviver?: TSvgReviverCallback,
-  { crossOrigin, signal }: LoadImageOptions = {},
+  { crossOrigin, signal, resourceValidator }: LoadImageOptions = {},
 ): Promise<SVGParsingOutput> {
   if (signal && signal.aborted) {
     log('log', new SignalAbortedError('parseSVGDocument'));
@@ -45,12 +46,12 @@ export async function parseSVGDocument(
   const documentElement = doc.documentElement;
   parseUseDirectives(doc);
 
-  const descendants = Array.from(documentElement.getElementsByTagName('*')),
-    options = {
-      ...applyViewboxTransform(documentElement),
-      crossOrigin,
-      signal,
-    };
+  const descendants = Array.from(documentElement.getElementsByTagName('*'));
+  const options = {
+    ...applyViewboxTransform(documentElement),
+    crossOrigin,
+    signal,
+  };
   const elements = descendants.filter((el) => {
     applyViewboxTransform(el);
     return isValidSvgTag(el) && !hasInvalidAncestor(el); // http://www.w3.org/TR/SVG/struct.html#DefsElement
@@ -76,7 +77,7 @@ export async function parseSVGDocument(
   // Precedence of rules:   style > class > attribute
   const elementParser = new ElementsParser(
     elements,
-    options,
+    { ...options, resourceValidator },
     reviver,
     doc,
     localClipPaths,

@@ -1,4 +1,7 @@
 import { FabricText } from './Text';
+import { IText } from '../IText/IText';
+import { Textbox } from '../Textbox';
+import { Group } from '../Group';
 import { graphemeSplit } from '../../util/lang_string';
 
 import { describe, expect, it, test } from 'vitest';
@@ -37,6 +40,40 @@ describe('setSelectionStyles', () => {
       deltaY: 0,
     });
   });
+
+  test.each([
+    ['FabricText', () => new FabricText('Hello world')],
+    ['IText', () => new IText('Hello world')],
+    ['Textbox', () => new Textbox('Hello world', { width: 200 })],
+  ])(
+    'marks %s and cached ancestor groups dirty only for non-empty selections',
+    (_label, createText) => {
+      const text = createText();
+      const innerGroup = new Group([text], { objectCaching: true });
+      const outerGroup = new Group([innerGroup], { objectCaching: true });
+
+      text.dirty = false;
+      innerGroup.dirty = false;
+      outerGroup.dirty = false;
+
+      text.setSelectionStyles({ underline: true }, 0, 0);
+      expect(text.dirty).toBe(false);
+      expect(innerGroup.dirty).toBe(false);
+      expect(outerGroup.dirty).toBe(false);
+
+      if (text instanceof IText) {
+        text.selectionStart = 0;
+        text.selectionEnd = 5;
+        text.setSelectionStyles({ underline: true });
+      } else {
+        text.setSelectionStyles({ underline: true }, 0, 5);
+      }
+
+      expect(text.dirty).toBe(true);
+      expect(innerGroup.dirty).toBe(true);
+      expect(outerGroup.dirty).toBe(true);
+    },
+  );
 });
 
 describe('toObject', () => {

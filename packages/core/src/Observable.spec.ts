@@ -110,8 +110,8 @@ describe('Observable', () => {
   it('unbinds all event handlers when off is called without handler', () => {
     const foo = new Observable<AnyEventsSpec>();
 
-    let eventFired = false,
-      event2Fired = false;
+    let eventFired = false;
+    let event2Fired = false;
 
     const handler = () => {
       eventFired = true;
@@ -142,8 +142,8 @@ describe('Observable', () => {
   it('unbinds multiple event handlers', () => {
     const foo = new Observable<AnyEventsSpec>();
 
-    let eventFired = false,
-      event2Fired = false;
+    let eventFired = false;
+    let event2Fired = false;
 
     const handler = () => {
       eventFired = true;
@@ -165,8 +165,8 @@ describe('Observable', () => {
   it('unbinds all events when off is called with no arguments', () => {
     const foo = new Observable<AnyEventsSpec>();
 
-    let eventFired = false,
-      event2Fired = false;
+    let eventFired = false;
+    let event2Fired = false;
 
     const handler = () => {
       eventFired = true;
@@ -245,10 +245,10 @@ describe('Observable', () => {
 
   it('correctly handles removal of events during event execution', () => {
     const foo = new Observable<AnyEventsSpec>();
-    let event1Fired = false,
-      event2Fired = false;
-    let event3Fired = false,
-      event4Fired = false;
+    let event1Fired = false;
+    let event2Fired = false;
+    let event3Fired = false;
+    let event4Fired = false;
 
     const handler1 = function () {
       event1Fired = true;
@@ -295,10 +295,10 @@ describe('Observable', () => {
 
   it('correctly handles removal of events in inner loop', () => {
     const foo = new Observable<AnyEventsSpec>();
-    let event1Fired = 0,
-      event2Fired = 0;
-    let event3Fired = 0,
-      event4Fired = 0;
+    let event1Fired = 0;
+    let event2Fired = 0;
+    let event3Fired = 0;
+    let event4Fired = 0;
 
     const handler1 = function () {
       event1Fired++;
@@ -349,10 +349,10 @@ describe('Observable', () => {
 
   it('allows adding events during event execution', () => {
     const foo = new Observable<AnyEventsSpec>();
-    let event1Fired = false,
-      event2Fired = false;
-    let event3Fired = false,
-      event4Fired = false;
+    let event1Fired = false;
+    let event2Fired = false;
+    let event3Fired = false;
+    let event4Fired = false;
 
     const handler1 = function () {
       event1Fired = true;

@@ -80,6 +80,41 @@ const raw: renderTestType[] = [
     },
   },
   {
+    title: 'Export a group with an absolutely positioned clip on a child',
+    golden: 'group-export-absolute-clip.png',
+    percentage: 0,
+    size: [180, 120],
+    async renderFunction(canvas, { Group, Rect }) {
+      const band = new Rect({
+        left: 100,
+        top: 86,
+        width: 80,
+        height: 12,
+        strokeWidth: 0,
+        fill: '#f59e0b',
+      });
+      const clipped = new Rect({
+        left: 110,
+        top: 66,
+        width: 56,
+        height: 56,
+        strokeWidth: 0,
+        fill: '#2563eb',
+        clipPath: new Rect({
+          left: 122,
+          top: 66,
+          width: 24,
+          height: 40,
+          strokeWidth: 0,
+          absolutePositioned: true,
+        }),
+      });
+      const group = new Group([band, clipped]);
+      canvas.add(group);
+      return group.toDataURL();
+    },
+  },
+  {
     title: 'Canvas toDataURL with objects',
     golden: 'dataurl4.png',
     percentage: 0.09,

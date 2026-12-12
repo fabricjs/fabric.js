@@ -71,6 +71,7 @@ Run commands from the repository root. Select additional checks based on the cha
 - Use clear, short PR titles.
 - Prefer conventional-commit style in titles when possible:
   - `feat`, `fix`, `docs`, `ci`, `test`, `refactor`, `chore`
+- Do not edit `CHANGELOG.md` manually; CI automatically adds and updates the `[next]` entry from the PR title.
 - Add `close #<issue-num>` in PR body only when an issue number exists; if the user states there is no issue, omit it.
 
 ## In-Repo Skills
@@ -78,7 +79,7 @@ Run commands from the repository root. Select additional checks based on the cha
 Use [fabricjs-open-pr](.agents/skills/fabricjs-open-pr/SKILL.md) when any of these apply:
 
 - User asks to open/create a PR.
-- User asks to prepare PR metadata (title/body/changelog).
+- User asks to prepare PR metadata (title/body).
 - User asks to include issue-closing syntax like `close #123`.
 
 ## Git Safety

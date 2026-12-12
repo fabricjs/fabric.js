@@ -63,6 +63,26 @@ describe('Intersection', () => {
         );
       });
     });
+    describe('testing points level with a vertex', () => {
+      // a square rotated by 45°, its left and right vertices are at y = 5
+      const diamond = [
+        new Point(5, 0),
+        new Point(10, 5),
+        new Point(5, 10),
+        new Point(0, 5),
+      ];
+      test.each([
+        [new Point(5, 5), true],
+        [new Point(2, 5), true],
+        [new Point(9, 5), true],
+        [new Point(-1, 5), false],
+        [new Point(11, 5), false],
+        [new Point(5, -1), false],
+        [new Point(5, 11), false],
+      ])('%p is in polygon %p, case index %#', (point, result) => {
+        expect(Intersection.isPointInPolygon(point, diamond)).toBe(result);
+      });
+    });
     describe('testing coincident points', () => {
       test.each([
         [new Point(4, 1), true],
@@ -72,6 +92,17 @@ describe('Intersection', () => {
           result,
         );
       });
+    });
+    it('includes a point on the bottom edge of a polygon', () => {
+      const square = [
+        new Point(0, 0),
+        new Point(10, 0),
+        new Point(10, 10),
+        new Point(0, 10),
+      ];
+      expect(Intersection.isPointInPolygon(new Point(5, 10), square)).toBe(
+        true,
+      );
     });
   });
 
@@ -383,28 +414,38 @@ describe('Intersection', () => {
         false,
         'not on line',
       );
+      checkIsPointContained(
+        // reflected across the line: same slope magnitude, opposite sign, so
+        // it must NOT be reported as contained by the infinite line
+        new Point(0, 2),
+        new Point(2, 1),
+        new Point(4, 2),
+        true,
+        false,
+        'mirrored point is not on the infinite line',
+      );
     });
   });
 
   describe('Line Intersection Methods', () => {
     it('intersectLineLine intersection', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(-10, -10),
-        p3 = new Point(0, 10),
-        p4 = new Point(10, 0),
-        intersection = Intersection.intersectLineLine(p1, p2, p3, p4);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(-10, -10);
+      const p3 = new Point(0, 10);
+      const p4 = new Point(10, 0);
+      const intersection = Intersection.intersectLineLine(p1, p2, p3, p4);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
       expect(intersection.points[0]).toEqual(new Point(5, 5));
     });
 
     it('intersectSegmentLine intersection', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(-10, -10),
-        p3 = new Point(0, 10),
-        p4 = new Point(10, 0),
-        intersection1 = Intersection.intersectSegmentLine(p1, p2, p3, p4),
-        intersection2 = Intersection.intersectSegmentLine(p4, p3, p2, p1);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(-10, -10);
+      const p3 = new Point(0, 10);
+      const p4 = new Point(10, 0);
+      const intersection1 = Intersection.intersectSegmentLine(p1, p2, p3, p4);
+      const intersection2 = Intersection.intersectSegmentLine(p4, p3, p2, p1);
       expect(intersection1).toBeInstanceOf(Intersection);
       expect(intersection1.status).toBeUndefined();
       expect(intersection1.points.length).toBe(0);
@@ -415,11 +456,11 @@ describe('Intersection', () => {
     });
 
     it('intersectSegmentSegment simple intersection', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(10, 10),
-        p3 = new Point(0, 10),
-        p4 = new Point(10, 0),
-        intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(10, 10);
+      const p3 = new Point(0, 10);
+      const p4 = new Point(10, 0);
+      const intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
       expect(typeof Intersection.intersectSegmentSegment).toBe('function');
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
@@ -427,32 +468,32 @@ describe('Intersection', () => {
     });
 
     it('intersectSegmentSegment parallel', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(0, 10),
-        p3 = new Point(10, 0),
-        p4 = new Point(10, 10),
-        intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(0, 10);
+      const p3 = new Point(10, 0);
+      const p4 = new Point(10, 10);
+      const intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Parallel');
       expect(intersection.points).toEqual([]);
     });
 
     it('intersectSegmentSegment coincident', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(0, 10),
-        p3 = new Point(0, 0),
-        p4 = new Point(0, 10),
-        intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(0, 10);
+      const p3 = new Point(0, 0);
+      const p4 = new Point(0, 10);
+      const intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Coincident');
       expect(intersection.points).toEqual([]);
     });
 
     it('intersectSegmentSegment coincident but different', () => {
-      const a = new Point(0, 0),
-        b = new Point(0, 1),
-        c = new Point(0, 9),
-        d = new Point(0, 10);
+      const a = new Point(0, 0);
+      const b = new Point(0, 1);
+      const c = new Point(0, 9);
+      const d = new Point(0, 10);
       [
         Intersection.intersectSegmentSegment(a, d, b, c),
         Intersection.intersectSegmentSegment(a, d, c, b),
@@ -471,18 +512,28 @@ describe('Intersection', () => {
     });
 
     it('intersectSegmentSegment no coincident, intersectLineLine coincident', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(0, 10),
-        p3 = new Point(0, 20),
-        p4 = new Point(0, 15),
-        segmentIntersection = Intersection.intersectSegmentSegment(
-          p1,
-          p2,
-          p3,
-          p4,
-        ),
-        segLineIntersection = Intersection.intersectSegmentLine(p1, p2, p3, p4),
-        infiniteIntersection = Intersection.intersectLineLine(p1, p2, p3, p4);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(0, 10);
+      const p3 = new Point(0, 20);
+      const p4 = new Point(0, 15);
+      const segmentIntersection = Intersection.intersectSegmentSegment(
+        p1,
+        p2,
+        p3,
+        p4,
+      );
+      const segLineIntersection = Intersection.intersectSegmentLine(
+        p1,
+        p2,
+        p3,
+        p4,
+      );
+      const infiniteIntersection = Intersection.intersectLineLine(
+        p1,
+        p2,
+        p3,
+        p4,
+      );
       expect(segmentIntersection).toBeInstanceOf(Intersection);
       expect(segmentIntersection.status).toBeUndefined();
       expect(segmentIntersection.points).toEqual([]);
@@ -495,11 +546,11 @@ describe('Intersection', () => {
     });
 
     it('intersectSegmentSegment no intersect', () => {
-      const p1 = new Point(0, 0),
-        p2 = new Point(0, 10),
-        p3 = new Point(10, 0),
-        p4 = new Point(1, 10),
-        intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
+      const p1 = new Point(0, 0);
+      const p2 = new Point(0, 10);
+      const p3 = new Point(10, 0);
+      const p4 = new Point(1, 10);
+      const intersection = Intersection.intersectSegmentSegment(p1, p2, p3, p4);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBeUndefined();
       expect(intersection.points).toEqual([]);
@@ -508,13 +559,13 @@ describe('Intersection', () => {
 
   describe('Polygon Intersection Methods', () => {
     it('intersectSegmentPolygon', () => {
-      const p1 = new Point(0, 5),
-        p2 = new Point(10, 5),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
+      const p1 = new Point(0, 5);
+      const p2 = new Point(10, 5);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(typeof Intersection.intersectSegmentPolygon).toBe('function');
       expect(intersection.status).toBe('Intersection');
@@ -524,13 +575,13 @@ describe('Intersection', () => {
     });
 
     it('intersectSegmentPolygon in one point', () => {
-      const p1 = new Point(0, 5),
-        p2 = new Point(5, 5),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
+      const p1 = new Point(0, 5);
+      const p2 = new Point(5, 5);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
       expect(intersection.points.length).toBe(1);
@@ -538,39 +589,39 @@ describe('Intersection', () => {
     });
 
     it('intersectSegmentPolygon no intersection', () => {
-      const p1 = new Point(0, 5),
-        p2 = new Point(3, 5),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
+      const p1 = new Point(0, 5);
+      const p2 = new Point(3, 5);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBeUndefined();
       expect(intersection.points.length).toBe(0);
     });
 
     it('intersectSegmentPolygon on a polygon segment', () => {
-      const p1 = new Point(1, 10),
-        p2 = new Point(9, 10),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
+      const p1 = new Point(1, 10);
+      const p2 = new Point(9, 10);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectSegmentPolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Coincident');
       expect(intersection.points.length).toBe(0);
     });
 
     it('intersectLinePolygon one point', () => {
-      const p1 = new Point(1, 0),
-        p2 = new Point(0, 0),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectLinePolygon(p1, p2, points);
+      const p1 = new Point(1, 0);
+      const p2 = new Point(0, 0);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectLinePolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
       expect(intersection.points.length).toBe(1);
@@ -578,13 +629,13 @@ describe('Intersection', () => {
     });
 
     it('intersectLinePolygon', () => {
-      const p1 = new Point(0, 5),
-        p2 = new Point(3, 5),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectLinePolygon(p1, p2, points);
+      const p1 = new Point(0, 5);
+      const p2 = new Point(3, 5);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectLinePolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
       expect(intersection.points.length).toBe(2);
@@ -595,28 +646,31 @@ describe('Intersection', () => {
     });
 
     it('intersectLinePolygon on a polygon segment', () => {
-      const p1 = new Point(1, 10),
-        p2 = new Point(9, 10),
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectLinePolygon(p1, p2, points);
+      const p1 = new Point(1, 10);
+      const p2 = new Point(9, 10);
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectLinePolygon(p1, p2, points);
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Coincident');
       expect(intersection.points.length).toBe(0);
     });
 
     it('intersectPolygonPolygon not intersecting', () => {
-      const p3b = new Point(50, 0),
-        p4b = new Point(20, 100),
-        p5b = new Point(80, 100),
-        pointsb = [p3b, p4b, p5b],
-        p3 = new Point(5, 0),
-        p4 = new Point(2, 10),
-        p5 = new Point(8, 10),
-        points = [p3, p4, p5],
-        intersection = Intersection.intersectPolygonPolygon(pointsb, points);
+      const p3b = new Point(50, 0);
+      const p4b = new Point(20, 100);
+      const p5b = new Point(80, 100);
+      const pointsb = [p3b, p4b, p5b];
+      const p3 = new Point(5, 0);
+      const p4 = new Point(2, 10);
+      const p5 = new Point(8, 10);
+      const points = [p3, p4, p5];
+      const intersection = Intersection.intersectPolygonPolygon(
+        pointsb,
+        points,
+      );
       expect(typeof Intersection.intersectPolygonPolygon).toBe('function');
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBeUndefined();
@@ -624,17 +678,20 @@ describe('Intersection', () => {
     });
 
     it('intersectPolygonPolygon intersecting', () => {
-      const p3b = new Point(1, 1),
-        p4b = new Point(3, 1),
-        p5b = new Point(3, 3),
-        p6b = new Point(1, 3),
-        pointsb = [p3b, p4b, p5b, p6b],
-        p3 = new Point(2, 2),
-        p4 = new Point(4, 2),
-        p5 = new Point(4, 4),
-        p6 = new Point(2, 4),
-        points = [p3, p4, p5, p6],
-        intersection = Intersection.intersectPolygonPolygon(pointsb, points);
+      const p3b = new Point(1, 1);
+      const p4b = new Point(3, 1);
+      const p5b = new Point(3, 3);
+      const p6b = new Point(1, 3);
+      const pointsb = [p3b, p4b, p5b, p6b];
+      const p3 = new Point(2, 2);
+      const p4 = new Point(4, 2);
+      const p5 = new Point(4, 4);
+      const p6 = new Point(2, 4);
+      const points = [p3, p4, p5, p6];
+      const intersection = Intersection.intersectPolygonPolygon(
+        pointsb,
+        points,
+      );
       expect(typeof Intersection.intersectPolygonPolygon).toBe('function');
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
@@ -644,14 +701,18 @@ describe('Intersection', () => {
     });
 
     it('intersectPolygonRectangle intersecting', () => {
-      const p3b = new Point(1, 1),
-        p5b = new Point(3, 3),
-        p3 = new Point(2, 2),
-        p4 = new Point(4, 2),
-        p5 = new Point(4, 4),
-        p6 = new Point(2, 4),
-        points = [p3, p4, p5, p6],
-        intersection = Intersection.intersectPolygonRectangle(points, p3b, p5b);
+      const p3b = new Point(1, 1);
+      const p5b = new Point(3, 3);
+      const p3 = new Point(2, 2);
+      const p4 = new Point(4, 2);
+      const p5 = new Point(4, 4);
+      const p6 = new Point(2, 4);
+      const points = [p3, p4, p5, p6];
+      const intersection = Intersection.intersectPolygonRectangle(
+        points,
+        p3b,
+        p5b,
+      );
       expect(typeof Intersection.intersectPolygonRectangle).toBe('function');
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBe('Intersection');
@@ -661,14 +722,18 @@ describe('Intersection', () => {
     });
 
     it('intersectPolygonRectangle not intersecting', () => {
-      const p3b = new Point(10, 10),
-        p5b = new Point(30, 30),
-        p3 = new Point(2, 2),
-        p4 = new Point(4, 2),
-        p5 = new Point(4, 4),
-        p6 = new Point(2, 4),
-        points = [p3, p4, p5, p6],
-        intersection = Intersection.intersectPolygonRectangle(points, p3b, p5b);
+      const p3b = new Point(10, 10);
+      const p5b = new Point(30, 30);
+      const p3 = new Point(2, 2);
+      const p4 = new Point(4, 2);
+      const p5 = new Point(4, 4);
+      const p6 = new Point(2, 4);
+      const points = [p3, p4, p5, p6];
+      const intersection = Intersection.intersectPolygonRectangle(
+        points,
+        p3b,
+        p5b,
+      );
       expect(typeof Intersection.intersectPolygonRectangle).toBe('function');
       expect(intersection).toBeInstanceOf(Intersection);
       expect(intersection.status).toBeUndefined();
