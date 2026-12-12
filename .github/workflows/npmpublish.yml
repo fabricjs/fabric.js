@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
         with:
-          ref: refs/heads/master
+          ref: ${{ github.event_name == 'release' && github.sha || 'refs/heads/master' }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
