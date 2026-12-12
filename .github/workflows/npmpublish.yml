@@ -22,6 +22,8 @@ jobs:
       NPM_CONFIG_PROVENANCE: true
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag_name }}
       IS_PRERELEASE: ${{ github.event_name == 'release' && github.event.release.prerelease || inputs.is_prerelease || false }}
+      RELEASE_SCRIPTS: ${{ github.event_name == 'workflow_dispatch' && '.release-tools/scripts' || 'scripts' }}
+      FABRIC_RELEASE_DIR: ${{ github.workspace }}
     permissions:
       contents: read
       id-token: write
@@ -30,6 +32,14 @@ jobs:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - name: Check out release tooling for manual runs
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-tools
+          sparse-checkout: scripts
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -42,8 +52,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Validate release versions and npm tag
         run: |
-          node --test scripts/publish.test.mjs
-          node scripts/publish.mjs "$RELEASE_TAG" "$IS_PRERELEASE"
+          node --test "$RELEASE_SCRIPTS/publish.test.mjs"
+          node "$RELEASE_SCRIPTS/publish.mjs" "$RELEASE_TAG" "$IS_PRERELEASE"
       - name: Install system deps for node canvas
         run: sudo apt-get update && sudo apt-get install --yes libgif-dev libpng-dev libpango1.0-dev libjpeg-dev librsvg2-dev libcairo2-dev
       - run: pnpm install --frozen-lockfile --prefer-offline
@@ -51,4 +61,4 @@ jobs:
       - name: Smoke test packages
         run: pnpm run smoke:packages
       - name: Publish packages
-        run: node scripts/publish.mjs "$RELEASE_TAG" "$IS_PRERELEASE" --publish
+        run: node "$RELEASE_SCRIPTS/publish.mjs" "$RELEASE_TAG" "$IS_PRERELEASE" --publish
