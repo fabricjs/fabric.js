@@ -4,6 +4,10 @@
 
 ## [7.5.0-beta.2]
 
+- fix(svg): escape background and overlay colors and paint references in SVG export [GHSA-rqmw-vqr5-gp3g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-rqmw-vqr5-gp3g)
+- fix(svg): escape canvas dimensions, view boxes, and circle arc radii, and validate the XML encoding name [GHSA-ffxm-2fv9-432f](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-ffxm-2fv9-432f)
+- fix(svg): use fixed SVG element names for Polyline and Polygon [GHSA-j2wq-j4g6-qmc6](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-j2wq-j4g6-qmc6)
+- fix(svg): apply `resourceValidator` to SVG URLs and embedded images [GHSA-4pvj-57gw-458g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-4pvj-57gw-458g)
 - fix: preserve fixed group bounds during manual layout [#11237](https://github.com/fabricjs/fabric.js/pull/11237)
 - fix(Intersection): count a ray through a polygon vertex once in isPointInPolygon [#11271](https://github.com/fabricjs/fabric.js/pull/11271)
 - fix(export): keep absolute clip paths in place [#11254](https://github.com/fabricjs/fabric.js/pull/11254)
