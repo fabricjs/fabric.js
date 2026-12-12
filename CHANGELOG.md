@@ -3,6 +3,8 @@
 ## [next]
 
 - docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
+- docs(): add a loadFromJSON failure and cancellation recipe [#11195](https://github.com/fabricjs/fabric.js/pull/11195)
+
 ## [7.5.0-beta.2]
 
 - chore(release): Version 750 beta2 [#11278](https://github.com/fabricjs/fabric.js/pull/11278)
