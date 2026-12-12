@@ -792,6 +792,22 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event object fired on mousemove
    */
   _onMouseMove(e: TPointerEvent) {
+    const pointer = e as PointerEvent;
+    if (
+      this.enablePointerEvents &&
+      pointer.pointerType === 'mouse' &&
+      pointer.isPrimary &&
+      pointer.button === 0 &&
+      (pointer.buttons & 1) === 0 &&
+      (this._currentTransform ||
+        this._groupSelector ||
+        this._isCurrentlyDrawing)
+    ) {
+      // A mouse pointer stays active until its last button is released.
+      this._onMouseUp(e);
+      return;
+    }
+
     this._cacheTransformEventData(e);
 
     const activeObject = this.getActiveObject();

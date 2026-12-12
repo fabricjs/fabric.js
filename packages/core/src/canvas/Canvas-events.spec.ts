@@ -277,6 +277,54 @@ describe('Canvas events mixin', () => {
     }
   });
 
+  it('ends a left-button drag while another pointer button is held', async () => {
+    const pointerCanvas = new Canvas(undefined, {
+      enablePointerEvents: true,
+      enableRetinaScaling: false,
+    });
+    const doc = getFabricDocument();
+    const rect = new Rect({ left: 50, top: 50, width: 100, height: 100 });
+    const releasedButtons: number[] = [];
+    const pointerEvent = (
+      type: string,
+      button: number,
+      buttons: number,
+      clientX: number,
+    ) =>
+      Object.assign(
+        new MouseEvent(type, { button, buttons, clientX, clientY: 50 }),
+        {
+          isPrimary: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+        },
+      );
+    pointerCanvas.add(rect);
+    pointerCanvas.on('mouse:up', ({ e }) => {
+      releasedButtons.push((e as PointerEvent).button);
+    });
+
+    try {
+      pointerCanvas.upperCanvasEl.dispatchEvent(
+        pointerEvent('pointerdown', 0, 1, 50),
+      );
+      doc.dispatchEvent(pointerEvent('pointermove', 1, 5, 70));
+      expect(pointerCanvas._currentTransform).toBeTruthy();
+
+      doc.dispatchEvent(pointerEvent('pointermove', 0, 4, 70));
+      expect(pointerCanvas._currentTransform).toBeNull();
+      expect(releasedButtons).toEqual([0]);
+
+      const left = rect.left;
+      doc.dispatchEvent(pointerEvent('pointermove', -1, 4, 100));
+      expect(rect.left).toBe(left);
+      doc.dispatchEvent(pointerEvent('pointerup', 1, 0, 100));
+      expect(releasedButtons).toEqual([0, 1]);
+    } finally {
+      await pointerCanvas.dispose();
+    }
+  });
+
   it('handles mouse:down and group selector', () => {
     const e = createPointerEvent({
       clientX: 30,
