@@ -888,7 +888,11 @@ describe('Layout Manager', () => {
     });
 
     it('keeps fixed group bounds on imperative layout and accepts overrides', () => {
-      const child = new FabricObject({ width: 200, height: 50, strokeWidth: 0 });
+      const child = new FabricObject({
+        width: 200,
+        height: 50,
+        strokeWidth: 0,
+      });
       const group = new Group([child], {
         left: 50,
         top: 60,
