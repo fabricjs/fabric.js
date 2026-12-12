@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(release): Version 750 beta2 [#11278](https://github.com/fabricjs/fabric.js/pull/11278)
 ## [7.5.0-beta.2]
 
 - ci: publish GitHub prereleases to npm beta [#11277](https://github.com/fabricjs/fabric.js/pull/11277)
