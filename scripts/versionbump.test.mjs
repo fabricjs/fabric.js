@@ -11,11 +11,16 @@ import {
   validateVersion,
 } from './versionbump.mjs';
 
-function fixtures(t, versions) {
+function fixtureDirectory(t) {
   const tmp = fs.mkdtempSync(
     path.join(os.tmpdir(), 'fabric-versionbump-test-'),
   );
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  return tmp;
+}
+
+function fixtures(t, versions) {
+  const tmp = fixtureDirectory(t);
   return versions.map((version, index) => {
     const dir = path.join(tmp, String(index));
     const importName = index === 0 ? 'fabric' : `@fabricjs/package-${index}`;
@@ -72,21 +77,35 @@ test('supports both accepted release tag forms', () => {
   ]);
 });
 
-test('builds after a successful bump and propagates command failures', (t) => {
-  let bumpStatus = 0;
-  const spawn = t.mock.method(cp, 'spawnSync', (command) => ({
-    status: command === 'pnpm' ? bumpStatus : 2,
-  }));
+test('prepares the changelog after a successful bump and before building', (t) => {
+  const changelogPath = path.join(fixtureDirectory(t), 'CHANGELOG.md');
+  const original = '## [next]\r\n\r\n- Pending fix\r\n\r\n## [7.4.0]\r\n';
+  const updated =
+    '## [next]\r\n\r\n## [7.5.0-beta.2]\r\n\r\n- Pending fix\r\n\r\n## [7.4.0]\r\n';
+  fs.writeFileSync(changelogPath, original);
 
-  assert.equal(bumpAndBuild('7.5.0-beta.2'), 2);
+  let bumpStatus = 3;
+  const spawn = t.mock.method(cp, 'spawnSync', (command) => {
+    if (command === 'npm') {
+      assert.equal(fs.readFileSync(changelogPath, 'utf8'), updated);
+      return { status: 2 };
+    }
+    return { status: bumpStatus };
+  });
+
+  assert.equal(bumpAndBuild('7.5.0-beta.2', changelogPath), 3);
+  assert.equal(spawn.mock.calls.length, 1);
+  assert.equal(fs.readFileSync(changelogPath, 'utf8'), original);
+
+  bumpStatus = 0;
+  spawn.mock.resetCalls();
+  assert.equal(bumpAndBuild('7.5.0-beta.2', changelogPath), 2);
   assert.equal(spawn.mock.calls[0].arguments[0], 'pnpm');
   assert.deepEqual(spawn.mock.calls[1].arguments.slice(0, 2), [
     'npm',
     ['run', 'build'],
   ]);
 
-  bumpStatus = 3;
-  spawn.mock.resetCalls();
-  assert.equal(bumpAndBuild('7.5.0-beta.2'), 3);
-  assert.equal(spawn.mock.calls.length, 1);
+  assert.equal(bumpAndBuild('7.5.0-beta.2', changelogPath), 2);
+  assert.equal(fs.readFileSync(changelogPath, 'utf8'), updated);
 });
