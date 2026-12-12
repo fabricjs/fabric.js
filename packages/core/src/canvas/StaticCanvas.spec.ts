@@ -772,15 +772,16 @@ describe('StaticCanvas', () => {
     expect(svg).toEqualSVG(CANVAS_SVG);
   });
 
-  it('supports different encodings in SVG (ISO-8859-1)', () => {
-    expect(canvas.toSVG).toBeTypeOf('function');
-    canvas.clear();
-    canvas.viewportTransform = [1, 0, 0, 1, 0, 0];
-    const svg = canvas.toSVG({ encoding: 'ISO-8859-1' });
-    const svgDefaultEncoding = canvas.toSVG();
-    expect(svg).not.toBe(svgDefaultEncoding);
-    expect(svg).toEqualSVG(
-      CANVAS_SVG.replace('encoding="UTF-8"', 'encoding="ISO-8859-1"'),
+  it.each([
+    ['UTF-8', 'UTF-8'],
+    ['base64', 'base64'],
+    ['UTF-16', 'UTF-16'],
+    ['ISO-8859-1', 'ISO-8859-1'],
+    ['ISO-8859-2', 'UTF-8'],
+    ['encoding & "name"', 'UTF-8'],
+  ])('exports SVG with encoding %s as %s', (encoding, expected) => {
+    expect(canvas.toSVG({ encoding })).toEqualSVG(
+      CANVAS_SVG.replace('encoding="UTF-8"', `encoding="${expected}"`),
     );
   });
 
@@ -800,6 +801,40 @@ describe('StaticCanvas', () => {
       viewBox: { x: 100, y: 100, width: 300, height: 300 },
     });
     expect(svg).toEqualSVG(CANVAS_SVG_VIEWBOX);
+
+    const svgWithOptions = canvas.toSVG({
+      width: '10 & "units"',
+      height: '20 & "units"',
+      viewBox: {
+        x: 0,
+        y: 0,
+        width: 300,
+        height: '25 & units' as unknown as number,
+      },
+    });
+    expect(svgWithOptions).toContain(
+      'width="10 &amp; &quot;units&quot;" height="20 &amp; &quot;units&quot;" viewBox="0 0 300 25 &amp; units"',
+    );
+  });
+
+  it('escapes canvas dimensions loaded from JSON when exporting SVG', async () => {
+    const canvas = new StaticCanvas(undefined, {
+      renderOnAddRemove: false,
+      svgViewportTransformation: false,
+    });
+    await canvas.loadFromJSON({
+      width: '200 & "width"',
+      height: '300 & "height"',
+    });
+    canvas.backgroundColor = new Gradient({ type: 'linear' });
+
+    const svg = canvas.toSVG();
+    const dimensions =
+      'width="200 &amp; &quot;width&quot;" height="300 &amp; &quot;height&quot;"';
+    expect(svg).toContain(
+      `${dimensions} viewBox="0 0 200 &amp; &quot;width&quot; 300 &amp; &quot;height&quot;"`,
+    );
+    expect(svg).toContain(`${dimensions} fill="url(#SVGID_`);
   });
 
   it('handles reviver function for all objects', () => {
@@ -2251,6 +2286,17 @@ describe('StaticCanvas', () => {
     expect(svg).toEqualSVG(expectedSVG);
   });
 
+  it('escapes background and overlay color values when exporting SVG', async () => {
+    await canvas.loadFromJSON({
+      background: 'background & "color"',
+      overlay: "overlay < 'color' >",
+    });
+
+    const svg = canvas.toSVG();
+    expect(svg).toContain('fill="background &amp; &quot;color&quot;"');
+    expect(svg).toContain('fill="overlay &lt; &apos;color&apos; &gt;"');
+  });
+
   it('exports SVG with background, zoom and svgViewportTransformation', () => {
     const canvas2 = new StaticCanvas();
     canvas2.backgroundColor = 'blue';
@@ -2270,6 +2316,7 @@ describe('StaticCanvas', () => {
   it('exports SVG with background gradient', () => {
     const canvas2 = new StaticCanvas();
     canvas2.backgroundColor = new Gradient({
+      id: 'gradient&fill',
       type: 'linear',
       colorStops: [
         { offset: 0, color: 'black' },
@@ -2283,12 +2330,14 @@ describe('StaticCanvas', () => {
       },
     });
 
-    const svg = canvas2.toSVG();
+    const svg = canvas2
+      .toSVG()
+      .replace(/SVGID_gradient&amp;fill_\d+/g, 'SVGID_gradient&amp;fill');
 
     const expectedSVG =
       '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="300" height="150" viewBox="0 0 300 150" xml:space="preserve">\n<desc>Created with Fabric.js ' +
       version +
-      '</desc>\n<defs>\n<linearGradient id="SVGID_0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 1 0 0) matrix(1 0 0 1 -150 -75)"  x1="0" y1="0" x2="300" y2="0">\n<stop offset="0%" style="stop-color:black;"/>\n<stop offset="100%" style="stop-color:white;"/>\n</linearGradient>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_0)"></rect>\n</svg>';
+      '</desc>\n<defs>\n<linearGradient id="SVGID_gradient&amp;fill" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 1 0 0) matrix(1 0 0 1 -150 -75)"  x1="0" y1="0" x2="300" y2="0">\n<stop offset="0%" style="stop-color:black;"/>\n<stop offset="100%" style="stop-color:white;"/>\n</linearGradient>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_gradient&amp;fill)"></rect>\n</svg>';
 
     expect(svg).toEqualSVG(expectedSVG);
   });
@@ -2324,19 +2373,17 @@ describe('StaticCanvas', () => {
 
     const img = getFabricDocument().createElement('img');
     img.src = 'a.jpg';
-    canvas2.backgroundColor = new Pattern({
-      repeat: 'repeat',
-      source: img,
-    });
+    const patternOptions = { source: img, id: 'pattern&fill' };
+    canvas2.backgroundColor = new Pattern(patternOptions);
 
     const svg = canvas2.toSVG();
 
     const expectedSVG =
       '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="300" height="150" viewBox="0 0 300 150" xml:space="preserve">\n<desc>Created with Fabric.js ' +
       version +
-      '</desc>\n<defs>\n<pattern id="SVGID_0" x="0" y="0" width="0" height="0">\n<image x="0" y="0" width="0" height="0" xlink:href="' +
+      '</desc>\n<defs>\n<pattern id="SVGID_pattern&amp;fill" x="0" y="0" width="0" height="0">\n<image x="0" y="0" width="0" height="0" xlink:href="' +
       img.src +
-      '"></image>\n</pattern>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_0)"></rect>\n</svg>';
+      '"></image>\n</pattern>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_pattern&amp;fill)"></rect>\n</svg>';
 
     expect(svg).toEqualSVG(expectedSVG);
   });

@@ -3,6 +3,17 @@
 ## [next]
 
 - fix(text): isolate text with non-source-over globalCompositeOperation [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- ci: publish unpublished npm package versions from master when a GitHub release is published
+
+## [7.5.0-beta.2]
+
+- fix(svg): escape background and overlay colors and paint references in SVG export [GHSA-rqmw-vqr5-gp3g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-rqmw-vqr5-gp3g)
+- fix(svg): escape canvas dimensions, view boxes, and circle arc radii, and validate the XML encoding name [GHSA-ffxm-2fv9-432f](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-ffxm-2fv9-432f)
+- fix(svg): use fixed SVG element names for Polyline and Polygon [GHSA-j2wq-j4g6-qmc6](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-j2wq-j4g6-qmc6)
+- fix(svg): apply `resourceValidator` to SVG URLs and embedded images [GHSA-4pvj-57gw-458g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-4pvj-57gw-458g)
+- fix: preserve fixed group bounds during manual layout [#11237](https://github.com/fabricjs/fabric.js/pull/11237)
+- fix(Intersection): count a ray through a polygon vertex once in isPointInPolygon [#11271](https://github.com/fabricjs/fabric.js/pull/11271)
+- fix(export): keep absolute clip paths in place [#11254](https://github.com/fabricjs/fabric.js/pull/11254)
 - chore(deps-dev): bump vite from 8.4.0 to 8.4.1 in the vite group across 1 directory [#11268](https://github.com/fabricjs/fabric.js/pull/11268)
 - chore(deps): bump the astro group across 1 directory with 2 updates [#11266](https://github.com/fabricjs/fabric.js/pull/11266)
 - chore(deps): bump @types/node from 24.13.6 to 26.6.11 [#11269](https://github.com/fabricjs/fabric.js/pull/11269)
@@ -16,6 +27,7 @@
 - chore(deps): bump @astrojs/starlight from 0.43.1 to 0.43.2 in the astro group across 1 directory [#11245](https://github.com/fabricjs/fabric.js/pull/11245)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11248](https://github.com/fabricjs/fabric.js/pull/11248)
 - chore(deps-dev): bump vite from 8.3.8 to 8.4.0 in the vite group [#11247](https://github.com/fabricjs/fabric.js/pull/11247)
+- fix(Canvas): keep document mouseup listener while other buttons remain pressed
 - chore(deps-dev): bump vite from 8.3.6 to 8.3.8 in the vite group across 1 directory [#11223](https://github.com/fabricjs/fabric.js/pull/11223)
 - chore(deps-dev): bump fast-check from 4.10.2 to 4.10.3 [#11232](https://github.com/fabricjs/fabric.js/pull/11232)
 - chore(deps-dev): bump the vitest group across 1 directory with 4 updates [#11230](https://github.com/fabricjs/fabric.js/pull/11230)
@@ -110,6 +122,7 @@
 - Ci(): Fix GitHub pages deploy [#11082](https://github.com/fabricjs/fabric.js/pull/11082)
 - ci(): add GitHub Pages deploy workflow for website [#11081](https://github.com/fabricjs/fabric.js/pull/11081)
 - Pull in docs [#11070](https://github.com/fabricjs/fabric.js/pull/11070)
+- fix(Intersection): reject mirrored points in isPointContained infinite check [#11075](https://github.com/fabricjs/fabric.js/pull/11075)
 - chore(deps-dev): bump @playwright/test from 1.60.0 to 1.62.0 [#11063](https://github.com/fabricjs/fabric.js/pull/11063)
 - test(), chore(): Various things i forgot [#11065](https://github.com/fabricjs/fabric.js/pull/11065)
 - feat(): Add backend network request callback [#11064](https://github.com/fabricjs/fabric.js/pull/11064)

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { wd } from './dirname.mjs';
+import { releaseTagNames } from './release-tags.mjs';
 import { publishablePackages } from './workspace-packages.mjs';
 
 const numericIdentifier = '(?:0|[1-9]\\d*)';
@@ -49,10 +50,6 @@ export function createVersionBumpPlan(version, packages = publishablePackages) {
     from: current,
     to: version,
   }));
-}
-
-export function releaseTagNames(version) {
-  return [`v${version}`, version];
 }
 
 function runGit(args) {

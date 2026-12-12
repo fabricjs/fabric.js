@@ -161,6 +161,12 @@ describe('Circle', () => {
     expect(svgClipPath, 'half circle as clipPath').toBe(
       '\t<path d="M 10 0 A 10 10 0 0 1 -10 0" transform="matrix(1 0 0 1 10.5 10.5)"  />\n',
     );
+
+    circle.set('radius', '10 & "radius"');
+    const escapedArc =
+      'A 10 &amp; &quot;radius&quot; 10 &amp; &quot;radius&quot; 0';
+    expect(circle.toSVG()).toContain(escapedArc);
+    expect(circle.toClipPathSVG()).toContain(escapedArc);
   });
 
   it('toSVG with counterclockwise half circle', () => {

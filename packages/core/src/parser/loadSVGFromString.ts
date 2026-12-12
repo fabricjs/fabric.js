@@ -15,6 +15,7 @@ import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
  * @param {Object} [options] Object containing options for parsing
  * @param {String} [options.crossOrigin] crossOrigin setting to use for external resources
  * @param {AbortSignal} [options.signal] handle aborting, see https://developer.mozilla.org/en-US/docs/Web/API/AbortController/signal
+ * @param {(url: string) => boolean | Promise<boolean>} [options.resourceValidator] validates embedded resource URLs before loading
  */
 export function loadSVGFromString(
   string: string,
