@@ -1941,6 +1941,41 @@ describe('Object', () => {
     },
   );
 
+  it('preserves opacity and repeat direction on uncached strokes', () => {
+    const source = createCanvasElementFor({ width: 10, height: 10 });
+    source.getContext('2d')!.fillRect(0, 0, 10, 10);
+    const rect = new Rect({
+      left: 100,
+      top: 70,
+      width: 120,
+      height: 80,
+      fill: '',
+      strokeWidth: 10,
+      objectCaching: false,
+    });
+    canvas.add(rect);
+    const edgeAlpha = (stroke: Rect['stroke'], opacity: number) => {
+      rect.set({ stroke, opacity });
+      canvas.renderAll();
+      const alpha = (x: number, y: number) =>
+        canvas.getContext().getImageData(x, y, 1, 1).data[3];
+      return [alpha(100, 32), alpha(158, 70), alpha(100, 108), alpha(42, 70)];
+    };
+    const radial = new Gradient({
+      type: 'radial',
+      gradientUnits: 'percentage',
+      coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.7 },
+      colorStops: [{ offset: 0, color: 'red' }],
+    });
+    const expected = edgeAlpha('red', 0.5);
+    expect(edgeAlpha(radial, 0.5)).toEqual(expected);
+    expect(edgeAlpha(new Pattern({ source }), 0.5)).toEqual(expected);
+    const pattern = (repeat: 'repeat-x' | 'repeat-y') =>
+      new Pattern({ source, repeat, patternTransform: [2, 0, 0, 2, 0, 0] });
+    expect(edgeAlpha(pattern('repeat-x'), 1)).toEqual([255, 0, 0, 0]);
+    expect(edgeAlpha(pattern('repeat-y'), 1)).toEqual([0, 0, 0, 255]);
+  });
+
   it('_setShadow', () => {
     const canvas = new StaticCanvas(undefined, {
       enableRetinaScaling: false,

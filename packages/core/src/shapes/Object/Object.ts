@@ -27,6 +27,7 @@ import type {
 } from '../../typedefs';
 import { classRegistry } from '../../ClassRegistry';
 import { runningAnimations } from '../../util/animation/AnimationRegistry';
+import { makeBoundingBoxFromPoints } from '../../util/misc/boundingBoxFromPoints';
 import { capValue } from '../../util/misc/capValue';
 import {
   createCanvasElement,
@@ -1289,6 +1290,15 @@ export class FabricObject<
   }
 
   private _applyStrokePattern(ctx: CanvasRenderingContext2D, filler: Pattern) {
+    // Some canvas backends lose the pattern transform at partial opacity
+    // or repeat a one-axis pattern in both directions when stroking.
+    if (
+      ctx.globalAlpha < 1 ||
+      filler.repeat === 'repeat-x' ||
+      filler.repeat === 'repeat-y'
+    ) {
+      return this._applyPatternForTransformedGradient(ctx, filler);
+    }
     const pattern = filler.toLive(ctx);
     if (!pattern) {
       return;
@@ -1352,7 +1362,7 @@ export class FabricObject<
    * `ctx`'s transform, `lineWidth`, and dash settings stay untouched.
    * @private
    * @param {CanvasRenderingContext2D} ctx Context to render on
-   * @param {Gradient} filler
+   * @param {TFiller} filler
    */
   _applyPatternForTransformedGradient(
     ctx: CanvasRenderingContext2D,
@@ -1377,8 +1387,26 @@ export class FabricObject<
     pCtx.translate(dims.width / 2, dims.height / 2);
     pCtx.scale(dims.scaleX, dims.scaleY);
     this._applyPatternGradientTransform(pCtx, filler);
-    pCtx.fillStyle = filler.toLive(pCtx)!;
-    pCtx.fill();
+    const paint = filler.toLive(pCtx);
+    if (!paint) {
+      return;
+    }
+    pCtx.fillStyle = paint;
+    pCtx.globalAlpha = ctx.globalAlpha;
+    if (isPattern(filler)) {
+      // Firefox respects the repeat direction for fillRect but ignores it for paths.
+      // Map the canvas corners back into pattern coordinates.
+      const inverse = pCtx.getTransform().inverse();
+      const bounds = makeBoundingBoxFromPoints([
+        inverse.transformPoint({ x: 0, y: 0 }),
+        inverse.transformPoint({ x: dims.width, y: 0 }),
+        inverse.transformPoint({ x: dims.width, y: dims.height }),
+        inverse.transformPoint({ x: 0, y: dims.height }),
+      ]);
+      pCtx.fillRect(bounds.left, bounds.top, bounds.width, bounds.height);
+    } else {
+      pCtx.fill();
+    }
 
     const pattern = pCtx.createPattern(pCanvas, 'no-repeat');
     if (pattern) {
@@ -1389,6 +1417,8 @@ export class FabricObject<
         )
         .translateSelf(-dims.width / 2, -dims.height / 2);
       pattern.setTransform(patternMatrix);
+      // Opacity is already in the tile. _renderStroke restores the context.
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = pattern;
     }
   }
