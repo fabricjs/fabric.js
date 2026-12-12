@@ -141,7 +141,7 @@ function prepareChangelog(changelog, version) {
   }
   return changelog.replace(
     nextHeading,
-    (heading, newline) => `${heading}${newline}${newline}${releaseHeading}${newline}`,
+    (heading, newline) => `${heading}${newline}${releaseHeading}${newline}`,
   );
 }
 
