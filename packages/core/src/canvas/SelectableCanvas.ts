@@ -1356,7 +1356,11 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @param {Event} e send the mouse event that generate the finalize down, so it can be used in the event
    */
   _finalizeCurrentTransform(e?: TPointerEvent) {
-    const transform = this._currentTransform!;
+    const transform = this._currentTransform;
+    if (!transform) {
+      return;
+    }
+    this._currentTransform = null;
     const target = transform.target;
     const options = {
       e,
