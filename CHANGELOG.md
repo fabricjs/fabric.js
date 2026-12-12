@@ -2,7 +2,7 @@
 
 ## [next]
 
-- ci: accept compact release tags in the npm publishing workflow
+- ci: publish unpublished npm package versions from master when a GitHub release is published
 
 ## [7.5.0-beta.2]
 
