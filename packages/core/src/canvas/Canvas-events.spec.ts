@@ -127,6 +127,210 @@ describe('Canvas events mixin', () => {
     );
   });
 
+  it('keeps document mouseup listener while other mouse buttons remain pressed', () => {
+    const doc = getFabricDocument();
+    const rect = new Rect({ left: 50, top: 50, width: 100, height: 100 });
+    canvas.add(rect);
+
+    try {
+      // #8968: middle down -> left down -> middle up -> left up
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousedown', {
+          clientX: 50,
+          clientY: 50,
+          button: 1,
+          buttons: 4,
+        }),
+      );
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousedown', {
+          clientX: 50,
+          clientY: 50,
+          button: 0,
+          buttons: 5,
+        }),
+      );
+      expect(canvas._currentTransform).toBeTruthy();
+
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 50,
+          clientY: 50,
+          button: 1,
+          buttons: 1,
+        }),
+      );
+      expect(canvas._currentTransform).toBeTruthy();
+
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 50,
+          clientY: 50,
+          button: 0,
+          buttons: 0,
+        }),
+      );
+      expect(canvas._currentTransform).toBeNull();
+
+      const leftAfterRelease = rect.left;
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousemove', { clientX: 200, clientY: 200, buttons: 0 }),
+      );
+      expect(rect.left).toBe(leftAfterRelease);
+
+      // #9791: left down -> drag -> middle down -> middle up -> left up
+      let leftUpIsClick: boolean | undefined;
+      canvas.on('mouse:up', (opt) => {
+        if ((opt.e as MouseEvent).button === 0) {
+          leftUpIsClick = opt.isClick;
+        }
+      });
+
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousedown', {
+          clientX: 50,
+          clientY: 50,
+          button: 0,
+          buttons: 1,
+        }),
+      );
+      doc.dispatchEvent(
+        new MouseEvent('mousemove', { clientX: 70, clientY: 50, buttons: 1 }),
+      );
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousedown', {
+          clientX: 70,
+          clientY: 50,
+          button: 1,
+          buttons: 5,
+        }),
+      );
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 70,
+          clientY: 50,
+          button: 1,
+          buttons: 1,
+        }),
+      );
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 70,
+          clientY: 50,
+          button: 0,
+          buttons: 0,
+        }),
+      );
+      expect(canvas._currentTransform).toBeNull();
+      expect(leftUpIsClick).toBe(false);
+
+      // left down -> middle down -> left up -> middle up
+      let middleUpCount = 0;
+      canvas.on('mouse:up', (opt) => {
+        if ((opt.e as MouseEvent).button === 1) {
+          middleUpCount++;
+        }
+      });
+
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousedown', {
+          clientX: 70,
+          clientY: 50,
+          button: 0,
+          buttons: 1,
+        }),
+      );
+      upperCanvasEl.dispatchEvent(
+        new MouseEvent('mousedown', {
+          clientX: 70,
+          clientY: 50,
+          button: 1,
+          buttons: 5,
+        }),
+      );
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 70,
+          clientY: 50,
+          button: 0,
+          buttons: 4,
+        }),
+      );
+      expect(canvas._currentTransform).toBeNull();
+
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 70,
+          clientY: 50,
+          button: 1,
+          buttons: 0,
+        }),
+      );
+      expect(middleUpCount).toBe(1);
+
+      // document mouseup listener is removed once all buttons are released
+      doc.dispatchEvent(
+        new MouseEvent('mouseup', {
+          clientX: 70,
+          clientY: 50,
+          button: 1,
+          buttons: 0,
+        }),
+      );
+      expect(middleUpCount).toBe(1);
+    } finally {
+      canvas.removeListeners();
+    }
+  });
+
+  it('ends a left-button drag while another pointer button is held', async () => {
+    const pointerCanvas = new Canvas(undefined, {
+      enablePointerEvents: true,
+      enableRetinaScaling: false,
+    });
+    const doc = getFabricDocument();
+    const rect = new Rect({ left: 50, top: 50, width: 100, height: 100 });
+    const releasedButtons: number[] = [];
+    const pointerEvent = (
+      type: string,
+      button: number,
+      buttons: number,
+      clientX: number,
+    ) =>
+      Object.assign(
+        new MouseEvent(type, { button, buttons, clientX, clientY: 50 }),
+        {
+          isPrimary: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+        },
+      );
+    pointerCanvas.add(rect);
+    pointerCanvas.on('mouse:up', ({ e }) => {
+      releasedButtons.push((e as PointerEvent).button);
+    });
+
+    try {
+      pointerCanvas.upperCanvasEl.dispatchEvent(
+        pointerEvent('pointerdown', 0, 1, 50),
+      );
+      doc.dispatchEvent(pointerEvent('pointermove', 1, 5, 70));
+      expect(pointerCanvas._currentTransform).toBeTruthy();
+
+      doc.dispatchEvent(pointerEvent('pointermove', 0, 4, 70));
+      expect(pointerCanvas._currentTransform).toBeNull();
+      expect(releasedButtons).toEqual([0]);
+
+      const left = rect.left;
+      doc.dispatchEvent(pointerEvent('pointermove', -1, 4, 100));
+      expect(rect.left).toBe(left);
+      doc.dispatchEvent(pointerEvent('pointerup', 1, 0, 100));
+      expect(releasedButtons).toEqual([0, 1]);
+    } finally {
+      await pointerCanvas.dispose();
+    }
+  });
+
   it('handles mouse:down and group selector', () => {
     const e = createPointerEvent({
       clientX: 30,

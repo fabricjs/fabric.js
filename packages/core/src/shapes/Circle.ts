@@ -176,6 +176,7 @@ export class Circle<
   _toSVG(): string[] {
     const { radius, startAngle, endAngle } = this;
     const angle = (endAngle - startAngle) % 360;
+    const svgRadius = escapeXml(String(radius));
 
     if (angle === 0) {
       return [
@@ -183,7 +184,7 @@ export class Circle<
         'COMMON_PARTS',
         'cx="0" cy="0" ',
         'r="',
-        `${escapeXml(radius)}`,
+        svgRadius,
         '" />\n',
       ];
     } else {
@@ -196,7 +197,7 @@ export class Circle<
       const largeFlag = angle > 180 ? 1 : 0;
       const sweepFlag = this.counterClockwise ? 0 : 1;
       return [
-        `<path d="M ${startX} ${startY} A ${radius} ${radius} 0 ${largeFlag} ${sweepFlag} ${endX} ${endY}" `,
+        `<path d="M ${startX} ${startY} A ${svgRadius} ${svgRadius} 0 ${largeFlag} ${sweepFlag} ${endX} ${endY}" `,
         'COMMON_PARTS',
         ' />\n',
       ];

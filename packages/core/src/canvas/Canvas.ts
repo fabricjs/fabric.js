@@ -763,7 +763,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     }
     const canvasElement = this.upperCanvasEl;
     const eventTypePrefix = this._getEventPrefix();
-    if (this._isMainEvent(e)) {
+    // keep document listeners attached while other mouse buttons remain pressed
+    if (this._isMainEvent(e) && !(e as MouseEvent).buttons) {
       const doc = getDocumentFromElement(this.upperCanvasEl);
       removeListener(
         doc,
@@ -791,6 +792,22 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event object fired on mousemove
    */
   _onMouseMove(e: TPointerEvent) {
+    const pointer = e as PointerEvent;
+    if (
+      this.enablePointerEvents &&
+      pointer.pointerType === 'mouse' &&
+      pointer.isPrimary &&
+      pointer.button === 0 &&
+      (pointer.buttons & 1) === 0 &&
+      (this._currentTransform ||
+        this._groupSelector ||
+        this._isCurrentlyDrawing)
+    ) {
+      // A mouse pointer stays active until its last button is released.
+      this._onMouseUp(e);
+      return;
+    }
+
     this._cacheTransformEventData(e);
 
     const activeObject = this.getActiveObject();
@@ -1046,7 +1063,13 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event object fired on mousedown
    */
   __onMouseDown(e: TPointerEvent) {
-    this._isClick = true;
+    if (
+      !this._currentTransform &&
+      !this._groupSelector &&
+      !this._isCurrentlyDrawing
+    ) {
+      this._isClick = true;
+    }
     this._handleEvent(e, 'down:before');
 
     let { target } = this.findTarget(e);

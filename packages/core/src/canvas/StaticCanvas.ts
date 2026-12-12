@@ -923,7 +923,7 @@ export class StaticCanvas<
    * @param {Number} [options.viewBox.y] y-coordinate of viewbox
    * @param {Number} [options.viewBox.width] Width of viewbox
    * @param {Number} [options.viewBox.height] Height of viewbox
-   * @param {String} [options.encoding=UTF-8] Encoding of SVG output
+   * @param {String} [options.encoding=UTF-8] XML encoding name. Supports UTF-8, UTF-16, ISO-8859-1, and base64. Other names fall back to UTF-8.
    * @param {String} [options.width] desired width of svg with or without units
    * @param {String} [options.height] desired height of svg with or without units
    * @param {Function} [reviver] Method for further parsing of svg elements, called after each fabric object converted into svg representation.
@@ -944,7 +944,7 @@ export class StaticCanvas<
    *   }
    * });
    * @example <caption>SVG output with different encoding (default: UTF-8)</caption>
-   * var svg = canvas.toSVG({encoding: 'ISO-8859-1'});
+   * var svg = canvas.toSVG({encoding: 'UTF-16'});
    * @example <caption>Modify SVG output with reviver function</caption>
    * var svg = canvas.toSVG(null, function(svg) {
    *   return svg.replace('stroke-dasharray: ; stroke-linecap: butt; stroke-linejoin: miter; stroke-miterlimit: 10; ', '');
@@ -982,9 +982,12 @@ export class StaticCanvas<
     if (options.suppressPreamble) {
       return;
     }
+    const { encoding = 'UTF-8' } = options;
     markup.push(
       '<?xml version="1.0" encoding="',
-      options.encoding || 'UTF-8',
+      ['UTF-8', 'base64', 'UTF-16', 'ISO-8859-1'].includes(encoding)
+        ? encoding
+        : 'UTF-8',
       '" standalone="no" ?>\n',
       '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" ',
       '"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n',
@@ -1001,18 +1004,18 @@ export class StaticCanvas<
     const optViewBox = options.viewBox;
     let viewBox: string;
     if (optViewBox) {
-      viewBox = `viewBox="${optViewBox.x} ${optViewBox.y} ${optViewBox.width} ${optViewBox.height}" `;
+      viewBox = `${optViewBox.x} ${optViewBox.y} ${optViewBox.width} ${optViewBox.height}`;
     } else if (this.svgViewportTransformation) {
       const vpt = this.viewportTransform;
-      viewBox = `viewBox="${toFixed(
+      viewBox = `${toFixed(
         -vpt[4] / vpt[0],
         NUM_FRACTION_DIGITS,
       )} ${toFixed(-vpt[5] / vpt[3], NUM_FRACTION_DIGITS)} ${toFixed(
         this.width / vpt[0],
         NUM_FRACTION_DIGITS,
-      )} ${toFixed(this.height / vpt[3], NUM_FRACTION_DIGITS)}" `;
+      )} ${toFixed(this.height / vpt[3], NUM_FRACTION_DIGITS)}`;
     } else {
-      viewBox = `viewBox="0 0 ${this.width} ${this.height}" `;
+      viewBox = `0 0 ${this.width} ${this.height}`;
     }
 
     markup.push(
@@ -1021,12 +1024,14 @@ export class StaticCanvas<
       'xmlns:xlink="http://www.w3.org/1999/xlink" ',
       'version="1.1" ',
       'width="',
-      width,
+      escapeXml(width),
       '" ',
       'height="',
-      height,
+      escapeXml(height),
       '" ',
-      viewBox,
+      'viewBox="',
+      escapeXml(viewBox),
+      '" ',
       'xml:space="preserve">\n',
       '<desc>Created with Fabric.js ',
       VERSION,
@@ -1177,17 +1182,18 @@ export class StaticCanvas<
     }
     if (isFiller(filler)) {
       const repeat = (filler as Pattern).repeat || '';
-      const finalWidth = this.width;
-      const finalHeight = this.height;
+      const { width, height } = this;
+      const finalWidth = escapeXml(String(width));
+      const finalHeight = escapeXml(String(height));
       const shouldInvert = this[`${property}Vpt`];
       const additionalTransform = shouldInvert
         ? matrixToSVG(invertTransform(this.viewportTransform))
         : '';
       markup.push(
-        `<rect transform="${additionalTransform} translate(${finalWidth / 2},${
-          finalHeight / 2
-        })" x="${filler.offsetX - finalWidth / 2}" y="${
-          filler.offsetY - finalHeight / 2
+        `<rect transform="${additionalTransform} translate(${width / 2},${
+          height / 2
+        })" x="${filler.offsetX - width / 2}" y="${
+          filler.offsetY - height / 2
         }" width="${
           (repeat === 'repeat-y' || repeat === 'no-repeat') && isPattern(filler)
             ? (filler.source as HTMLImageElement).width
@@ -1196,13 +1202,13 @@ export class StaticCanvas<
           (repeat === 'repeat-x' || repeat === 'no-repeat') && isPattern(filler)
             ? (filler.source as HTMLImageElement).height
             : finalHeight
-        }" fill="url(#SVGID_${filler.id})"></rect>\n`,
+        }" fill="url(#SVGID_${escapeXml(filler.id)})"></rect>\n`,
       );
     } else {
       markup.push(
         '<rect x="0" y="0" width="100%" height="100%" ',
         'fill="',
-        filler,
+        escapeXml(filler),
         '"',
         '></rect>\n',
       );
