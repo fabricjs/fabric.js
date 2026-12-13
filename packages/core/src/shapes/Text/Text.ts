@@ -39,8 +39,11 @@ import {
   stylesToArray,
 } from '../../util/misc/textStyles';
 import { getPathSegmentsInfo, getPointOnPath } from '../../util/path';
+import type { FabricObject } from '../Object/FabricObject';
 import { cacheProperties } from '../Object/FabricObject';
+import type { DrawContext, TCachedFabricObject } from '../Object/Object';
 import type { Path } from '../Path';
+import type { Shadow } from '../../Shadow';
 import { TextSVGExportMixin } from './TextSVGExportMixin';
 import { applyMixins } from '../../util/applyMixins';
 import type { FabricObjectProps, SerializedObjectProps } from '../Object/types';
@@ -666,13 +669,236 @@ export class FabricText<
     );
   }
 
+  declare _pathClipMask?: HTMLCanvasElement;
+  declare _cacheSeparatePath?: boolean;
+
+  _shouldSeparatePath() {
+    return !!(
+      this.path &&
+      !this.path.isNotVisible() &&
+      (this.shadow || this.path.shadow)
+    );
+  }
+
+  isCacheDirty(skipCanvas = false) {
+    if (
+      this._cacheCanvas &&
+      this._cacheSeparatePath !== this._shouldSeparatePath()
+    ) {
+      this.dirty = true;
+    }
+    return super.isCacheDirty(skipCanvas);
+  }
+
+  _removeCacheCanvas() {
+    super._removeCacheCanvas();
+    this._pathClipMask = undefined;
+    this._cacheSeparatePath = undefined;
+  }
+
+  _drawClipPath(
+    ctx: CanvasRenderingContext2D,
+    clipPath: FabricObject | undefined,
+    context: DrawContext,
+  ) {
+    super._drawClipPath(ctx, clipPath, context);
+    if (ctx === this._cacheContext) {
+      this._pathClipMask = clipPath?._cacheCanvas;
+    }
+  }
+
+  _renderBackground(ctx: CanvasRenderingContext2D) {
+    if (ctx === this._cacheContext && this._shouldSeparatePath()) {
+      return;
+    }
+    super._renderBackground(ctx);
+  }
+
+  _drawClippedLayer(
+    this: TCachedFabricObject<FabricText>,
+    ctx: CanvasRenderingContext2D,
+    render: (layerCtx: CanvasRenderingContext2D) => void,
+  ) {
+    const { width, height } = this._cacheCanvas;
+    const layer = createCanvasElementFor({ width, height });
+    const layerCtx = layer.getContext('2d')!;
+    layerCtx.translate(this.cacheTranslationX, this.cacheTranslationY);
+    layerCtx.scale(this.zoomX, this.zoomY);
+    render(layerCtx);
+    this.drawClipPathOnCache(layerCtx, this.clipPath!, this._pathClipMask!);
+    ctx.save();
+    ctx.scale(1 / this.zoomX, 1 / this.zoomY);
+    ctx.drawImage(layer, -this.cacheTranslationX, -this.cacheTranslationY);
+    ctx.restore();
+  }
+
+  _getShadowPadding(shadows: (Shadow | null | undefined)[]) {
+    let left = 0;
+    let right = 0;
+    let top = 0;
+    let bottom = 0;
+    const probe = {
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 0,
+    } as CanvasRenderingContext2D;
+    const originalShadow = this.shadow;
+    try {
+      for (const shadow of shadows) {
+        if (!shadow) {
+          continue;
+        }
+        probe.shadowBlur = 0;
+        probe.shadowOffsetX = 0;
+        probe.shadowOffsetY = 0;
+        this.shadow = shadow;
+        this._setShadow(probe);
+        const blur = Math.ceil(probe.shadowBlur * 3);
+        left = Math.max(left, Math.max(0, -probe.shadowOffsetX) + blur);
+        right = Math.max(right, Math.max(0, probe.shadowOffsetX) + blur);
+        top = Math.max(top, Math.max(0, -probe.shadowOffsetY) + blur);
+        bottom = Math.max(bottom, Math.max(0, probe.shadowOffsetY) + blur);
+      }
+    } finally {
+      this.shadow = originalShadow;
+    }
+    return { left, right, top, bottom };
+  }
+
+  _drawSeparatedLayers(
+    this: TCachedFabricObject<FabricText>,
+    ctx: CanvasRenderingContext2D,
+  ) {
+    const clipped = !!(this.clipPath && this._pathClipMask);
+    if (this.backgroundColor) {
+      if (clipped) {
+        this._drawClippedLayer(ctx, (layerCtx) =>
+          super._renderBackground(layerCtx),
+        );
+        this._removeShadow(ctx);
+      } else {
+        super._renderBackground(ctx);
+      }
+    }
+    this._renderPath(ctx, clipped);
+    super.drawCacheOnCanvas(ctx);
+  }
+
+  drawCacheOnCanvas(
+    this: TCachedFabricObject<FabricText>,
+    ctx: CanvasRenderingContext2D,
+  ) {
+    if (!this._shouldSeparatePath()) {
+      super.drawCacheOnCanvas(ctx);
+      return;
+    }
+    if (
+      (ctx.globalAlpha < 1 || ctx.globalCompositeOperation !== 'source-over') &&
+      typeof ctx.getTransform === 'function' &&
+      ctx.canvas
+    ) {
+      const t = ctx.getTransform();
+      const strokePad = (this.path?.strokeWidth || 0) / 2;
+      const lx0 = Math.min(
+        -this.cacheTranslationX / this.zoomX,
+        -this.width / 2 - strokePad,
+      );
+      const ly0 = Math.min(
+        -this.cacheTranslationY / this.zoomY,
+        -this.height / 2 - strokePad,
+      );
+      const lx1 = Math.max(
+        (this._cacheCanvas.width - this.cacheTranslationX) / this.zoomX,
+        this.width / 2 + strokePad,
+      );
+      const ly1 = Math.max(
+        (this._cacheCanvas.height - this.cacheTranslationY) / this.zoomY,
+        this.height / 2 + strokePad,
+      );
+      const xs = [
+        t.a * lx0 + t.c * ly0 + t.e,
+        t.a * lx1 + t.c * ly0 + t.e,
+        t.a * lx0 + t.c * ly1 + t.e,
+        t.a * lx1 + t.c * ly1 + t.e,
+      ];
+      const ys = [
+        t.b * lx0 + t.d * ly0 + t.f,
+        t.b * lx1 + t.d * ly0 + t.f,
+        t.b * lx0 + t.d * ly1 + t.f,
+        t.b * lx1 + t.d * ly1 + t.f,
+      ];
+      const pad = this._getShadowPadding([this.shadow, this.path?.shadow]);
+      const left = Math.max(0, Math.floor(Math.min(...xs) - pad.left) - 1);
+      const top = Math.max(0, Math.floor(Math.min(...ys) - pad.top) - 1);
+      const right = Math.min(
+        ctx.canvas.width,
+        Math.ceil(Math.max(...xs) + pad.right) + 1,
+      );
+      const bottom = Math.min(
+        ctx.canvas.height,
+        Math.ceil(Math.max(...ys) + pad.bottom) + 1,
+      );
+      if (right <= left || bottom <= top) {
+        return;
+      }
+      const comp = createCanvasElementFor({
+        width: right - left,
+        height: bottom - top,
+      });
+      const compCtx = comp.getContext('2d')!;
+      compCtx.setTransform(t.a, t.b, t.c, t.d, t.e - left, t.f - top);
+      this._setShadow(compCtx);
+      this._drawSeparatedLayers(compCtx);
+      ctx.save();
+      this._removeShadow(ctx);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(comp, left, top);
+      ctx.restore();
+      return;
+    }
+    this._drawSeparatedLayers(ctx);
+  }
+
+  _renderPath(ctx: CanvasRenderingContext2D, clipped = false) {
+    const path = this.path;
+    if (!path || path.isNotVisible()) {
+      return;
+    }
+    ctx.save();
+    this._removeShadow(ctx);
+    if (path.shadow) {
+      const originalShadow = this.shadow;
+      try {
+        this.shadow = path.shadow;
+        this._setShadow(ctx);
+      } finally {
+        this.shadow = originalShadow;
+      }
+    }
+    if (clipped) {
+      (this as TCachedFabricObject<FabricText>)._drawClippedLayer(
+        ctx,
+        (layerCtx) => path._render(layerCtx),
+      );
+    } else {
+      path._render(ctx);
+    }
+    ctx.restore();
+  }
+
   /**
    * @private
    * @param {CanvasRenderingContext2D} ctx Context to render on
    */
   _render(ctx: CanvasRenderingContext2D) {
-    const path = this.path;
-    path && !path.isNotVisible() && path._render(ctx);
+    const separatePath = this._shouldSeparatePath();
+    if (ctx === this._cacheContext) {
+      this._cacheSeparatePath = separatePath;
+    }
+    if (ctx !== this._cacheContext || !separatePath) {
+      this._renderPath(ctx);
+    }
     this._setTextStyles(ctx);
     this._renderTextLinesBackground(ctx);
     this._renderTextDecoration(ctx, 'underline');

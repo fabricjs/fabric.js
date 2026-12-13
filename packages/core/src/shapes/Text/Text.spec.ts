@@ -11,7 +11,9 @@ import {
   getEnv,
   getFabricDocument,
   IText,
+  Rect,
   setEnv,
+  StaticCanvas,
   Textbox,
 } from '../../../../../fabric';
 import { toFixed } from '../../util';
@@ -1306,6 +1308,308 @@ describe('FabricText', () => {
     );
     expect(text2.path, 'the path is a path').toBeInstanceOf(Path);
     expect(toObject.path, 'the input has still a path property').toBeTruthy();
+  });
+
+  describe('text path shadow isolation', () => {
+    const createCanvas = () =>
+      new StaticCanvas(undefined, {
+        enableRetinaScaling: false,
+        width: 240,
+        height: 200,
+      });
+
+    const getPixel = (canvas: StaticCanvas, x: number, y: number) =>
+      Array.from(canvas.contextContainer.getImageData(x, y, 1, 1).data);
+
+    const hasColorInRegion = (
+      canvas: StaticCanvas,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      predicate: (r: number, g: number, b: number, a: number) => boolean,
+    ) => {
+      const { data } = canvas.contextContainer.getImageData(x, y, w, h);
+      for (let i = 0; i < data.length; i += 4) {
+        if (predicate(data[i], data[i + 1], data[i + 2], data[i + 3])) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    it.each([true, false])(
+      'does not cast text shadow from visible path (objectCaching=%s)',
+      (objectCaching) => {
+        const canvas = createCanvas();
+        const path = new Path('M 0 0 H 120 V 20 H 0 Z', {
+          fill: 'rgb(255, 0, 0)',
+          stroke: null,
+        });
+        const text = new FabricText('x', {
+          left: 20,
+          top: 20,
+          originX: 'left',
+          originY: 'top',
+          fontSize: 16,
+          fill: 'rgb(0, 0, 255)',
+          path,
+          objectCaching,
+          shadow: new Shadow({
+            color: 'rgb(0, 255, 0)',
+            blur: 0,
+            offsetX: 0,
+            offsetY: 50,
+          }),
+        });
+        canvas.add(text);
+        canvas.renderAll();
+
+        expect(getPixel(canvas, 110, 30)).toEqual([255, 0, 0, 255]);
+        expect(getPixel(canvas, 110, 80)).toEqual([0, 0, 0, 0]);
+        expect(
+          hasColorInRegion(
+            canvas,
+            15,
+            50,
+            45,
+            40,
+            (r, g, b, a) => r < 50 && g > 200 && b < 50 && a > 200,
+          ),
+        ).toBe(true);
+      },
+    );
+
+    it.each([true, false])(
+      'renders path shadow independently from text shadow (objectCaching=%s)',
+      (objectCaching) => {
+        const canvas = createCanvas();
+        const path = new Path('M 0 0 H 120 V 20 H 0 Z', {
+          fill: 'rgb(255, 0, 0)',
+          stroke: null,
+          shadow: new Shadow({
+            color: 'rgb(255, 255, 0)',
+            blur: 0,
+            offsetX: 0,
+            offsetY: 90,
+          }),
+        });
+        const text = new FabricText('x', {
+          left: 20,
+          top: 20,
+          originX: 'left',
+          originY: 'top',
+          fontSize: 16,
+          fill: 'rgb(0, 0, 255)',
+          path,
+          objectCaching,
+          shadow: new Shadow({
+            color: 'rgb(0, 255, 0)',
+            blur: 0,
+            offsetX: 0,
+            offsetY: 50,
+          }),
+        });
+        canvas.add(text);
+        canvas.renderAll();
+
+        expect(getPixel(canvas, 110, 30)).toEqual([255, 0, 0, 255]);
+        expect(getPixel(canvas, 110, 80)).toEqual([0, 0, 0, 0]);
+        expect(getPixel(canvas, 110, 120)).toEqual([255, 255, 0, 255]);
+        expect(
+          hasColorInRegion(
+            canvas,
+            15,
+            50,
+            45,
+            40,
+            (r, g, b, a) => r < 50 && g > 200 && b < 50 && a > 200,
+          ),
+        ).toBe(true);
+      },
+    );
+
+    it('keeps path shadow isolated after adding shadow to cached text', () => {
+      const canvas = createCanvas();
+      const path = new Path('M 0 0 H 120 V 20 H 0 Z', {
+        fill: 'rgb(255, 0, 0)',
+        stroke: null,
+      });
+      const text = new FabricText('x', {
+        left: 20,
+        top: 20,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 16,
+        fill: 'rgb(0, 0, 255)',
+        path,
+        objectCaching: true,
+      });
+      canvas.add(text);
+      canvas.renderAll();
+
+      text.set(
+        'shadow',
+        new Shadow({
+          color: 'rgb(0, 255, 0)',
+          blur: 0,
+          offsetX: 0,
+          offsetY: 50,
+        }),
+      );
+      canvas.renderAll();
+
+      expect(getPixel(canvas, 110, 30)).toEqual([255, 0, 0, 255]);
+      expect(getPixel(canvas, 110, 80)).toEqual([0, 0, 0, 0]);
+    });
+
+    it('renders visible path above backgroundColor when cached', () => {
+      const canvas = createCanvas();
+      const path = new Path('M 0 0 H 120 V 20 H 0 Z', {
+        fill: 'rgb(255, 0, 0)',
+        stroke: null,
+      });
+      const text = new FabricText('x', {
+        left: 20,
+        top: 20,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 16,
+        fill: 'rgb(0, 0, 255)',
+        backgroundColor: 'rgb(100, 100, 100)',
+        path,
+        objectCaching: true,
+        shadow: new Shadow({
+          color: 'rgb(0, 255, 0)',
+          blur: 0,
+          offsetX: 0,
+          offsetY: 50,
+        }),
+      });
+      canvas.add(text);
+      canvas.renderAll();
+
+      expect(getPixel(canvas, 110, 30)).toEqual([255, 0, 0, 255]);
+    });
+
+    it('clips visible path with clipPath while isolating shadows', () => {
+      const canvas = createCanvas();
+      const path = new Path('M 0 0 H 120 V 20 H 0 Z', {
+        fill: 'rgb(255, 0, 0)',
+        stroke: null,
+        shadow: new Shadow({
+          color: 'rgb(255, 255, 0)',
+          blur: 0,
+          offsetX: 0,
+          offsetY: 90,
+        }),
+      });
+      const text = new FabricText('x', {
+        left: 20,
+        top: 20,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 16,
+        fill: 'rgb(0, 0, 255)',
+        path,
+        clipPath: new Rect({
+          left: -30,
+          top: 0,
+          width: 60,
+          height: 100,
+        }),
+        shadow: new Shadow({
+          color: 'rgb(0, 255, 0)',
+          blur: 0,
+          offsetX: 0,
+          offsetY: 50,
+        }),
+      });
+      canvas.add(text);
+      canvas.renderAll();
+
+      expect(getPixel(canvas, 60, 30)).toEqual([255, 0, 0, 255]);
+      expect(getPixel(canvas, 110, 30)).toEqual([0, 0, 0, 0]);
+      expect(getPixel(canvas, 60, 80)).toEqual([0, 0, 0, 0]);
+      expect(getPixel(canvas, 110, 80)).toEqual([0, 0, 0, 0]);
+      expect(getPixel(canvas, 60, 120)).toEqual([255, 255, 0, 255]);
+      expect(getPixel(canvas, 110, 120)).toEqual([0, 0, 0, 0]);
+      expect(
+        hasColorInRegion(
+          canvas,
+          15,
+          50,
+          45,
+          40,
+          (r, g, b, a) => r < 50 && g > 200 && b < 50 && a > 200,
+        ),
+      ).toBe(true);
+    });
+
+    it.each([false, true])(
+      'preserves single-pass object opacity for overlapping path and glyphs (withShadow=%s)',
+      (withShadow) => {
+        const canvas = createCanvas();
+        const path = new Path('M 0 0 H 120 V 40 H 0 Z', {
+          fill: 'rgb(255, 0, 0)',
+          stroke: null,
+        });
+        const text = new FabricText('M', {
+          left: 20,
+          top: 20,
+          originX: 'left',
+          originY: 'top',
+          fontSize: 32,
+          fill: 'rgb(0, 0, 255)',
+          path,
+          pathAlign: 'ascender',
+          opacity: 0.5,
+          objectCaching: true,
+          shadow: withShadow
+            ? new Shadow({
+                color: 'rgb(0, 255, 0)',
+                blur: 0,
+                offsetX: 0,
+                offsetY: 60,
+              })
+            : null,
+        });
+        canvas.add(text);
+        canvas.renderAll();
+
+        const { data } = canvas.contextContainer.getImageData(20, 20, 120, 40);
+        let maxAlpha = 0;
+        let foundOpaqueBlueOverlap = false;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const a = data[i + 3];
+          if (a > maxAlpha) {
+            maxAlpha = a;
+          }
+          if (b > 200 && r < 20 && g < 20 && Math.abs(a - 128) <= 4) {
+            foundOpaqueBlueOverlap = true;
+          }
+        }
+        expect(foundOpaqueBlueOverlap).toBe(true);
+        expect(maxAlpha).toBeLessThanOrEqual(132);
+        expect(getPixel(canvas, 120, 95)).toEqual([0, 0, 0, 0]);
+        if (withShadow) {
+          expect(
+            hasColorInRegion(
+              canvas,
+              20,
+              80,
+              60,
+              45,
+              (r, g, b, a) =>
+                r < 50 && g > 200 && b < 50 && Math.abs(a - 128) <= 8,
+            ),
+          ).toBe(true);
+        }
+      },
+    );
   });
 
   it('cacheProperties for text', () => {
