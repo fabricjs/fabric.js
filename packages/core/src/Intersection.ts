@@ -68,44 +68,39 @@ export class Intersection {
       );
     } else {
       // Generic case: sloped line.
-      // we check that AT has the same slope as AB
-      // for the segment case we need both the vectors to have the same direction and for AT to be lte AB in size
-      // for the infinite case we check the absolute value of the slope, since direction is meaningless
+      // we check that AT has the same slope as AB, i.e. AT = s * AB for a single
+      // scalar s (so s.x === s.y). For the segment case s must additionally lie in
+      // [0, 1]; for the infinite case any real s is accepted (s may be negative,
+      // covering the line beyond either endpoint).
       const AB = createVector(A, B);
       const AT = createVector(A, T);
       const s = AT.divide(AB);
-      return infinite
-        ? Math.abs(s.x) === Math.abs(s.y)
-        : s.x === s.y && s.x >= 0 && s.x <= 1;
+      return s.x === s.y && (infinite || (s.x >= 0 && s.x <= 1));
     }
   }
 
   /**
    * Use the ray casting algorithm to determine if point is in the polygon defined by points
+   * Points on an edge or vertex are considered inside.
    * @see https://en.wikipedia.org/wiki/Point_in_polygon
    * @param point
    * @param points polygon points
    * @returns
    */
   static isPointInPolygon(point: Point, points: Point[]) {
-    const other = new Point(point).setX(
-      Math.min(point.x - 1, ...points.map((p) => p.x)),
-    );
     let hits = 0;
     for (let index = 0; index < points.length; index++) {
-      const inter = this.intersectSegmentSegment(
-        // polygon side
-        points[index],
-        points[(index + 1) % points.length],
-        // ray
-        point,
-        other,
-      );
-      if (inter.includes(point)) {
-        // point is on the polygon side
+      const a = points[index];
+      const b = points[(index + 1) % points.length];
+      if (this.isPointContained(point, a, b)) {
         return true;
       }
-      hits += Number(inter.status === 'Intersection');
+      // count a side only if it crosses the ray's line, treating each side as
+      // half open on y, so a ray passing through a vertex is counted once
+      if (a.y > point.y !== b.y > point.y) {
+        const x = a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y);
+        hits += Number(x < point.x);
+      }
     }
     return hits % 2 === 1;
   }
