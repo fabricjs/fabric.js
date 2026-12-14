@@ -766,7 +766,7 @@ describe('FabricImage', () => {
     expect(image._needsResize(), 'resizing is needed again').toBe(true);
   });
 
-  it('apply filters again with a Resize in the filters keeps the whole image', () => {
+  it('keeps the whole image when reapplying and removing Resize on the 2D backend', () => {
     const source = getFabricDocument().createElement('canvas');
     source.width = 4;
     source.height = 4;
@@ -796,6 +796,15 @@ describe('FabricImage', () => {
       expect(image.getElement().width, 'still resized').toBe(2);
       expect(image.getElement().height, 'still resized').toBe(2);
       expect(readPixels(), 'second pass matches the first').toEqual(firstPass);
+      expect(image).toMatchObject({
+        _filterScalingX: 0.5,
+        _filterScalingY: 0.5,
+      });
+
+      image.filters = [new Contrast({ contrast: 0.5 })];
+      image.applyFilters();
+      expect(image.getElement()).toMatchObject({ width: 4, height: 4 });
+      expect(image).toMatchObject({ _filterScalingX: 1, _filterScalingY: 1 });
     } finally {
       FilterBackend.setFilterBackend(backend);
     }

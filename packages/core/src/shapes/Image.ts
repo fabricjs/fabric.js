@@ -580,14 +580,8 @@ export class FabricImage<
       this._element as HTMLCanvasElement,
       this.cacheKey,
     );
-    if (
-      this._originalElement.width !== this._element.width ||
-      this._originalElement.height !== this._element.height
-    ) {
-      this._filterScalingX = this._element.width / this._originalElement.width;
-      this._filterScalingY =
-        this._element.height / this._originalElement.height;
-    }
+    this._filterScalingX = this._element.width / this._originalElement.width;
+    this._filterScalingY = this._element.height / this._originalElement.height;
   }
 
   /**
