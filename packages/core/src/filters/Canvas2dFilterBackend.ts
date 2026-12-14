@@ -48,7 +48,8 @@ export class Canvas2dFilterBackend {
     }
     ctx.drawImage(sourceElement, 0, 0, sourceWidth, sourceHeight);
     const imageData = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
-    const originalImageData = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
+    const originalImageData = ctx.createImageData(sourceWidth, sourceHeight);
+    originalImageData.data.set(imageData.data);
     const pipelineState: T2DPipelineState = {
       sourceWidth,
       sourceHeight,
