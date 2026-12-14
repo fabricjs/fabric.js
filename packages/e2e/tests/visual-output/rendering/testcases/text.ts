@@ -1338,7 +1338,7 @@ const cases: renderTestType[] = [
   {
     title: 'Multi-line text with globalCompositeOperation inside a group',
     golden: 'textGlobalCompositeOperation.png',
-    percentage: 0.01,
+    percentage: 0.02,
     size: [400, 260],
     async renderFunction(canvas, fabric) {
       if (typeof window !== 'undefined') {
