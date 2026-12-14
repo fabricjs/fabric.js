@@ -89,14 +89,14 @@ export function renderSquareControl(
 ) {
   ctx.save();
   const { stroke, xSize, ySize, opName } = this.commonRenderProps(
-      ctx,
-      left,
-      top,
-      fabricObject,
-      styleOverride,
-    ),
-    xSizeBy2 = xSize / 2,
-    ySizeBy2 = ySize / 2;
+    ctx,
+    left,
+    top,
+    fabricObject,
+    styleOverride,
+  );
+  const xSizeBy2 = xSize / 2;
+  const ySizeBy2 = ySize / 2;
   // this does not work, and fixed with ( && ) does not make sense.
   // to have real transparent corners we need the controls on upperCanvas
   // transparentCorners || ctx.clearRect(-xSizeBy2, -ySizeBy2, xSize, ySize);

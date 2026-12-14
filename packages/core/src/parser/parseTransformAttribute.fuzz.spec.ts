@@ -47,11 +47,11 @@ const apply = ({ name, args }: Transform, { x, y }: XY): XY => {
     case 'scale':
       return { x: x * a, y: y * (b ?? a) };
     case 'rotate': {
-      const radians = (a * Math.PI) / 180,
-        cos = Math.cos(radians),
-        sin = Math.sin(radians),
-        cx = b ?? 0,
-        cy = c ?? 0;
+      const radians = (a * Math.PI) / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const cx = b ?? 0;
+      const cy = c ?? 0;
       return {
         x: cx + (x - cx) * cos - (y - cy) * sin,
         y: cy + (x - cx) * sin + (y - cy) * cos,

@@ -18,10 +18,10 @@ describe('fabric.ObjectGeometry', () => {
     cObj.setCoords();
     expect(cObj.intersectsWithRect).toBeTypeOf('function');
 
-    const point1 = new Point(110, 100),
-      point2 = new Point(210, 200),
-      point3 = new Point(0, 0),
-      point4 = new Point(10, 10);
+    const point1 = new Point(110, 100);
+    const point2 = new Point(210, 200);
+    const point3 = new Point(0, 0);
+    const point4 = new Point(10, 10);
 
     expect(cObj.intersectsWithRect(point1, point2)).toBeTruthy();
     expect(cObj.intersectsWithRect(point3, point4)).toBeFalsy();
@@ -34,10 +34,10 @@ describe('fabric.ObjectGeometry', () => {
     cObj.setCoords();
     canvas.calcViewportBoundaries();
 
-    const point1 = new Point(5, 5),
-      point2 = new Point(15, 15),
-      point3 = new Point(25, 25),
-      point4 = new Point(35, 35);
+    const point1 = new Point(5, 5);
+    const point2 = new Point(15, 15);
+    const point3 = new Point(25, 25);
+    const point4 = new Point(35, 35);
 
     expect(
       cObj.intersectsWithRect(point1, point2),

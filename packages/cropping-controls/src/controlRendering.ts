@@ -92,16 +92,16 @@ export function renderRoundedSegmentControl(
 ) {
   ctx.save();
   const { stroke, xSize, ySize } = this.commonRenderProps(
-      ctx,
-      left,
-      top,
-      fabricObject,
-      styleOverride,
-    ),
-    length = Math.max(xSize, ySize),
-    thickness = Math.min(xSize, ySize),
-    halfLength = length / 2,
-    strokeWidth = fabricObject.borderScaleFactor * 2;
+    ctx,
+    left,
+    top,
+    fabricObject,
+    styleOverride,
+  );
+  const length = Math.max(xSize, ySize);
+  const thickness = Math.min(xSize, ySize);
+  const halfLength = length / 2;
+  const strokeWidth = fabricObject.borderScaleFactor * 2;
 
   ctx.rotate(degreesToRadians(this.angle));
   ctx.lineCap = 'round';
@@ -134,15 +134,15 @@ export function renderCornerControl(
 ) {
   ctx.save();
   const { stroke, xSize, ySize } = this.commonRenderProps(
-      ctx,
-      left,
-      top,
-      fabricObject,
-      styleOverride,
-    ),
-    length = xSize,
-    thickness = ySize,
-    strokeWidth = fabricObject.borderScaleFactor * 2;
+    ctx,
+    left,
+    top,
+    fabricObject,
+    styleOverride,
+  );
+  const length = xSize;
+  const thickness = ySize;
+  const strokeWidth = fabricObject.borderScaleFactor * 2;
 
   ctx.rotate(degreesToRadians(this.angle));
   ctx.lineCap = 'round';

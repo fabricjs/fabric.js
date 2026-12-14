@@ -160,8 +160,8 @@ export class Color {
    * @return {Color} thisArg
    */
   toBlackWhite(threshold: number) {
-    const [average, , , a] = greyAverage(this.getSource()),
-      bOrW = average < (threshold || 127) ? 0 : 255;
+    const [average, , , a] = greyAverage(this.getSource());
+    const bOrW = average < (threshold || 127) ? 0 : 255;
     this.setSource([bOrW, bOrW, bOrW, a]);
     return this;
   }
@@ -176,12 +176,12 @@ export class Color {
       otherColor = new Color(otherColor);
     }
 
-    const source = this.getSource(),
-      otherAlpha = 0.5,
-      otherSource = otherColor.getSource(),
-      [R, G, B] = source.map((value, index) =>
-        Math.round(value * (1 - otherAlpha) + otherSource[index] * otherAlpha),
-      );
+    const source = this.getSource();
+    const otherAlpha = 0.5;
+    const otherSource = otherColor.getSource();
+    const [R, G, B] = source.map((value, index) =>
+      Math.round(value * (1 - otherAlpha) + otherSource[index] * otherAlpha),
+    );
 
     this.setSource([R, G, B, source[3]]);
     return this;
@@ -255,16 +255,18 @@ export class Color {
     }
     const match1degrees = Color.parseAngletoDegrees(match[1]);
 
-    const h = (((match1degrees % 360) + 360) % 360) / 360,
-      s = parseFloat(match[2]) / 100,
-      l = parseFloat(match[3]) / 100;
-    let r: number, g: number, b: number;
+    const h = (((match1degrees % 360) + 360) % 360) / 360;
+    const s = parseFloat(match[2]) / 100;
+    const l = parseFloat(match[3]) / 100;
+    let r: number;
+    let g: number;
+    let b: number;
 
     if (s === 0) {
       r = g = b = l;
     } else {
-      const q = l <= 0.5 ? l * (s + 1) : l + s - l * s,
-        p = l * 2 - q;
+      const q = l <= 0.5 ? l * (s + 1) : l + s - l * s;
+      const p = l * 2 - q;
 
       r = hue2rgb(p, q, h + 1 / 3);
       g = hue2rgb(p, q, h);
@@ -295,8 +297,8 @@ export class Color {
    */
   static sourceFromHex(color: string): TRGBAColorSource | undefined {
     if (color.match(reHex())) {
-      const value = color.slice(color.indexOf('#') + 1),
-        isShortNotation = value.length <= 4;
+      const value = color.slice(color.indexOf('#') + 1);
+      const isShortNotation = value.length <= 4;
       let expandedValue: string[];
       if (isShortNotation) {
         expandedValue = value.split('').map((hex) => hex + hex);

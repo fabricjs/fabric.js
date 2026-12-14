@@ -427,13 +427,13 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
    * @return {TCornerPoint}
    */
   calcACoords(): TCornerPoint {
-    const rotateMatrix = createRotateMatrix({ angle: this.angle }),
-      { x, y } = this.getRelativeCenterPoint(),
-      tMatrix = createTranslateMatrix(x, y),
-      finalMatrix = multiplyTransformMatrices(tMatrix, rotateMatrix),
-      dim = this._getTransformedDimensions(),
-      w = dim.x / 2,
-      h = dim.y / 2;
+    const rotateMatrix = createRotateMatrix({ angle: this.angle });
+    const { x, y } = this.getRelativeCenterPoint();
+    const tMatrix = createTranslateMatrix(x, y);
+    const finalMatrix = multiplyTransformMatrices(tMatrix, rotateMatrix);
+    const dim = this._getTransformedDimensions();
+    const w = dim.x / 2;
+    const h = dim.y / 2;
     return {
       // corners
       tl: transformPoint({ x: -w, y: -h }, finalMatrix),
@@ -489,8 +489,8 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
     if (skipGroup || !this.group) {
       return matrix;
     }
-    const key = this.transformMatrixKey(skipGroup),
-      cache = this.matrixCache;
+    const key = this.transformMatrixKey(skipGroup);
+    const cache = this.matrixCache;
     if (cache && cache.key.every((x, i) => x === key[i])) {
       return cache.value;
     }
@@ -513,24 +513,24 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
    * @return {TMat2D} transform matrix for the object
    */
   calcOwnMatrix(): TMat2D {
-    const key = this.transformMatrixKey(true),
-      cache = this.ownMatrixCache;
+    const key = this.transformMatrixKey(true);
+    const cache = this.ownMatrixCache;
     if (cache && cache.key.every((x, i) => x === key[i])) {
       return cache.value;
     }
-    const center = this.getRelativeCenterPoint(),
-      options = {
-        angle: this.angle,
-        translateX: center.x,
-        translateY: center.y,
-        scaleX: this.scaleX,
-        scaleY: this.scaleY,
-        skewX: this.skewX,
-        skewY: this.skewY,
-        flipX: this.flipX,
-        flipY: this.flipY,
-      },
-      value = composeMatrix(options);
+    const center = this.getRelativeCenterPoint();
+    const options = {
+      angle: this.angle,
+      translateX: center.x,
+      translateY: center.y,
+      scaleX: this.scaleX,
+      scaleY: this.scaleY,
+      skewX: this.skewX,
+      skewY: this.skewY,
+      flipX: this.flipX,
+      flipY: this.flipY,
+    };
+    const value = composeMatrix(options);
     this.ownMatrixCache = {
       key,
       value,
@@ -623,16 +623,16 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
     };
     // stroke is applied before/after transformations are applied according to `strokeUniform`
     const strokeWidth = dimOptions.strokeWidth;
-    let preScalingStrokeValue = strokeWidth,
-      postScalingStrokeValue = 0;
+    let preScalingStrokeValue = strokeWidth;
+    let postScalingStrokeValue = 0;
 
     if (this.strokeUniform) {
       preScalingStrokeValue = 0;
       postScalingStrokeValue = strokeWidth;
     }
-    const dimX = dimOptions.width + preScalingStrokeValue,
-      dimY = dimOptions.height + preScalingStrokeValue,
-      noSkew = dimOptions.skewX === 0 && dimOptions.skewY === 0;
+    const dimX = dimOptions.width + preScalingStrokeValue;
+    const dimY = dimOptions.height + preScalingStrokeValue;
+    const noSkew = dimOptions.skewX === 0 && dimOptions.skewY === 0;
     let finalDimensions;
     if (noSkew) {
       finalDimensions = new Point(
@@ -666,10 +666,10 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
     toOriginX: TOriginX,
     toOriginY: TOriginY,
   ): Point {
-    let x = point.x,
-      y = point.y;
-    const offsetX = resolveOrigin(toOriginX) - resolveOrigin(fromOriginX),
-      offsetY = resolveOrigin(toOriginY) - resolveOrigin(fromOriginY);
+    let x = point.x;
+    let y = point.y;
+    const offsetX = resolveOrigin(toOriginX) - resolveOrigin(fromOriginX);
+    const offsetY = resolveOrigin(toOriginY) - resolveOrigin(fromOriginY);
 
     if (offsetX || offsetY) {
       const dim = this._getTransformedDimensions();
@@ -792,12 +792,12 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
    * @return {void}
    */
   setPositionByOrigin(pos: Point, originX: TOriginX, originY: TOriginY) {
-    const center = this.translateToCenterPoint(pos, originX, originY),
-      position = this.translateToOriginPoint(
-        center,
-        this.originX,
-        this.originY,
-      );
+    const center = this.translateToCenterPoint(pos, originX, originY);
+    const position = this.translateToOriginPoint(
+      center,
+      this.originX,
+      this.originY,
+    );
     this.set({ left: position.x, top: position.y });
   }
 

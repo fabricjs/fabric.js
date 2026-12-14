@@ -153,6 +153,7 @@ export default defineConfig({
         ],
         'typescript/no-unnecessary-type-assertion': 'error',
         'no-negated-condition': 'error',
+        'one-var': ['error', 'never'],
         'no-restricted-globals': [
           'error',
           {

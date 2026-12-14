@@ -116,10 +116,10 @@ export abstract class BaseBrush {
       return;
     }
 
-    const canvas = this.canvas,
-      shadow = this.shadow,
-      ctx = canvas.contextTop,
-      zoom = canvas.getZoom() * canvas.getRetinaScaling();
+    const canvas = this.canvas;
+    const shadow = this.shadow;
+    const ctx = canvas.contextTop;
+    const zoom = canvas.getZoom() * canvas.getRetinaScaling();
 
     ctx.shadowColor = shadow.color;
     ctx.shadowBlur = shadow.blur * zoom;

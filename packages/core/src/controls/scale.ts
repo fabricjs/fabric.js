@@ -37,8 +37,8 @@ export function scaleIsProportional(
   eventData: TPointerEvent,
   fabricObject: FabricObject,
 ): boolean {
-  const canvas = fabricObject.canvas as Canvas,
-    uniformIsToggled = eventData[canvas.uniScaleKey!];
+  const canvas = fabricObject.canvas as Canvas;
+  const uniformIsToggled = eventData[canvas.uniScaleKey!];
   return (
     (canvas.uniformScaling && !uniformIsToggled) ||
     (!canvas.uniformScaling && uniformIsToggled)
@@ -57,8 +57,8 @@ export function scalingIsForbidden(
   by: ScaleBy,
   scaleProportionally: boolean,
 ) {
-  const lockX = isLocked(fabricObject, 'lockScalingX'),
-    lockY = isLocked(fabricObject, 'lockScalingY');
+  const lockX = isLocked(fabricObject, 'lockScalingX');
+  const lockY = isLocked(fabricObject, 'lockScalingY');
   if (lockX && lockY) {
     return true;
   }
@@ -116,13 +116,13 @@ export const scaleCursorStyleHandler: ControlCursorCallback = (
   fabricObject,
   coord,
 ) => {
-  const scaleProportionally = scaleIsProportional(eventData, fabricObject),
-    by =
-      control.x !== 0 && control.y === 0
-        ? 'x'
-        : control.x === 0 && control.y !== 0
-          ? 'y'
-          : '';
+  const scaleProportionally = scaleIsProportional(eventData, fabricObject);
+  const by =
+    control.x !== 0 && control.y === 0
+      ? 'x'
+      : control.x === 0 && control.y !== 0
+        ? 'y'
+        : '';
   if (scalingIsForbidden(fabricObject, by, scaleProportionally)) {
     return NOT_ALLOWED_CURSOR;
   }
@@ -148,11 +148,16 @@ function scaleObject(
   y: number,
   options: { by?: ScaleBy } = {},
 ) {
-  const target = transform.target,
-    by = options.by,
-    scaleProportionally = scaleIsProportional(eventData, target),
-    forbidScaling = scalingIsForbidden(target, by, scaleProportionally);
-  let newPoint, scaleX, scaleY, dim, signX, signY;
+  const target = transform.target;
+  const by = options.by;
+  const scaleProportionally = scaleIsProportional(eventData, target);
+  const forbidScaling = scalingIsForbidden(target, by, scaleProportionally);
+  let newPoint;
+  let scaleX;
+  let scaleY;
+  let dim;
+  let signX;
+  let signY;
 
   if (forbidScaling) {
     return false;
@@ -193,12 +198,12 @@ function scaleObject(
     // missing detection of flip and logic to switch the origin
     if (scaleProportionally && !by) {
       // uniform scaling
-      const distance = Math.abs(newPoint.x) + Math.abs(newPoint.y),
-        { original } = transform,
-        originalDistance =
-          Math.abs((dim.x * original.scaleX) / target.scaleX) +
-          Math.abs((dim.y * original.scaleY) / target.scaleY),
-        scale = distance / originalDistance;
+      const distance = Math.abs(newPoint.x) + Math.abs(newPoint.y);
+      const { original } = transform;
+      const originalDistance =
+        Math.abs((dim.x * original.scaleX) / target.scaleX) +
+        Math.abs((dim.y * original.scaleY) / target.scaleY);
+      const scale = distance / originalDistance;
       scaleX = original.scaleX * scale;
       scaleY = original.scaleY * scale;
     } else {
@@ -222,8 +227,8 @@ function scaleObject(
     }
   }
   // minScale is taken care of in the setter.
-  const oldScaleX = target.scaleX,
-    oldScaleY = target.scaleY;
+  const oldScaleX = target.scaleX;
+  const oldScaleY = target.scaleY;
   if (by) {
     // forbidden cases already handled on top here.
     by === 'x' && target.set(SCALE_X, scaleX);

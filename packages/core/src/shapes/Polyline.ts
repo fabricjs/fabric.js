@@ -25,7 +25,6 @@ import {
   TOP,
 } from '../constants';
 import type { CSSRules } from '../parser/typedefs';
-import { escapeXml } from '../util/lang_string';
 
 export const polylineDefaultValues: Partial<TClassProperties<Polyline>> = {
   /**
@@ -175,15 +174,15 @@ export class Polyline<
         strokeDiff: new Point(),
       };
     }
-    const bbox = makeBoundingBoxFromPoints(points),
-      // Remove scale effect, since it's applied after
-      matrix = calcDimensionsMatrix({ ...options, scaleX: 1, scaleY: 1 }),
-      bboxNoStroke = makeBoundingBoxFromPoints(
-        this.points.map((p) => transformPoint(p, matrix, true)),
-      ),
-      scale = new Point(this.scaleX, this.scaleY);
-    let offsetX = bbox.left + bbox.width / 2,
-      offsetY = bbox.top + bbox.height / 2;
+    const bbox = makeBoundingBoxFromPoints(points);
+    // Remove scale effect, since it's applied after
+    const matrix = calcDimensionsMatrix({ ...options, scaleX: 1, scaleY: 1 });
+    const bboxNoStroke = makeBoundingBoxFromPoints(
+      this.points.map((p) => transformPoint(p, matrix, true)),
+    );
+    const scale = new Point(this.scaleX, this.scaleY);
+    let offsetX = bbox.left + bbox.width / 2;
+    let offsetY = bbox.top + bbox.height / 2;
     if (this.exactBoundingBox) {
       offsetX = offsetX - offsetY * Math.tan(degreesToRadians(this.skewX));
       // Order of those assignments is important.
@@ -331,9 +330,9 @@ export class Polyline<
    * of the instance
    */
   _toSVG() {
-    const diffX = this.pathOffset.x,
-      diffY = this.pathOffset.y,
-      NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
+    const diffX = this.pathOffset.x;
+    const diffY = this.pathOffset.y;
+    const NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
 
     const points = this.points
       .map(
@@ -342,15 +341,8 @@ export class Polyline<
       )
       .join(' ');
 
-    return [
-      `<${
-        escapeXml((this.constructor as typeof Polyline).type).toLowerCase() as
-          | 'polyline'
-          | 'polygon'
-      } `,
-      'COMMON_PARTS',
-      `points="${points}" />\n`,
-    ];
+    const tagName = this.isOpen() ? 'polyline' : 'polygon';
+    return [`<${tagName} `, 'COMMON_PARTS', `points="${points}" />\n`];
   }
 
   /**
@@ -358,9 +350,9 @@ export class Polyline<
    * @param {CanvasRenderingContext2D} ctx Context to render on
    */
   _render(ctx: CanvasRenderingContext2D) {
-    const len = this.points.length,
-      x = this.pathOffset.x,
-      y = this.pathOffset.y;
+    const len = this.points.length;
+    const x = this.pathOffset.x;
+    const y = this.pathOffset.y;
 
     if (!len || isNaN(this.points[len - 1].y)) {
       // do not draw if no points or odd points
@@ -403,14 +395,14 @@ export class Polyline<
     options?: Abortable,
     cssRules?: CSSRules,
   ) {
-    const points = parsePointsAttribute(element.getAttribute('points')),
-      // we omit left and top to instruct the constructor to position the object using the bbox
+    const points = parsePointsAttribute(element.getAttribute('points'));
+    // we omit left and top to instruct the constructor to position the object using the bbox
 
-      { left, top, ...parsedAttributes } = parseAttributes(
-        element,
-        this.ATTRIBUTE_NAMES,
-        cssRules,
-      );
+    const { left, top, ...parsedAttributes } = parseAttributes(
+      element,
+      this.ATTRIBUTE_NAMES,
+      cssRules,
+    );
     return new this(points, {
       ...parsedAttributes,
       ...options,
