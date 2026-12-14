@@ -2,6 +2,7 @@
  * Canvas 2D filter backend.
  */
 import type { BaseFilter } from './BaseFilter';
+import { prepareFilterCanvas } from './prepareFilterCanvas';
 import type { T2DPipelineState, TPipelineResources } from './typedefs';
 
 export class Canvas2dFilterBackend {
@@ -38,15 +39,10 @@ export class Canvas2dFilterBackend {
     if (!ctx) {
       return;
     }
-    // the target can still have the size of a previous output, e.g. after a Resize filter
-    if (
-      targetCanvas.width !== sourceWidth ||
-      targetCanvas.height !== sourceHeight
-    ) {
-      targetCanvas.width = sourceWidth;
-      targetCanvas.height = sourceHeight;
+    if (sourceElement !== targetCanvas) {
+      prepareFilterCanvas(ctx, sourceWidth, sourceHeight);
+      ctx.drawImage(sourceElement, 0, 0, sourceWidth, sourceHeight);
     }
-    ctx.drawImage(sourceElement, 0, 0, sourceWidth, sourceHeight);
     const imageData = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
     const originalImageData = ctx.createImageData(sourceWidth, sourceHeight);
     originalImageData.data.set(imageData.data);

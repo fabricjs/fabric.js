@@ -766,6 +766,20 @@ describe('FabricImage', () => {
     expect(image._needsResize(), 'resizing is needed again').toBe(true);
   });
 
+  it('clears stale pixels when filtering into a same-sized canvas', () => {
+    const source = getFabricDocument().createElement('canvas');
+    source.width = source.height = 1;
+    const image = new FabricImage(source);
+    image.filters = [new Contrast({ contrast: 0.5 })];
+    image.applyFilters();
+    const ctx = image._filteredEl!.getContext('2d')!;
+    ctx.fillRect(0, 0, 1, 1);
+
+    image.applyFilters();
+
+    expect(ctx.getImageData(0, 0, 1, 1).data[3]).toBe(0);
+  });
+
   it('keeps the whole image when reapplying and removing Resize on the 2D backend', () => {
     const source = getFabricDocument().createElement('canvas');
     source.width = 4;
@@ -792,7 +806,9 @@ describe('FabricImage', () => {
         Array(4).fill([255, 0, 0, 255]).flat(),
       );
 
+      const clear = vi.spyOn(image._filteredEl!.getContext('2d')!, 'clearRect');
       image.applyFilters();
+      expect(clear).not.toHaveBeenCalled();
       expect(image.getElement().width, 'still resized').toBe(2);
       expect(image.getElement().height, 'still resized').toBe(2);
       expect(readPixels(), 'second pass matches the first').toEqual(firstPass);

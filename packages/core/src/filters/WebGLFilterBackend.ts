@@ -7,6 +7,7 @@ import type {
   TPipelineResources,
 } from './typedefs';
 import type { BaseFilter } from './BaseFilter';
+import { prepareFilterCanvas } from './prepareFilterCanvas';
 
 export class WebGLFilterBackend {
   declare tileSize: number;
@@ -162,7 +163,11 @@ export class WebGLFilterBackend {
     filters.forEach((filter) => {
       filter && filter.applyTo(pipelineState);
     });
-    resizeCanvasIfNeeded(pipelineState);
+    prepareFilterCanvas(
+      ctx,
+      pipelineState.destinationWidth,
+      pipelineState.destinationHeight,
+    );
     this.copyGLTo2D(gl, pipelineState);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.deleteTexture(pipelineState.sourceTexture);
@@ -399,18 +404,5 @@ export class WebGLFilterBackend {
     }
     this.gpuInfo = gpuInfo;
     return gpuInfo;
-  }
-}
-
-function resizeCanvasIfNeeded(pipelineState: TWebGLPipelineState): void {
-  const targetCanvas = pipelineState.targetCanvas,
-    width = targetCanvas.width,
-    height = targetCanvas.height,
-    dWidth = pipelineState.destinationWidth,
-    dHeight = pipelineState.destinationHeight;
-
-  if (width !== dWidth || height !== dHeight) {
-    targetCanvas.width = dWidth;
-    targetCanvas.height = dHeight;
   }
 }

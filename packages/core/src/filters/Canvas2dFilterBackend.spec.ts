@@ -22,4 +22,22 @@ describe('Canvas2dFilterBackend', () => {
     expect(Array.from(state!.originalImageData!.data)).toEqual([0, 0, 0, 255]);
     expect(Array.from(state!.imageData.data)).toEqual([255, 255, 255, 255]);
   });
+
+  it('keeps the source pixels when filtering a canvas in place', () => {
+    const canvas = createCanvasElementFor({ width: 1, height: 1 });
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillRect(0, 0, 1, 1);
+
+    new Canvas2dFilterBackend().applyFilters(
+      [new Invert()],
+      canvas,
+      1,
+      1,
+      canvas,
+    );
+
+    expect(Array.from(ctx.getImageData(0, 0, 1, 1).data)).toEqual([
+      255, 255, 255, 255,
+    ]);
+  });
 });

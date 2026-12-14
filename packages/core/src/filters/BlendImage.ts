@@ -1,6 +1,7 @@
 import { FabricImage } from '../shapes/Image';
 import { createCanvasElement } from '../util/misc/dom';
 import { BaseFilter } from './BaseFilter';
+import { prepareFilterCanvas } from './prepareFilterCanvas';
 import type {
   T2DPipelineState,
   TWebGLPipelineState,
@@ -129,12 +130,7 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
     }
     const canvas1 = resources.blendImage;
     const context = canvas1.getContext('2d')!;
-    if (canvas1.width !== width || canvas1.height !== height) {
-      canvas1.width = width;
-      canvas1.height = height;
-    } else {
-      context.clearRect(0, 0, width, height);
-    }
+    prepareFilterCanvas(context, width, height);
     context.setTransform(
       image.scaleX,
       0,
