@@ -2,7 +2,7 @@ const canvas = new fabric.Canvas(canvasEl, {
   backgroundColor: '#f5f5f5',
 });
 
-//   import { createLinearGradientControls } from 'fabric/extensions';
+//   import { createLinearGradientControls } from '@fabricjs/gradient-controls';
 const { createLinearGradientControls } = extensions;
 
 // A plain Gradient instance. The controls are bound to this object and edit

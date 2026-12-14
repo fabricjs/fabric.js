@@ -2,7 +2,7 @@ const canvas = new fabric.Canvas(canvasEl, {
   backgroundColor: '#f5f5f5',
 });
 
-//   import { enterCropMode } from 'fabric/extensions';
+//   import { enterCropMode } from '@fabricjs/cropping-controls';
 const { enterCropMode } = extensions;
 
 // Note: read the size from the canvas, not from `canvasEl.width` — fabric

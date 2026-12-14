@@ -1,9 +1,9 @@
 const canvas = new fabric.Canvas(canvasEl);
-const demoImg = 'https://fabricjs.github.io/assets/pug.jpg';
+const demoImg = '/assets/pug.jpg';
 
 let radius = 300;
 
-fabric.Image.fromURL(demoImg).then((img) => {
+fabric.FabricImage.fromURL(demoImg).then((img) => {
   img.set({
     dirty: true,
     scaleX: 0.5,
