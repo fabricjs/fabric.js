@@ -2,7 +2,7 @@
 
 ## [next]
 
-- fix(text): isolate text with non-source-over globalCompositeOperation [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
 - fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
 - Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
 - docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
