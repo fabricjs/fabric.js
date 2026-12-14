@@ -3,6 +3,11 @@
 ## [next]
 
 - fix(canvas): do not paint a selected group child twice [#11182](https://github.com/fabricjs/fabric.js/pull/11182)
+- fix(IText): preserve select-all highlights in cached groups [#11116](https://github.com/fabricjs/fabric.js/pull/11116)
+- ci: pin pnpm setup action [#11281](https://github.com/fabricjs/fabric.js/pull/11281)
+- docs(group): explain how to enable subTargetCheck at runtime [#11218](https://github.com/fabricjs/fabric.js/pull/11218)
+- fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
+- Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
 - docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
 - docs(): add a loadFromJSON failure and cancellation recipe [#11195](https://github.com/fabricjs/fabric.js/pull/11195)
 
