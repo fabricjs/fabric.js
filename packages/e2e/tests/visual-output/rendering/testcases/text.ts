@@ -1341,7 +1341,17 @@ const cases: renderTestType[] = [
     percentage: 0.01,
     size: [400, 260],
     async renderFunction(canvas, fabric) {
-      // #8679: non-source-over text must composite all lines at once
+      if (typeof window !== 'undefined') {
+        const font = new FontFace(
+          'Ubuntu',
+          'url(/test/fixtures/Ubuntu-Bold.ttf)',
+          {
+            weight: 'bold',
+          },
+        );
+        document.fonts.add(await font.load());
+      }
+      // #8679: destination-in must mask the group with all lines at once
       canvas.backgroundColor = 'white';
       const rect = new fabric.Rect({
         left: 0,
@@ -1362,6 +1372,7 @@ const cases: renderTestType[] = [
         left: 0,
         top: 0,
         width: 360,
+        fontFamily: 'Ubuntu',
         fontSize: 90,
         fontWeight: 'bold',
         textAlign: 'center',

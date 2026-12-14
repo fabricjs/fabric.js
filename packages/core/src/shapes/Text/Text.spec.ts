@@ -119,23 +119,28 @@ describe('FabricText', () => {
     });
   });
 
-  it('needs its own cache with a non-source-over globalCompositeOperation', () => {
-    const text = new FabricText('Hello\nworld', {
-      objectCaching: false,
-      globalCompositeOperation: 'destination-in',
-    });
-    expect(text.needsItsOwnCache()).toBe(true);
-    expect(text.shouldCache()).toBe(true);
+  it.each([
+    ['source-over', false],
+    ['source-atop', false],
+    ['destination-out', false],
+    ['destination-in', true],
+    ['darken', true],
+  ] as const)(
+    'checks whether %s requires its own cache',
+    (globalCompositeOperation, expected) => {
+      const text = new FabricText('Hello\nworld', {
+        objectCaching: false,
+        globalCompositeOperation,
+      });
+      expect(text.needsItsOwnCache()).toBe(expected);
+      expect(text.shouldCache()).toBe(expected);
 
-    // @ts-expect-error -- Mock group
-    text.parent = { isOnACache: () => true };
-    text.objectCaching = true;
-    expect(text.shouldCache()).toBe(true);
-
-    text.globalCompositeOperation = 'source-over';
-    expect(text.needsItsOwnCache()).toBe(false);
-    expect(text.shouldCache()).toBe(false);
-  });
+      // @ts-expect-error -- Mock group
+      text.parent = { isOnACache: () => true };
+      text.objectCaching = true;
+      expect(text.shouldCache()).toBe(expected);
+    },
+  );
 
   describe('measuring, splitting', () => {
     it('measuring', () => {

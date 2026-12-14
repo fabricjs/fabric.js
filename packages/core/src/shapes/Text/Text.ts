@@ -650,17 +650,19 @@ export class FabricText<
   }
 
   /**
-   * Text paints in multiple passes (lines, style runs, decorations):
-   * - A non-`source-over` composite operation must composite the whole text at
-   *   once, otherwise later passes composite against earlier ones.
-   * - Decorations clear the shadow from the context once drawn, so glyphs
-   *   painted after them would cast none.
+   * Only three composite operations preserve the result of painting overlapping
+   * text passes separately at full opacity. Composite the rest in one pass.
+   * Decorations clear the shadow from the context once drawn, so glyphs
+   * painted after them would cast none without a cache.
    */
   needsItsOwnCache() {
+    const { globalCompositeOperation } = this;
     return (
       super.needsItsOwnCache() ||
-      (!!this.globalCompositeOperation &&
-        this.globalCompositeOperation !== 'source-over') ||
+      (!!globalCompositeOperation &&
+        globalCompositeOperation !== 'source-over' &&
+        globalCompositeOperation !== 'source-atop' &&
+        globalCompositeOperation !== 'destination-out') ||
       (!!this.shadow &&
         (this.underline ||
           this.overline ||
