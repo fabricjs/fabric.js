@@ -28,7 +28,7 @@ When the instance is constructed this bag of properties is assigned to the insta
 if you want to change the default Font for the FabricText class for example you can do so by doing
 
 ```ts
-import { FabricText } from 'fabric';
+import { FabricText } from '@fabricjs/browser';
 
 FabricText.ownDefaults.fontFamily = 'Lobster';
 ```
@@ -63,7 +63,7 @@ If you really like the old behavior you can still switch to it by writing some c
 Here is an example for FabricObject:
 
 ```ts
-import { FabricObject } from 'fabric';
+import { FabricObject } from '@fabricjs/browser';
 
 Object.assign(FabricObject.prototype, FabricObject.ownDefaults);
 FabricObject.ownDefaults = {};

@@ -1,4 +1,4 @@
-import * as fabric from 'fabric';
+import * as fabric from '@fabricjs/browser';
 
 function disableCache(objects) {
     objects.forEach((obj) => {

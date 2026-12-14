@@ -1,4 +1,4 @@
-import * as fabric from 'fabric';
+import * as fabric from '@fabricjs/browser';
 import { generateExample } from '../../../../../utils/generateExample';
 
 const Example1Code = function (id) {

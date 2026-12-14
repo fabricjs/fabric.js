@@ -12,17 +12,9 @@ import {
   Ellipse,
   Group,
   FabricObject,
-  Path,
-  Gradient,
-  classRegistry,
-} from 'fabric/es';
+} from '@fabricjs/browser';
 
 export const setupCanvasBanner = ({ canvasEl, container }) => {
-  classRegistry.setClass(Path);
-  classRegistry.setSVGClass(Path);
-  classRegistry.setClass(Gradient, 'gradient');
-  classRegistry.setClass(Gradient, 'linear');
-  classRegistry.setClass(Gradient, 'radial');
   FabricObject.ownDefaults.originX = 'center';
   FabricObject.ownDefaults.originY = 'center';
   FabricObject.ownDefaults.cornerStrokeColor = 'white';
