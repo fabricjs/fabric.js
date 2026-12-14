@@ -80,8 +80,8 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
   }
 
   applyToWebGL(options: TWebGLPipelineState) {
-    const gl = options.context,
-      texture = this.createTexture(options.filterBackend, this.image);
+    const gl = options.context;
+    const texture = this.createTexture(options.filterBackend, this.image);
     this.bindAdditionalTexture(gl, texture!, gl.TEXTURE1);
     super.applyToWebGL(options);
     this.unbindAdditionalTexture(gl, gl.TEXTURE1);
@@ -98,8 +98,8 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
    * @param {Object} options.programCache A map of compiled shader programs, keyed by filter type.
    */
   calculateMatrix() {
-    const image = this.image,
-      { width, height } = image.getElement();
+    const image = this.image;
+    const { width, height } = image.getElement();
     return [
       1 / image.scaleX,
       0,

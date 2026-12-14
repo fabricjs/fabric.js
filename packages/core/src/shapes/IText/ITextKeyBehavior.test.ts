@@ -199,8 +199,8 @@ describe('IText custom keyboard mappings', () => {
 describe('IText move cursor', () => {
   let iText: IText;
   describe('selection changes', () => {
-    const _initDelayedMock = vi.fn(),
-      selectionMock = vi.fn();
+    const _initDelayedMock = vi.fn();
+    const selectionMock = vi.fn();
     beforeEach(() => {
       _initDelayedMock.mockClear();
       iText = new IText('test need some word\nsecond line');
@@ -472,7 +472,7 @@ describe('IText move cursor', () => {
       expect(_initDelayedMock).toBeCalledWith();
     });
   });
-  test('mousedown calls key maps', () => {
+  test('keydown calls key maps', () => {
     const event = {
       stopPropagation: noop,
       stopImmediatePropagation: noop,
@@ -481,10 +481,17 @@ describe('IText move cursor', () => {
       keyCode: 0,
     } as KeyboardEvent;
     const fired: string[] = [];
-    class TestIText extends IText {}
-    ['default', 'rtl', 'ctrl'].forEach((x) => {
-      TestIText.prototype[`__test_${x}`] = () => fired.push(x);
-    });
+    class TestIText extends IText {
+      __test_default() {
+        fired.push('default');
+      }
+      __test_rtl() {
+        fired.push('rtl');
+      }
+      __test_ctrl() {
+        fired.push('ctrl');
+      }
+    }
     const iText = new TestIText('test', {
       fontSize: 25,
       styles: { 0: { 0: { fill: 'red' }, 1: { fill: 'blue' } } },
@@ -501,6 +508,14 @@ describe('IText move cursor', () => {
     iText.onKeyDown({ ...event, ctrlKey: true, keyCode: 1 });
     expect(fired).toEqual(['default', 'rtl', 'ctrl']);
   });
+  test('keyup of ctrl/cmd + x does not throw', () => {
+    const iText = new IText('test');
+    iText.isEditing = true;
+    const event = { keyCode: 88 } as KeyboardEvent;
+    expect(() => iText.onKeyUp({ ...event, ctrlKey: true })).not.toThrow();
+    expect(() => iText.onKeyUp({ ...event, metaKey: true })).not.toThrow();
+  });
+
   test('copy', () => {
     const { copyPasteData } = getEnv();
     const iText = new IText('test', {

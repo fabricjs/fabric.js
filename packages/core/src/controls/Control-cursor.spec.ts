@@ -19,7 +19,8 @@ const points = [
 
 describe('fabric.controls.cursor', () => {
   let canvas: Canvas;
-  let rect: Rect, groupRect: Rect;
+  let rect: Rect;
+  let groupRect: Rect;
   let group: Group;
   beforeAll(() => {
     canvas = new Canvas(undefined);

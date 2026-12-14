@@ -55,9 +55,9 @@ export const transformPoint = (
  * @return {Array} The inverted transform
  */
 export const invertTransform = (t: TMat2D): TMat2D => {
-  const a = 1 / (t[0] * t[3] - t[1] * t[2]),
-    r = [a * t[3], -a * t[1], -a * t[2], a * t[0], 0, 0] as TMat2D,
-    { x, y } = new Point(t[4], t[5]).transform(r, true);
+  const a = 1 / (t[0] * t[3] - t[1] * t[2]);
+  const r = [a * t[3], -a * t[1], -a * t[2], a * t[0], 0, 0] as TMat2D;
+  const { x, y } = new Point(t[4], t[5]).transform(r, true);
   r[4] = -x;
   r[5] = -y;
   return r;
@@ -130,11 +130,11 @@ export const calcPlaneScaleY = ([, , c, d]: TMat2D) => Math.sqrt(c * c + d * d);
  * @return {Object} Components of transform
  */
 export const qrDecompose = (a: TMat2D): TQrDecomposeOut => {
-  const angle = calcPlaneRotation(a),
-    denom = Math.pow(a[0], 2) + Math.pow(a[1], 2),
-    scaleX = Math.sqrt(denom),
-    scaleY = (a[0] * a[3] - a[2] * a[1]) / scaleX,
-    skewX = Math.atan2(a[0] * a[2] + a[1] * a[3], denom);
+  const angle = calcPlaneRotation(a);
+  const denom = Math.pow(a[0], 2) + Math.pow(a[1], 2);
+  const scaleX = Math.sqrt(denom);
+  const scaleY = (a[0] * a[3] - a[2] * a[1]) / scaleX;
+  const skewX = Math.atan2(a[0] * a[2] + a[1] * a[3], denom);
   return {
     angle: radiansToDegrees(angle),
     scaleX,
@@ -186,9 +186,9 @@ export function createRotateMatrix(
   { angle = 0 }: TRotateMatrixArgs = {},
   { x = 0, y = 0 }: Partial<XY> = {},
 ): TMat2D {
-  const angleRadiant = degreesToRadians(angle),
-    cosValue = cos(angleRadiant),
-    sinValue = sin(angleRadiant);
+  const angleRadiant = degreesToRadians(angle);
+  const cosValue = cos(angleRadiant);
+  const sinValue = sin(angleRadiant);
   return [
     cosValue,
     sinValue,

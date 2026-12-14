@@ -46,7 +46,8 @@ export const projectStrokeOnPoints = (
   }
 
   reduced.forEach((A, index, points) => {
-    let B: XY, C: XY;
+    let B: XY;
+    let C: XY;
     if (index === 0) {
       C = points[1];
       B = openPath ? A : points[points.length - 1];

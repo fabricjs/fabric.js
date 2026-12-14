@@ -38,18 +38,18 @@ function createSVGInlineRect(
 
 export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
   _toSVG(this: TextSVGExportMixin & FabricText): string[] {
-    const offsets = this._getSVGLeftTopOffsets(),
-      textAndBg = this._getSVGTextAndBg(offsets.textTop, offsets.textLeft);
+    const offsets = this._getSVGLeftTopOffsets();
+    const textAndBg = this._getSVGTextAndBg(offsets.textTop, offsets.textLeft);
     return this._wrapSVGTextAndBg(textAndBg);
   }
 
   toSVG(this: TextSVGExportMixin & FabricText, reviver?: TSVGReviver): string {
     const textSvg = this._createBaseSVGMarkup(this._toSVG(), {
-        reviver,
-        noStyle: true,
-        withShadow: true,
-      }),
-      path = this.path;
+      reviver,
+      noStyle: true,
+      withShadow: true,
+    });
+    const path = this.path;
     if (path) {
       return (
         textSvg +
@@ -81,8 +81,8 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       textBgRects: string[];
     },
   ) {
-    const noShadow = true,
-      textDecoration = this.getSvgTextDecoration(this);
+    const noShadow = true;
+    const textDecoration = this.getSvgTextDecoration(this);
     return [
       textBgRects.join(''),
       '\t\t<text xml:space="preserve" ',
@@ -113,10 +113,10 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     textTopOffset: number,
     textLeftOffset: number,
   ) {
-    const textSpans: string[] = [],
-      textBgRects: string[] = [];
-    let height = textTopOffset,
-      lineOffset;
+    const textSpans: string[] = [];
+    const textBgRects: string[] = [];
+    let height = textTopOffset;
+    let lineOffset;
 
     // bounding-box background
     this.backgroundColor &&
@@ -169,13 +169,13 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
   ) {
     const numFractionDigit = config.NUM_FRACTION_DIGITS;
     const styleProps = this.getSvgSpanStyles(
-        styleDecl,
-        char !== char.trim() || !!char.match(multipleSpacesRegex),
-      ),
-      fillStyles = styleProps ? `style="${styleProps}" ` : '',
-      dy = styleDecl.deltaY,
-      dySpan = dy ? ` dy="${toFixed(dy, numFractionDigit)}" ` : '',
-      { angle, renderLeft, renderTop, width } = charBox;
+      styleDecl,
+      char !== char.trim() || !!char.match(multipleSpacesRegex),
+    );
+    const fillStyles = styleProps ? `style="${styleProps}" ` : '';
+    const dy = styleDecl.deltaY;
+    const dySpan = dy ? ` dy="${toFixed(dy, numFractionDigit)}" ` : '';
+    const { angle, renderLeft, renderTop, width } = charBox;
     let angleAttr = '';
     if (renderLeft !== undefined) {
       const wBy2 = width / 2;
@@ -202,16 +202,16 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     textLeftOffset: number,
     textTopOffset: number,
   ) {
-    const lineHeight = this.getHeightOfLine(lineIndex),
-      isJustify = this.textAlign.includes(JUSTIFY),
-      line = this._textLines[lineIndex];
-    let actualStyle,
-      nextStyle,
-      charsToRender = '',
-      charBox,
-      style,
-      boxWidth = 0,
-      timeToRender;
+    const lineHeight = this.getHeightOfLine(lineIndex);
+    const isJustify = this.textAlign.includes(JUSTIFY);
+    const line = this._textLines[lineIndex];
+    let actualStyle;
+    let nextStyle;
+    let charsToRender = '';
+    let charBox;
+    let style;
+    let boxWidth = 0;
+    let timeToRender;
 
     textTopOffset +=
       (lineHeight * (1 - this._fontSizeFraction)) / this.lineHeight;
@@ -267,12 +267,12 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     leftOffset: number,
     textTopOffset: number,
   ) {
-    const line = this._textLines[i],
-      heightOfLine = this.getHeightOfLine(i) / this.lineHeight;
-    let boxWidth = 0,
-      boxStart = 0,
-      currentColor,
-      lastColor = this.getValueOfPropertyAt(i, 0, 'textBackgroundColor');
+    const line = this._textLines[i];
+    const heightOfLine = this.getHeightOfLine(i) / this.lineHeight;
+    let boxWidth = 0;
+    let boxStart = 0;
+    let currentColor;
+    let lastColor = this.getValueOfPropertyAt(i, 0, 'textBackgroundColor');
     for (let j = 0; j < line.length; j++) {
       const { left, width, kernedWidth } = this.__charBounds[i][j];
       currentColor = this.getValueOfPropertyAt(i, j, 'textBackgroundColor');

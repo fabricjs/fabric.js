@@ -95,9 +95,9 @@ export class PencilBrush extends BaseBrush {
         this.canvas.clearContext(this.canvas.contextTop);
         this._render();
       } else {
-        const points = this._points,
-          length = points.length,
-          ctx = this.canvas.contextTop;
+        const points = this._points;
+        const length = points.length;
+        const ctx = this.canvas.contextTop;
         // draw the curve update
         this._saveAndTransform(ctx);
         if (this.oldEnd) {
@@ -175,8 +175,8 @@ export class PencilBrush extends BaseBrush {
    * @param {CanvasRenderingContext2D} [ctx]
    */
   _render(ctx: CanvasRenderingContext2D = this.canvas.contextTop) {
-    let p1 = this._points[0],
-      p2 = this._points[1];
+    let p1 = this._points[0];
+    let p2 = this._points[1];
     this._saveAndTransform(ctx);
     ctx.beginPath();
     //if we only have 2 points in the path and they are the same
@@ -245,12 +245,12 @@ export class PencilBrush extends BaseBrush {
     if (points.length <= 2) {
       return points;
     }
-    let lastPoint = points[0],
-      cDistance;
-    const zoom = this.canvas.getZoom(),
-      adjustedDistance = Math.pow(distance / zoom, 2),
-      l = points.length - 1,
-      newPoints = [lastPoint];
+    let lastPoint = points[0];
+    let cDistance;
+    const zoom = this.canvas.getZoom();
+    const adjustedDistance = Math.pow(distance / zoom, 2);
+    const l = points.length - 1;
+    const newPoints = [lastPoint];
     // TODO investigate why this is not i < l
     for (let i = 1; i < l - 1; i++) {
       cDistance =

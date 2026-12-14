@@ -170,9 +170,9 @@ export abstract class ITextClickBehavior<
    * @param {TPointerEvent} e Event object
    */
   setCursorByClick(e: TPointerEvent) {
-    const newSelection = this.getSelectionStartFromPointer(e),
-      start = this.selectionStart,
-      end = this.selectionEnd;
+    const newSelection = this.getSelectionStartFromPointer(e);
+    const start = this.selectionStart;
+    const end = this.selectionEnd;
     if (e.shiftKey) {
       this.setSelectionStartEndWithShift(start, end, newSelection);
     } else {
@@ -194,9 +194,9 @@ export abstract class ITextClickBehavior<
     const mouseOffset = this.canvas!.getScenePoint(e)
       .transform(invertTransform(this.calcTransformMatrix()))
       .add(new Point(-this._getLeftOffset(), -this._getTopOffset()));
-    let height = 0,
-      charIndex = 0,
-      lineIndex = 0;
+    let height = 0;
+    let charIndex = 0;
+    let lineIndex = 0;
 
     for (let i = 0; i < this._textLines.length; i++) {
       if (height <= mouseOffset.y) {
