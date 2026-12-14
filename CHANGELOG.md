@@ -3,6 +3,7 @@
 ## [next]
 
 - refactor(website): use scoped Fabric.js packages in docs and demos [#11282](https://github.com/fabricjs/fabric.js/pull/11282)
+- ci: pin pnpm setup action [#11281](https://github.com/fabricjs/fabric.js/pull/11281)
 - docs(group): explain how to enable subTargetCheck at runtime [#11218](https://github.com/fabricjs/fabric.js/pull/11218)
 - fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
 - Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
