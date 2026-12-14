@@ -11,20 +11,28 @@ import { Textbox } from '../Textbox';
 const keybEventShiftFalse = { shiftKey: false } as KeyboardEvent;
 const keybEventShiftTrue = { shiftKey: true } as KeyboardEvent;
 
+const selectAllEvent = (modifier: 'ctrlKey' | 'metaKey') =>
+  new (getFabricWindow().KeyboardEvent)('keydown', {
+    keyCode: 65,
+    [modifier]: true,
+  });
+
+const textArgs = [
+  'select this text',
+  { fontSize: 24, selectionColor: 'red' },
+] as const;
+
 describe.each([
-  { name: 'IText', TextClass: IText },
-  { name: 'Textbox', TextClass: Textbox },
-])('$name select-all highlight', ({ TextClass }) => {
+  { name: 'IText', createText: () => new IText(...textArgs) },
+  { name: 'Textbox', createText: () => new Textbox(...textArgs) },
+])('$name select-all highlight', ({ createText }) => {
   describe.each([true, false])('objectCaching=%s', (objectCaching) => {
     describe.each([true, false])('clipPath=%s', (clipped) => {
       test.each(['ctrlKey', 'metaKey'] as const)(
         'preserves grouped selection after %s+A',
         async (modifier) => {
           const canvas = new Canvas(undefined, { width: 300, height: 150 });
-          const text: IText = new TextClass('select this text', {
-            fontSize: 24,
-            selectionColor: 'red',
-          });
+          const text = createText();
           const group = new Group([text], {
             left: 20,
             top: 20,
@@ -42,12 +50,7 @@ describe.each([
             text.abortCursorAnimation();
             canvas.renderAll();
             const requestRender = vi.spyOn(canvas, 'requestRenderAll');
-            text.onKeyDown({
-              keyCode: 65,
-              [modifier]: true,
-              stopImmediatePropagation: noop,
-              preventDefault: noop,
-            } as KeyboardEvent);
+            text.onKeyDown(selectAllEvent(modifier));
 
             expect(text.getSelectedText()).toBe(text.text);
             await new Promise<void>((resolve) =>
@@ -81,12 +84,7 @@ describe('IText select-all redraw', () => {
         canvas.renderAll();
         Object.assign(text, { inCompositionMode: true });
         const requestRender = vi.spyOn(canvas, 'requestRenderAll');
-        text.onKeyDown({
-          keyCode: 65,
-          [modifier]: true,
-          stopImmediatePropagation: noop,
-          preventDefault: noop,
-        } as KeyboardEvent);
+        text.onKeyDown(selectAllEvent(modifier));
         expect(text).toHaveProperty('inCompositionMode', false);
         expect(text.getSelectedText()).toBe(text.text);
         expect(requestRender).not.toHaveBeenCalled();
