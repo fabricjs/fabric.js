@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
+- ci: pin pnpm setup action [#11281](https://github.com/fabricjs/fabric.js/pull/11281)
 - docs(group): explain how to enable subTargetCheck at runtime [#11218](https://github.com/fabricjs/fabric.js/pull/11218)
 - fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
 - Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
