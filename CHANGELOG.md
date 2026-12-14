@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- fix(filters): reset the 2d target canvas size before filtering again [#11164](https://github.com/fabricjs/fabric.js/pull/11164)
 - fix(IText): preserve select-all highlights in cached groups [#11116](https://github.com/fabricjs/fabric.js/pull/11116)
 - ci: pin pnpm setup action [#11281](https://github.com/fabricjs/fabric.js/pull/11281)
 - docs(group): explain how to enable subTargetCheck at runtime [#11218](https://github.com/fabricjs/fabric.js/pull/11218)
