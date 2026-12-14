@@ -750,6 +750,15 @@
 
     fabric.cssRules[svgUid] = fabric.getCSSRules(doc);
     assert.deepEqual(fabric.cssRules[svgUid], expectedObject);
+
+    var svg = new fabric.window.DOMParser().parseFromString(
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>constructor {} __proto__ {}</style></svg>',
+      'text/xml'
+    );
+    var rules = fabric.getCSSRules(svg);
+    assert.strictEqual(Object.getPrototypeOf(rules), Object.prototype);
+    assert.ok(Object.prototype.hasOwnProperty.call(rules, 'constructor'));
+    assert.ok(Object.prototype.hasOwnProperty.call(rules, '__proto__'));
   });
 
   QUnit.test('parseSVGFromString with nested clippath', function(assert) {

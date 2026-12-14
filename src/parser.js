@@ -1025,11 +1025,17 @@
             if (_rule === '') {
               return;
             }
-            if (allRules[_rule]) {
+            if (Object.prototype.hasOwnProperty.call(allRules, _rule)) {
               fabric.util.object.extend(allRules[_rule], ruleObj);
             }
             else {
-              allRules[_rule] = fabric.util.object.clone(ruleObj);
+              // Define selectors as own data properties, even if they match a prototype key.
+              Object.defineProperty(allRules, _rule, {
+                value: fabric.util.object.clone(ruleObj),
+                configurable: true,
+                enumerable: true,
+                writable: true
+              });
             }
           });
         });
