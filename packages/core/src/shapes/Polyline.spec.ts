@@ -24,6 +24,33 @@ const REFERENCE_OBJECT = createReferenceObject('Polyline', {
 
 describe('Polyline', () => {
   describe('_calcDimensions and pathOffset', () => {
+    it.each([false, true])(
+      'updates bounds after replacing points with exactBoundingBox=%s',
+      (exactBoundingBox) => {
+        const polyline = new Polyline(points, {
+          exactBoundingBox,
+          left: 40,
+          top: 50,
+          strokeWidth: 0,
+        });
+
+        polyline.set('points', [
+          { x: 10, y: 10 },
+          { x: 42, y: 10 },
+          { x: 42, y: 28 },
+        ]);
+        polyline.setCoords();
+
+        expect(polyline.pathOffset).toEqual(new Point(26, 19));
+        expect(polyline.getBoundingRect()).toEqual({
+          left: 24,
+          top: 41,
+          width: 32,
+          height: 18,
+        });
+      },
+    );
+
     it('returns dimensions of the polyline regardless of transform or strokeWidth', () => {
       const polyline = new Polyline(points, {
         scaleX: 2,
