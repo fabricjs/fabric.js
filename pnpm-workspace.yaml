@@ -15,7 +15,7 @@ overrides:
   '@napi-rs/wasm-runtime@1.2.4>@emnapi/runtime': 1.11.3
 
 catalog:
-  '@playwright/test': 1.64.1
+  '@playwright/test': 1.66.0
   '@types/jsdom': 21.1.7
   '@types/node': 26.6.11
   canvas: 3.2.3
