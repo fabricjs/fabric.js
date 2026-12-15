@@ -3,6 +3,9 @@
 ## [next]
 
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- chore(deps-dev): bump oxlint-tsgolint from 7.0.2005 to 7.0.2009 [#11286](https://github.com/fabricjs/fabric.js/pull/11286)
+- chore(deps): bump @playwright/test from 1.64.1 to 1.66.0 [#11287](https://github.com/fabricjs/fabric.js/pull/11287)
+- fix(canvas): do not paint a selected group child twice [#11182](https://github.com/fabricjs/fabric.js/pull/11182)
 - fix(filters): reset the 2d target canvas size before filtering again [#11164](https://github.com/fabricjs/fabric.js/pull/11164)
 - fix(IText): preserve select-all highlights in cached groups [#11116](https://github.com/fabricjs/fabric.js/pull/11116)
 - ci: pin pnpm setup action [#11281](https://github.com/fabricjs/fabric.js/pull/11281)
