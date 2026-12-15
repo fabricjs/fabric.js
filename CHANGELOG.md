@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump the node-canvas group with 2 updates [#11284](https://github.com/fabricjs/fabric.js/pull/11284)
 - fix(canvas): do not paint a selected group child twice [#11182](https://github.com/fabricjs/fabric.js/pull/11182)
 - fix(filters): reset the 2d target canvas size before filtering again [#11164](https://github.com/fabricjs/fabric.js/pull/11164)
 - fix(IText): preserve select-all highlights in cached groups [#11116](https://github.com/fabricjs/fabric.js/pull/11116)
