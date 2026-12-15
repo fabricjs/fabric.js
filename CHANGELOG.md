@@ -3,6 +3,8 @@
 ## [next]
 
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- chore(deps): bump the astro group across 1 directory with 5 updates [#11283](https://github.com/fabricjs/fabric.js/pull/11283)
+- chore(deps-dev): bump vite from 8.4.1 to 8.4.2 in the vite group across 1 directory [#11285](https://github.com/fabricjs/fabric.js/pull/11285)
 - chore(deps-dev): bump oxlint-tsgolint from 7.0.2005 to 7.0.2009 [#11286](https://github.com/fabricjs/fabric.js/pull/11286)
 - chore(deps): bump @playwright/test from 1.64.1 to 1.66.0 [#11287](https://github.com/fabricjs/fabric.js/pull/11287)
 - fix(canvas): do not paint a selected group child twice [#11182](https://github.com/fabricjs/fabric.js/pull/11182)
