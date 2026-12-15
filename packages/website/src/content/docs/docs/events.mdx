@@ -100,6 +100,18 @@ As an example the `mouse:down` event will have:
 - `subTargets` an array of objects that were hit by the event, possibly empty, if the target has children
 - `transform` the current ongoing transform action (if any, like scaling for example)
 
+To include a group's children in `subTargets`, enable `subTargetCheck` on the group.
+While this option is off, the group skips coordinate updates for its children.
+If you enable it on an existing group, call `group.setCoords()` right after the change.
+
+```ts
+group.set({ subTargetCheck: true });
+group.setCoords();
+```
+
+By default, the group remains the event's `target`. If the group also has `interactive`
+enabled, refreshing the coordinates lets you select the child on the first click.
+
 ### Events list
 
 There isn't an hand curated even list with descriptions and data passed in the argument.
