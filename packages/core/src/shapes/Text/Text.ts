@@ -650,12 +650,19 @@ export class FabricText<
   }
 
   /**
-   * Decorations clear the shadow from the context once drawn, so glyphs painted
-   * after them would cast none: render through a cache so everything casts it.
+   * Only three composite operations preserve the result of painting overlapping
+   * text passes separately at full opacity. Composite the rest in one pass.
+   * Decorations clear the shadow from the context once drawn, so glyphs
+   * painted after them would cast none without a cache.
    */
   needsItsOwnCache() {
+    const { globalCompositeOperation } = this;
     return (
       super.needsItsOwnCache() ||
+      (!!globalCompositeOperation &&
+        globalCompositeOperation !== 'source-over' &&
+        globalCompositeOperation !== 'source-atop' &&
+        globalCompositeOperation !== 'destination-out') ||
       (!!this.shadow &&
         (this.underline ||
           this.overline ||

@@ -3,6 +3,31 @@
 ## [next]
 
 - fix(text): keep custom style properties in stylesToArray [#11207](https://github.com/fabricjs/fabric.js/pull/11207)
+- test(canvas): cover native drag from a custom object [#11290](https://github.com/fabricjs/fabric.js/pull/11290)
+- fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
+- fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
+- chore(deps): bump the astro group across 1 directory with 5 updates [#11283](https://github.com/fabricjs/fabric.js/pull/11283)
+- chore(deps-dev): bump vite from 8.4.1 to 8.4.2 in the vite group across 1 directory [#11285](https://github.com/fabricjs/fabric.js/pull/11285)
+- chore(deps-dev): bump oxlint-tsgolint from 7.0.2005 to 7.0.2009 [#11286](https://github.com/fabricjs/fabric.js/pull/11286)
+- chore(deps): bump @playwright/test from 1.64.1 to 1.66.0 [#11287](https://github.com/fabricjs/fabric.js/pull/11287)
+- fix(canvas): do not paint a selected group child twice [#11182](https://github.com/fabricjs/fabric.js/pull/11182)
+- fix(filters): reset the 2d target canvas size before filtering again [#11164](https://github.com/fabricjs/fabric.js/pull/11164)
+- fix(IText): preserve select-all highlights in cached groups [#11116](https://github.com/fabricjs/fabric.js/pull/11116)
+- ci: pin pnpm setup action [#11281](https://github.com/fabricjs/fabric.js/pull/11281)
+- docs(group): explain how to enable subTargetCheck at runtime [#11218](https://github.com/fabricjs/fabric.js/pull/11218)
+- fix(IText): stop throwing on Ctrl/Cmd+X keyup [#11206](https://github.com/fabricjs/fabric.js/pull/11206)
+- Guard against null SVG image objects before gradient resolution [#11234](https://github.com/fabricjs/fabric.js/pull/11234)
+- docs(): fix dead gotchas link in the pull request template [#11226](https://github.com/fabricjs/fabric.js/pull/11226)
+- docs(): add a loadFromJSON failure and cancellation recipe [#11195](https://github.com/fabricjs/fabric.js/pull/11195)
+
+## [7.5.0-beta.2]
+
+- chore(release): Version 750 beta2 [#11278](https://github.com/fabricjs/fabric.js/pull/11278)
+- ci: publish GitHub prereleases to npm beta [#11277](https://github.com/fabricjs/fabric.js/pull/11277)
+- fix(svg): escape background and overlay colors and paint references in SVG export [GHSA-rqmw-vqr5-gp3g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-rqmw-vqr5-gp3g)
+- fix(svg): escape canvas dimensions, view boxes, and circle arc radii, and validate the XML encoding name [GHSA-ffxm-2fv9-432f](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-ffxm-2fv9-432f)
+- fix(svg): use fixed SVG element names for Polyline and Polygon [GHSA-j2wq-j4g6-qmc6](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-j2wq-j4g6-qmc6)
+- fix(svg): apply `resourceValidator` to SVG URLs and embedded images [GHSA-4pvj-57gw-458g](https://github.com/fabricjs/fabric.js/security/advisories/GHSA-4pvj-57gw-458g)
 - fix: preserve fixed group bounds during manual layout [#11237](https://github.com/fabricjs/fabric.js/pull/11237)
 - fix(Intersection): count a ray through a polygon vertex once in isPointInPolygon [#11271](https://github.com/fabricjs/fabric.js/pull/11271)
 - fix(export): keep absolute clip paths in place [#11254](https://github.com/fabricjs/fabric.js/pull/11254)
