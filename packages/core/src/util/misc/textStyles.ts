@@ -99,10 +99,10 @@ export const stylesFromArray = (
     // clone to prevent mutation
     return cloneStyles(styles);
   }
-  const textLines = text.split(reNewline),
-    stylesObject: TextStyle = {};
-  let charIndex = -1,
-    styleIndex = 0;
+  const textLines = text.split(reNewline);
+  const stylesObject: TextStyle = {};
+  let charIndex = -1;
+  let styleIndex = 0;
   //loop through each textLine
   for (let i = 0; i < textLines.length; i++) {
     const chars = graphemeSplit(textLines[i]);

@@ -180,9 +180,9 @@ export class InteractiveFabricObject<
   _updateCacheCanvas() {
     const targetCanvas = this.canvas;
     if (this.noScaleCache && targetCanvas && targetCanvas._currentTransform) {
-      const transform = targetCanvas._currentTransform,
-        target = transform.target,
-        action = transform.action;
+      const transform = targetCanvas._currentTransform;
+      const target = transform.target;
+      const action = transform.action;
       if (
         this === (target as unknown as this) &&
         action &&
@@ -256,34 +256,34 @@ export class InteractiveFabricObject<
    * @return {Record<string, TOCoord>}
    */
   calcOCoords(): Record<string, TOCoord> {
-    const vpt = this.getViewportTransform(),
-      vptScaleX = calcPlaneZoom(vpt),
-      vptScaleY = calcPlaneScaleY(vpt),
-      center = this.getCenterPoint(),
-      tMatrix = createTranslateMatrix(center.x, center.y),
-      rMatrix = createRotateMatrix({
-        angle: this.getTotalAngle() - (!!this.group && this.flipX ? 180 : 0),
-      }),
-      positionMatrix = multiplyTransformMatrices(tMatrix, rMatrix),
-      startMatrix = multiplyTransformMatrices(vpt, positionMatrix),
-      finalMatrix = multiplyTransformMatrices(startMatrix, [
-        1 / vptScaleX,
-        0,
-        0,
-        1 / vptScaleY,
-        0,
-        0,
-      ]),
-      transformOptions = this.group
-        ? qrDecompose(this.calcTransformMatrix())
-        : undefined;
+    const vpt = this.getViewportTransform();
+    const vptScaleX = calcPlaneZoom(vpt);
+    const vptScaleY = calcPlaneScaleY(vpt);
+    const center = this.getCenterPoint();
+    const tMatrix = createTranslateMatrix(center.x, center.y);
+    const rMatrix = createRotateMatrix({
+      angle: this.getTotalAngle() - (!!this.group && this.flipX ? 180 : 0),
+    });
+    const positionMatrix = multiplyTransformMatrices(tMatrix, rMatrix);
+    const startMatrix = multiplyTransformMatrices(vpt, positionMatrix);
+    const finalMatrix = multiplyTransformMatrices(startMatrix, [
+      1 / vptScaleX,
+      0,
+      0,
+      1 / vptScaleY,
+      0,
+      0,
+    ]);
+    const transformOptions = this.group
+      ? qrDecompose(this.calcTransformMatrix())
+      : undefined;
     // decomposing could bring negative scaling and `_calculateCurrentDimensions` can't take it
     if (transformOptions) {
       transformOptions.scaleX = Math.abs(transformOptions.scaleX);
       transformOptions.scaleY = Math.abs(transformOptions.scaleY);
     }
-    const dim = this._calculateCurrentDimensions(transformOptions),
-      coords: Record<string, TOCoord> = {};
+    const dim = this._calculateCurrentDimensions(transformOptions);
+    const coords: Record<string, TOCoord> = {};
 
     this.forEachControl((control, key) => {
       const position = control.positionHandler(dim, finalMatrix, this, control);
@@ -385,9 +385,9 @@ export class InteractiveFabricObject<
       return;
     }
     ctx.save();
-    const center = this.getRelativeCenterPoint(),
-      wh = this._calculateCurrentDimensions(),
-      vpt = this.getViewportTransform();
+    const center = this.getRelativeCenterPoint();
+    const wh = this._calculateCurrentDimensions();
+    const vpt = this.getViewportTransform();
     ctx.translate(center.x, center.y);
     ctx.scale(1 / vpt[0], 1 / vpt[3]);
     ctx.rotate(degreesToRadians(this.angle));
@@ -447,9 +447,9 @@ export class InteractiveFabricObject<
       hasControls,
       ...styleOverride,
     };
-    const vpt = this.getViewportTransform(),
-      shouldDrawBorders = styleOptions.hasBorders,
-      shouldDrawControls = styleOptions.hasControls;
+    const vpt = this.getViewportTransform();
+    const shouldDrawBorders = styleOptions.hasBorders;
+    const shouldDrawControls = styleOptions.hasControls;
     const matrix = multiplyTransformMatrices(vpt, this.calcTransformMatrix());
     const options = qrDecompose(matrix);
     ctx.save();
@@ -493,18 +493,18 @@ export class InteractiveFabricObject<
     let size;
     if ((styleOverride && styleOverride.forActiveSelection) || this.group) {
       const bbox = sizeAfterTransform(
-          this.width,
-          this.height,
-          calcDimensionsMatrix(options),
-        ),
-        stroke = this.isStrokeAccountedForInDimensions()
-          ? ZERO
-          : (this.strokeUniform
-              ? new Point().scalarAdd(this.canvas ? this.canvas.getZoom() : 1)
-              : // this is extremely confusing. options comes from the upper function
-                // and is the qrDecompose of a matrix that takes in account zoom too
-                new Point(options.scaleX, options.scaleY)
-            ).scalarMultiply(this.strokeWidth);
+        this.width,
+        this.height,
+        calcDimensionsMatrix(options),
+      );
+      const stroke = this.isStrokeAccountedForInDimensions()
+        ? ZERO
+        : (this.strokeUniform
+            ? new Point().scalarAdd(this.canvas ? this.canvas.getZoom() : 1)
+            : // this is extremely confusing. options comes from the upper function
+              // and is the qrDecompose of a matrix that takes in account zoom too
+              new Point(options.scaleX, options.scaleY)
+          ).scalarMultiply(this.strokeWidth);
       size = bbox
         .add(stroke)
         .scalarAdd(this.borderScaleFactor)
@@ -649,8 +649,8 @@ export class InteractiveFabricObject<
     ctx.transform(v[0], v[1], v[2], v[3], v[4], v[5]);
     this.transform(ctx);
     // we add 4 pixel, to be sure to do not leave any pixel out
-    const width = this.width + 4,
-      height = this.height + 4;
+    const width = this.width + 4;
+    const height = this.height + 4;
     ctx.clearRect(-width / 2, -height / 2, width, height);
 
     restoreManually || ctx.restore();
