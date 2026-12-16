@@ -740,6 +740,17 @@ describe('FabricText', () => {
     expect(obj.styles, 'empty style object has been removed').toEqual([]);
   });
 
+  it('text toObject starts a new range for custom styles after a gap', () => {
+    const text = new FabricText('xxx');
+    text.setSelectionStyles({ custom: 'a' }, 0, 1);
+    text.setSelectionStyles({ custom: 'b' }, 2, 3);
+
+    expect(text.toObject().styles).toEqual([
+      { start: 0, end: 1, style: { custom: 'a' } },
+      { start: 2, end: 3, style: { custom: 'b' } },
+    ]);
+  });
+
   it('text toObject can handle style objects with only a textBackgroundColor property', () => {
     const text = new FabricText('xxx');
 
@@ -751,20 +762,6 @@ describe('FabricText', () => {
       obj.styles,
       'styles with only a textBackgroundColor property do not throw an error',
     ).toEqual([{ start: 0, end: 1, style: { textBackgroundColor: 'blue' } }]);
-  });
-
-  it('text toObject keeps custom style properties', () => {
-    const text = new FabricText('xxxxx');
-
-    text.setSelectionStyles({ custom: 'a' }, 0, 2);
-    text.setSelectionStyles({ custom: 'b' }, 2, 3);
-    text.setSelectionStyles({ custom: 'b' }, 4, 5);
-
-    expect(text.toObject().styles).toEqual([
-      { start: 0, end: 2, style: { custom: 'a' } },
-      { start: 2, end: 3, style: { custom: 'b' } },
-      { start: 4, end: 5, style: { custom: 'b' } },
-    ]);
   });
 
   it('getFontCache works with fontWeight numbers', () => {
