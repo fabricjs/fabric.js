@@ -380,9 +380,11 @@ describe('Path', () => {
     const positionedPath = await Path.fromElement(elPath, {
       left: 10,
       top: 20,
+      fill: 'green',
     });
     expect(positionedPath.left, 'left should come from path bbox').toBe(200);
     expect(positionedPath.top, 'top should come from path bbox').toBe(200);
+    expect(positionedPath.fill, 'fill should come from options').toBe('green');
 
     elPath.setAttribute('transform', 'rotate(90)');
 
