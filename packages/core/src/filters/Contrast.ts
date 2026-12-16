@@ -49,8 +49,8 @@ export class Contrast extends BaseFilter<'Contrast', ContrastOwnProps> {
    * @param {ImageData} options.imageData The Uint8Array to be filtered.
    */
   applyTo2d({ imageData: { data } }: T2DPipelineState) {
-    const contrast = Math.floor(this.contrast * 255),
-      contrastF = (259 * (contrast + 255)) / (255 * (259 - contrast));
+    const contrast = Math.floor(this.contrast * 255);
+    const contrastF = (259 * (contrast + 255)) / (255 * (259 - contrast));
 
     for (let i = 0; i < data.length; i += 4) {
       data[i] = contrastF * (data[i] - 128) + 128;

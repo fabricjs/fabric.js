@@ -159,12 +159,14 @@ export class Rect<
    */
   _toSVG() {
     const { width, height, rx, ry } = this;
+    const rxRy =
+      rx || ry ? ` rx="${escapeXml(rx || 0)}" ry="${escapeXml(ry || 0)}"` : '';
     return [
       '<rect ',
       'COMMON_PARTS',
       `x="${-width / 2}" y="${
         -height / 2
-      }" rx="${escapeXml(rx)}" ry="${escapeXml(ry)}" width="${escapeXml(width)}" height="${escapeXml(height)}" />\n`,
+      }"${rxRy} width="${escapeXml(width)}" height="${escapeXml(height)}" />\n`,
     ];
   }
 

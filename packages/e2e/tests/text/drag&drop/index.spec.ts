@@ -515,3 +515,29 @@ test('Drag Image B', async ({ page }) => {
     });
   });
 });
+
+test('drag text from a rectangle with custom drag handlers to a textarea', async ({
+  page,
+  canvasUtil,
+}) => {
+  await canvasUtil.executeInBrowser((canvas) => {
+    const rect = new window.fabric.Rect({
+      left: 150,
+      top: 400,
+      width: 100,
+      height: 60,
+    });
+    rect.shouldStartDragging = () => true;
+    rect.onDragStart = (e) => {
+      e.dataTransfer!.setData('text/plain', 'rectangle');
+      return true;
+    };
+    canvas.add(rect);
+  });
+
+  const textarea = page.locator('#textarea');
+  await canvasUtil.upperCanvas.dragTo(textarea, {
+    sourcePosition: { x: 150, y: 400 },
+  });
+  await expect(textarea).toHaveValue('rectangle');
+});

@@ -1,4 +1,6 @@
 import { config } from '../config';
+import { iMatrix } from '../constants';
+import type { XY } from '../Point';
 import type { Abortable, TCrossOrigin, TMat2D, TSize } from '../typedefs';
 import { ifNaN } from '../util/internals/ifNaN';
 import { uid } from '../util/internals/uid';
@@ -13,6 +15,13 @@ import type {
 } from './types';
 import { log } from '../util/internals/console';
 import { escapeXml } from '../util/lang_string';
+
+const hasSource = (pattern: Pattern) =>
+  pattern.source &&
+  (!pattern.isImageSource() ||
+    (pattern.source.complete &&
+      pattern.source.naturalWidth !== 0 &&
+      pattern.source.naturalHeight !== 0));
 
 /**
  * @see {@link http://fabric5.fabricjs.com/patterns demo}
@@ -124,19 +133,42 @@ export class Pattern {
    * @return {CanvasPattern}
    */
   toLive(ctx: CanvasRenderingContext2D): CanvasPattern | null {
-    if (
-      // if the image failed to load, return, and allow rest to continue loading
-      !this.source ||
-      // if an image
-      (this.isImageSource() &&
-        (!this.source.complete ||
-          this.source.naturalWidth === 0 ||
-          this.source.naturalHeight === 0))
-    ) {
-      return null;
-    }
+    return hasSource(this) ? ctx.createPattern(this.source, this.repeat) : null;
+  }
 
-    return ctx.createPattern(this.source, this.repeat)!;
+  /**
+   * Return undefined for an unavailable source and null when the stroke
+   * needs rasterization to preserve opacity or one-axis repeat.
+   */
+  toLiveTransformed(
+    ctx: CanvasRenderingContext2D,
+    { width, height }: TSize,
+    scale?: XY,
+  ): CanvasPattern | null | undefined {
+    if (
+      ctx.globalAlpha < 1 ||
+      this.repeat === 'repeat-x' ||
+      this.repeat === 'repeat-y'
+    ) {
+      return hasSource(this) ? null : undefined;
+    }
+    const pattern = this.toLive(ctx);
+    if (!pattern) {
+      return;
+    }
+    // Reuse a detached matrix of the type expected by this canvas backend.
+    const matrix = ctx.getTransform();
+    const m = this.patternTransform ?? iMatrix;
+    const sx = scale?.x ?? 1;
+    const sy = scale?.y ?? 1;
+    matrix.a = m[0] * sx;
+    matrix.b = m[1] * sy;
+    matrix.c = m[2] * sx;
+    matrix.d = m[3] * sy;
+    matrix.e = (this.offsetX - width / 2) * sx + m[4] * sx;
+    matrix.f = (this.offsetY - height / 2) * sy + m[5] * sy;
+    pattern.setTransform(matrix);
+    return pattern;
   }
 
   /**
@@ -165,17 +197,17 @@ export class Pattern {
    * Returns SVG representation of a pattern
    */
   toSVG({ width, height }: TSize): string {
-    const { source: patternSource, repeat, id } = this,
-      patternOffsetX = ifNaN(this.offsetX / width, 0),
-      patternOffsetY = ifNaN(this.offsetY / height, 0),
-      patternWidth =
-        repeat === 'repeat-y' || repeat === 'no-repeat'
-          ? 1 + Math.abs(patternOffsetX || 0)
-          : ifNaN((patternSource as HTMLImageElement).width / width, 0),
-      patternHeight =
-        repeat === 'repeat-x' || repeat === 'no-repeat'
-          ? 1 + Math.abs(patternOffsetY || 0)
-          : ifNaN((patternSource as HTMLImageElement).height / height, 0);
+    const { source: patternSource, repeat, id } = this;
+    const patternOffsetX = ifNaN(this.offsetX / width, 0);
+    const patternOffsetY = ifNaN(this.offsetY / height, 0);
+    const patternWidth =
+      repeat === 'repeat-y' || repeat === 'no-repeat'
+        ? 1 + Math.abs(patternOffsetX || 0)
+        : ifNaN((patternSource as HTMLImageElement).width / width, 0);
+    const patternHeight =
+      repeat === 'repeat-x' || repeat === 'no-repeat'
+        ? 1 + Math.abs(patternOffsetY || 0)
+        : ifNaN((patternSource as HTMLImageElement).height / height, 0);
 
     return [
       `<pattern id="SVGID_${escapeXml(id)}" x="${patternOffsetX}" y="${patternOffsetY}" width="${patternWidth}" height="${patternHeight}">`,

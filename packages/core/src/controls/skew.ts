@@ -93,30 +93,30 @@ function skewObject(
   { target, ex, ey, skewingSide, ...transform }: SkewTransform,
   pointer: Point,
 ) {
-  const { skew: skewKey } = AXIS_KEYS[axis],
-    offset = pointer
-      .subtract(new Point(ex, ey))
-      .divide(new Point(target.scaleX, target.scaleY))[axis],
-    skewingBefore = target[skewKey],
-    skewingStart = transform[skewKey],
-    shearingStart = Math.tan(degreesToRadians(skewingStart)),
-    // let a, b be the size of target
-    // let a' be the value of a after applying skewing
-    // then:
-    // a' = a + b * skewA => skewA = (a' - a) / b
-    // the value b is tricky since skewY is applied before skewX
-    b =
-      axis === 'y'
-        ? target._getTransformedDimensions({
-            scaleX: 1,
-            scaleY: 1,
-            // since skewY is applied before skewX, b (=width) is not affected by skewX
-            skewX: 0,
-          }).x
-        : target._getTransformedDimensions({
-            scaleX: 1,
-            scaleY: 1,
-          }).y;
+  const { skew: skewKey } = AXIS_KEYS[axis];
+  const offset = pointer
+    .subtract(new Point(ex, ey))
+    .divide(new Point(target.scaleX, target.scaleY))[axis];
+  const skewingBefore = target[skewKey];
+  const skewingStart = transform[skewKey];
+  const shearingStart = Math.tan(degreesToRadians(skewingStart));
+  // let a, b be the size of target
+  // let a' be the value of a after applying skewing
+  // then:
+  // a' = a + b * skewA => skewA = (a' - a) / b
+  // the value b is tricky since skewY is applied before skewX
+  const b =
+    axis === 'y'
+      ? target._getTransformedDimensions({
+          scaleX: 1,
+          scaleY: 1,
+          // since skewY is applied before skewX, b (=width) is not affected by skewX
+          skewX: 0,
+        }).x
+      : target._getTransformedDimensions({
+          scaleX: 1,
+          scaleY: 1,
+        }).y;
 
   const shearing =
     (2 * offset * skewingSide) /
@@ -133,10 +133,12 @@ function skewObject(
   if (changed && axis === 'y') {
     // we don't want skewing to affect scaleX
     // so we factor it by the inverse skewing diff to make it seem unchanged to the viewer
-    const { skewX, scaleX } = target,
-      dimBefore = target._getTransformedDimensions({ skewY: skewingBefore }),
-      dimAfter = target._getTransformedDimensions(),
-      compensationFactor = skewX === 0 ? 1 : dimBefore.x / dimAfter.x;
+    const { skewX, scaleX } = target;
+    const dimBefore = target._getTransformedDimensions({
+      skewY: skewingBefore,
+    });
+    const dimAfter = target._getTransformedDimensions();
+    const compensationFactor = skewX === 0 ? 1 : dimBefore.x / dimAfter.x;
     compensationFactor !== 1 &&
       target.set(SCALE_X, compensationFactor * scaleX);
   }
@@ -160,40 +162,40 @@ function skewHandler(
   x: number,
   y: number,
 ) {
-  const { target } = transform,
-    {
-      counterAxis,
-      origin: originKey,
-      lockSkewing: lockSkewingKey,
-      skew: skewKey,
-      flip: flipKey,
-    } = AXIS_KEYS[axis];
+  const { target } = transform;
+  const {
+    counterAxis,
+    origin: originKey,
+    lockSkewing: lockSkewingKey,
+    skew: skewKey,
+    flip: flipKey,
+  } = AXIS_KEYS[axis];
   if (isLocked(target, lockSkewingKey)) {
     return false;
   }
 
   const { origin: counterOriginKey, flip: counterFlipKey } =
-      AXIS_KEYS[counterAxis],
-    counterOriginFactor =
-      resolveOrigin(transform[counterOriginKey]) *
-      (target[counterFlipKey] ? -1 : 1),
-    // if the counter origin is top/left (= -0.5) then we are skewing x/y values on the bottom/right side of target respectively.
-    // if the counter origin is bottom/right (= 0.5) then we are skewing x/y values on the top/left side of target respectively.
-    // skewing direction on the top/left side of target is OPPOSITE to the direction of the movement of the pointer,
-    // so we factor skewing direction by this value.
-    skewingSide = (-Math.sign(counterOriginFactor) *
-      (target[flipKey] ? -1 : 1)) as 1 | -1,
-    skewingDirection =
-      ((target[skewKey] === 0 &&
-        // in case skewing equals 0 we use the pointer offset from target center to determine the direction of skewing
-        getLocalPoint(transform, CENTER, CENTER, x, y)[axis] > 0) ||
-      // in case target has skewing we use that as the direction
-      target[skewKey] > 0
-        ? 1
-        : -1) * skewingSide,
-    // anchor to the opposite side of the skewing direction
-    // normalize value from [-1, 1] to origin value [0, 1]
-    origin = -skewingDirection * 0.5 + 0.5;
+    AXIS_KEYS[counterAxis];
+  const counterOriginFactor =
+    resolveOrigin(transform[counterOriginKey]) *
+    (target[counterFlipKey] ? -1 : 1);
+  // if the counter origin is top/left (= -0.5) then we are skewing x/y values on the bottom/right side of target respectively.
+  // if the counter origin is bottom/right (= 0.5) then we are skewing x/y values on the top/left side of target respectively.
+  // skewing direction on the top/left side of target is OPPOSITE to the direction of the movement of the pointer,
+  // so we factor skewing direction by this value.
+  const skewingSide = (-Math.sign(counterOriginFactor) *
+    (target[flipKey] ? -1 : 1)) as 1 | -1;
+  const skewingDirection =
+    ((target[skewKey] === 0 &&
+      // in case skewing equals 0 we use the pointer offset from target center to determine the direction of skewing
+      getLocalPoint(transform, CENTER, CENTER, x, y)[axis] > 0) ||
+    // in case target has skewing we use that as the direction
+    target[skewKey] > 0
+      ? 1
+      : -1) * skewingSide;
+  // anchor to the opposite side of the skewing direction
+  // normalize value from [-1, 1] to origin value [0, 1]
+  const origin = -skewingDirection * 0.5 + 0.5;
 
   const finalHandler = wrapWithFireEvent<SkewTransform>(
     SKEWING,

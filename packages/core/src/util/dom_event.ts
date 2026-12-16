@@ -13,9 +13,9 @@ function getTouchInfo(event: TouchEvent | MouseEvent): MouseEvent | Touch {
 }
 
 export const getPointer = (event: TPointerEvent): Point => {
-  const element = event.target as HTMLElement,
-    scroll = getScrollLeftTop(element),
-    _evt = getTouchInfo(event);
+  const element = event.target as HTMLElement;
+  const scroll = getScrollLeftTop(element);
+  const _evt = getTouchInfo(event);
   return new Point(_evt.clientX + scroll.left, _evt.clientY + scroll.top);
 };
 

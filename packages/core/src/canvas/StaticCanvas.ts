@@ -130,6 +130,9 @@ export class StaticCanvas<
 
   declare viewportTransform: TMat2D;
 
+  /** Maps original scene coordinates onto an object export canvas. @internal */
+  declare _sourceToExportTransform?: TMat2D;
+
   /**
    * The viewport bounding box in scene plane coordinates, see {@link calcViewportBoundaries}
    */
@@ -377,8 +380,8 @@ export class StaticCanvas<
    */
   zoomToPoint(point: Point, value: number) {
     // TODO: just change the scale, preserve other transformations
-    const before = point,
-      vpt: TMat2D = [...this.viewportTransform];
+    const before = point;
+    const vpt: TMat2D = [...this.viewportTransform];
     const newPoint = transformPoint(point, invertTransform(vpt));
     vpt[0] = value;
     vpt[3] = value;
@@ -498,15 +501,15 @@ export class StaticCanvas<
    * helps to determinate when an object is in the current rendering viewport
    */
   calcViewportBoundaries(): TCornerPoint {
-    const width = this.width,
-      height = this.height,
-      iVpt = invertTransform(this.viewportTransform),
-      a = transformPoint({ x: 0, y: 0 }, iVpt),
-      b = transformPoint({ x: width, y: height }, iVpt),
-      // we don't support vpt flipping
-      // but the code is robust enough to mostly work with flipping
-      min = a.min(b),
-      max = a.max(b);
+    const width = this.width;
+    const height = this.height;
+    const iVpt = invertTransform(this.viewportTransform);
+    const a = transformPoint({ x: 0, y: 0 }, iVpt);
+    const b = transformPoint({ x: width, y: height }, iVpt);
+    // we don't support vpt flipping
+    // but the code is robust enough to mostly work with flipping
+    const min = a.min(b);
+    const max = a.max(b);
     return (this.vptCoords = {
       tl: min,
       tr: new Point(max.x, min.y),
@@ -536,8 +539,8 @@ export class StaticCanvas<
       return;
     }
 
-    const v = this.viewportTransform,
-      path = this.clipPath;
+    const v = this.viewportTransform;
+    const path = this.clipPath;
     this.calcViewportBoundaries();
     this.clearContext(ctx);
     ctx.imageSmoothingEnabled = this.imageSmoothingEnabled;
@@ -619,10 +622,10 @@ export class StaticCanvas<
     ctx: CanvasRenderingContext2D,
     property: 'background' | 'overlay',
   ) {
-    const fill = this[`${property}Color`],
-      object = this[`${property}Image`],
-      v = this.viewportTransform,
-      needsVpt = this[`${property}Vpt`];
+    const fill = this[`${property}Color`];
+    const object = this[`${property}Image`];
+    const v = this.viewportTransform;
+    const needsVpt = this[`${property}Vpt`];
     if (!fill && !object) {
       return;
     }
@@ -867,11 +870,11 @@ export class StaticCanvas<
     methodName: TValidToObjectMethod,
     propertiesToInclude?: string[],
   ) {
-    const data: any = {},
-      bgImage = this.backgroundImage,
-      overlayImage = this.overlayImage,
-      bgColor = this.backgroundColor,
-      overlayColor = this.overlayColor;
+    const data: any = {};
+    const bgImage = this.backgroundImage;
+    const overlayImage = this.overlayImage;
+    const bgColor = this.backgroundColor;
+    const overlayColor = this.overlayColor;
 
     if (isFiller(bgColor)) {
       if (!bgColor.excludeFromExport) {
@@ -920,7 +923,7 @@ export class StaticCanvas<
    * @param {Number} [options.viewBox.y] y-coordinate of viewbox
    * @param {Number} [options.viewBox.width] Width of viewbox
    * @param {Number} [options.viewBox.height] Height of viewbox
-   * @param {String} [options.encoding=UTF-8] Encoding of SVG output
+   * @param {String} [options.encoding=UTF-8] XML encoding name. Supports UTF-8, UTF-16, ISO-8859-1, and base64. Other names fall back to UTF-8.
    * @param {String} [options.width] desired width of svg with or without units
    * @param {String} [options.height] desired height of svg with or without units
    * @param {Function} [reviver] Method for further parsing of svg elements, called after each fabric object converted into svg representation.
@@ -941,7 +944,7 @@ export class StaticCanvas<
    *   }
    * });
    * @example <caption>SVG output with different encoding (default: UTF-8)</caption>
-   * var svg = canvas.toSVG({encoding: 'ISO-8859-1'});
+   * var svg = canvas.toSVG({encoding: 'UTF-16'});
    * @example <caption>Modify SVG output with reviver function</caption>
    * var svg = canvas.toSVG(null, function(svg) {
    *   return svg.replace('stroke-dasharray: ; stroke-linecap: butt; stroke-linejoin: miter; stroke-miterlimit: 10; ', '');
@@ -979,9 +982,12 @@ export class StaticCanvas<
     if (options.suppressPreamble) {
       return;
     }
+    const { encoding = 'UTF-8' } = options;
     markup.push(
       '<?xml version="1.0" encoding="',
-      options.encoding || 'UTF-8',
+      ['UTF-8', 'base64', 'UTF-16', 'ISO-8859-1'].includes(encoding)
+        ? encoding
+        : 'UTF-8',
       '" standalone="no" ?>\n',
       '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" ',
       '"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n',
@@ -992,24 +998,24 @@ export class StaticCanvas<
    * @private
    */
   _setSVGHeader(markup: string[], options: TSVGExportOptions): void {
-    const width = options.width || `${this.width}`,
-      height = options.height || `${this.height}`,
-      NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS,
-      optViewBox = options.viewBox;
+    const width = options.width || `${this.width}`;
+    const height = options.height || `${this.height}`;
+    const NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
+    const optViewBox = options.viewBox;
     let viewBox: string;
     if (optViewBox) {
-      viewBox = `viewBox="${optViewBox.x} ${optViewBox.y} ${optViewBox.width} ${optViewBox.height}" `;
+      viewBox = `${optViewBox.x} ${optViewBox.y} ${optViewBox.width} ${optViewBox.height}`;
     } else if (this.svgViewportTransformation) {
       const vpt = this.viewportTransform;
-      viewBox = `viewBox="${toFixed(
+      viewBox = `${toFixed(
         -vpt[4] / vpt[0],
         NUM_FRACTION_DIGITS,
       )} ${toFixed(-vpt[5] / vpt[3], NUM_FRACTION_DIGITS)} ${toFixed(
         this.width / vpt[0],
         NUM_FRACTION_DIGITS,
-      )} ${toFixed(this.height / vpt[3], NUM_FRACTION_DIGITS)}" `;
+      )} ${toFixed(this.height / vpt[3], NUM_FRACTION_DIGITS)}`;
     } else {
-      viewBox = `viewBox="0 0 ${this.width} ${this.height}" `;
+      viewBox = `0 0 ${this.width} ${this.height}`;
     }
 
     markup.push(
@@ -1018,12 +1024,14 @@ export class StaticCanvas<
       'xmlns:xlink="http://www.w3.org/1999/xlink" ',
       'version="1.1" ',
       'width="',
-      width,
+      escapeXml(width),
       '" ',
       'height="',
-      height,
+      escapeXml(height),
       '" ',
-      viewBox,
+      'viewBox="',
+      escapeXml(viewBox),
+      '" ',
       'xml:space="preserve">\n',
       '<desc>Created with Fabric.js ',
       VERSION,
@@ -1056,14 +1064,14 @@ export class StaticCanvas<
       .map((prop) => {
         const fill = this[`${prop}Color`];
         if (isFiller(fill)) {
-          const shouldTransform = this[`${prop}Vpt`],
-            vpt = this.viewportTransform,
-            object = {
-              // otherwise circular dependency
-              isType: () => false,
-              width: this.width / (shouldTransform ? vpt[0] : 1),
-              height: this.height / (shouldTransform ? vpt[3] : 1),
-            };
+          const shouldTransform = this[`${prop}Vpt`];
+          const vpt = this.viewportTransform;
+          const object = {
+            // otherwise circular dependency
+            isType: () => false,
+            width: this.width / (shouldTransform ? vpt[0] : 1),
+            height: this.height / (shouldTransform ? vpt[3] : 1),
+          };
           return fill.toSVG(object as FabricObject, {
             additionalTransform: shouldTransform ? matrixToSVG(vpt) : '',
           });
@@ -1080,9 +1088,9 @@ export class StaticCanvas<
    * @return {String}
    */
   createSVGFontFacesMarkup(): string {
-    const objects: FabricObject[] = [],
-      fontList: Record<string, boolean> = {},
-      fontPaths = config.fontPaths;
+    const objects: FabricObject[] = [];
+    const fontList: Record<string, boolean> = {};
+    const fontPaths = config.fontPaths;
 
     this._objects.forEach(function add(object) {
       objects.push(object);
@@ -1173,18 +1181,19 @@ export class StaticCanvas<
       return;
     }
     if (isFiller(filler)) {
-      const repeat = (filler as Pattern).repeat || '',
-        finalWidth = this.width,
-        finalHeight = this.height,
-        shouldInvert = this[`${property}Vpt`],
-        additionalTransform = shouldInvert
-          ? matrixToSVG(invertTransform(this.viewportTransform))
-          : '';
+      const repeat = (filler as Pattern).repeat || '';
+      const { width, height } = this;
+      const finalWidth = escapeXml(String(width));
+      const finalHeight = escapeXml(String(height));
+      const shouldInvert = this[`${property}Vpt`];
+      const additionalTransform = shouldInvert
+        ? matrixToSVG(invertTransform(this.viewportTransform))
+        : '';
       markup.push(
-        `<rect transform="${additionalTransform} translate(${finalWidth / 2},${
-          finalHeight / 2
-        })" x="${filler.offsetX - finalWidth / 2}" y="${
-          filler.offsetY - finalHeight / 2
+        `<rect transform="${additionalTransform} translate(${width / 2},${
+          height / 2
+        })" x="${filler.offsetX - width / 2}" y="${
+          filler.offsetY - height / 2
         }" width="${
           (repeat === 'repeat-y' || repeat === 'no-repeat') && isPattern(filler)
             ? (filler.source as HTMLImageElement).width
@@ -1193,13 +1202,13 @@ export class StaticCanvas<
           (repeat === 'repeat-x' || repeat === 'no-repeat') && isPattern(filler)
             ? (filler.source as HTMLImageElement).height
             : finalHeight
-        }" fill="url(#SVGID_${filler.id})"></rect>\n`,
+        }" fill="url(#SVGID_${escapeXml(filler.id)})"></rect>\n`,
       );
     } else {
       markup.push(
         '<rect x="0" y="0" width="100%" height="100%" ',
         'fill="',
-        filler,
+        escapeXml(filler),
         '"',
         '></rect>\n',
       );
@@ -1392,25 +1401,25 @@ export class StaticCanvas<
     multiplier = 1,
     { width, height, left, top, filter } = {} as TToCanvasElementOptions,
   ): HTMLCanvasElement {
-    const scaledWidth = (width || this.width) * multiplier,
-      scaledHeight = (height || this.height) * multiplier,
-      zoom = this.getZoom(),
-      originalWidth = this.width,
-      originalHeight = this.height,
-      originalSkipControlsDrawing = this.skipControlsDrawing,
-      newZoom = zoom * multiplier,
-      vp = this.viewportTransform,
-      translateX = (vp[4] - (left || 0)) * multiplier,
-      translateY = (vp[5] - (top || 0)) * multiplier,
-      newVp = [newZoom, 0, 0, newZoom, translateX, translateY] as TMat2D,
-      originalRetina = this.enableRetinaScaling,
-      canvasEl = createCanvasElementFor({
-        width: scaledWidth,
-        height: scaledHeight,
-      }),
-      objectsToRender = filter
-        ? this._objects.filter((obj) => filter(obj))
-        : this._objects;
+    const scaledWidth = (width || this.width) * multiplier;
+    const scaledHeight = (height || this.height) * multiplier;
+    const zoom = this.getZoom();
+    const originalWidth = this.width;
+    const originalHeight = this.height;
+    const originalSkipControlsDrawing = this.skipControlsDrawing;
+    const newZoom = zoom * multiplier;
+    const vp = this.viewportTransform;
+    const translateX = (vp[4] - (left || 0)) * multiplier;
+    const translateY = (vp[5] - (top || 0)) * multiplier;
+    const newVp = [newZoom, 0, 0, newZoom, translateX, translateY] as TMat2D;
+    const originalRetina = this.enableRetinaScaling;
+    const canvasEl = createCanvasElementFor({
+      width: scaledWidth,
+      height: scaledHeight,
+    });
+    const objectsToRender = filter
+      ? this._objects.filter((obj) => filter(obj))
+      : this._objects;
     this.enableRetinaScaling = false;
     this.viewportTransform = newVp;
     this.width = scaledWidth;

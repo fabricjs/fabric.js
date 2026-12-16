@@ -155,9 +155,9 @@ export class Textbox<
    * @private
    */
   _generateStyleMap(textInfo: TextLinesInfo): StyleMap {
-    let realLineCount = 0,
-      realLineCharCount = 0,
-      charCount = 0;
+    let realLineCount = 0;
+    let realLineCharCount = 0;
+    let charCount = 0;
     const map: StyleMap = {};
 
     for (let i = 0; i < textInfo.graphemeLines.length; i++) {
@@ -211,12 +211,12 @@ export class Textbox<
     if (!this.styles) {
       return true;
     }
-    let offset = 0,
-      nextLineIndex: number,
-      nextOffset: number,
-      shouldLimit = false;
-    const map = this._styleMap[lineIndex],
-      mapNextLine = this._styleMap[lineIndex + 1];
+    let offset = 0;
+    let nextLineIndex: number;
+    let nextOffset: number;
+    let shouldLimit = false;
+    const map = this._styleMap[lineIndex];
+    const mapNextLine = this._styleMap[lineIndex + 1];
     if (map) {
       lineIndex = map.line;
       offset = map.offset;
@@ -340,8 +340,8 @@ export class Textbox<
    *
    */
   getGraphemeDataForRender(lines: string[]): GraphemeData {
-    const splitByGrapheme = this.splitByGrapheme,
-      infix = splitByGrapheme ? '' : ' ';
+    const splitByGrapheme = this.splitByGrapheme;
+    const infix = splitByGrapheme ? '' : ' ';
 
     let largestWordWidth = 0;
 
@@ -386,8 +386,8 @@ export class Textbox<
    * @returns {number}
    */
   _measureWord(word: string[], lineIndex: number, charOffset = 0): number {
-    let width = 0,
-      prevGrapheme;
+    let width = 0;
+    let prevGrapheme;
     const skipLeft = true;
     for (let i = 0, len = word.length; i < len; i++) {
       const box = this._getGraphemeBox(
@@ -430,17 +430,17 @@ export class Textbox<
     { largestWordWidth, wordsData }: GraphemeData,
     reservedSpace = 0,
   ): string[][] {
-    const additionalSpace = this._getWidthOfCharSpacing(),
-      splitByGrapheme = this.splitByGrapheme,
-      graphemeLines = [],
-      infix = splitByGrapheme ? '' : ' ';
+    const additionalSpace = this._getWidthOfCharSpacing();
+    const splitByGrapheme = this.splitByGrapheme;
+    const graphemeLines = [];
+    const infix = splitByGrapheme ? '' : ' ';
 
-    let lineWidth = 0,
-      line: string[] = [],
-      // spaces in different languages?
-      offset = 0,
-      infixWidth = 0,
-      lineJustStarted = true;
+    let lineWidth = 0;
+    let line: string[] = [];
+    // spaces in different languages?
+    let offset = 0;
+    let infixWidth = 0;
+    let lineJustStarted = true;
 
     desiredWidth -= reservedSpace;
 
@@ -529,9 +529,9 @@ export class Textbox<
    * @override
    */
   _splitTextIntoLines(text: string) {
-    const newText = super._splitTextIntoLines(text),
-      graphemeLines = this._wrapText(newText.lines, this.width),
-      lines = new Array(graphemeLines.length);
+    const newText = super._splitTextIntoLines(text);
+    const graphemeLines = this._wrapText(newText.lines, this.width);
+    const lines = new Array(graphemeLines.length);
     for (let i = 0; i < graphemeLines.length; i++) {
       lines[i] = graphemeLines[i].join('');
     }

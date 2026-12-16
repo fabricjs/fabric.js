@@ -62,16 +62,16 @@ const segmentToBezier = (
   fromX: number,
   fromY: number,
 ): TParsedAbsoluteCubicCurveCommand => {
-  const costh1 = cos(theta1),
-    sinth1 = sin(theta1),
-    costh2 = cos(theta2),
-    sinth2 = sin(theta2),
-    toX = cosTh * rx * costh2 - sinTh * ry * sinth2 + cx1,
-    toY = sinTh * rx * costh2 + cosTh * ry * sinth2 + cy1,
-    cp1X = fromX + mT * (-cosTh * rx * sinth1 - sinTh * ry * costh1),
-    cp1Y = fromY + mT * (-sinTh * rx * sinth1 + cosTh * ry * costh1),
-    cp2X = toX + mT * (cosTh * rx * sinth2 + sinTh * ry * costh2),
-    cp2Y = toY + mT * (sinTh * rx * sinth2 - cosTh * ry * costh2);
+  const costh1 = cos(theta1);
+  const sinth1 = sin(theta1);
+  const costh2 = cos(theta2);
+  const sinth2 = sin(theta2);
+  const toX = cosTh * rx * costh2 - sinTh * ry * sinth2 + cx1;
+  const toY = sinTh * rx * costh2 + cosTh * ry * sinth2 + cy1;
+  const cp1X = fromX + mT * (-cosTh * rx * sinth1 - sinTh * ry * costh1);
+  const cp1Y = fromY + mT * (-sinTh * rx * sinth1 + cosTh * ry * costh1);
+  const cp2X = toX + mT * (cosTh * rx * sinth2 + sinTh * ry * costh2);
+  const cp2Y = toY + mT * (sinTh * rx * sinth2 - cosTh * ry * costh2);
 
   return ['C', cp1X, cp1Y, cp2X, cp2Y, toX, toY];
 };
@@ -97,20 +97,20 @@ const arcToSegments = (
   sweep: number,
   rotateX: TRadian,
 ): TParsedAbsoluteCubicCurveCommand[] => {
-  let fromX = 0,
-    fromY = 0,
-    root = 0;
-  const PI = Math.PI,
-    theta = rotateX * PiBy180,
-    sinTheta = sin(theta),
-    cosTh = cos(theta),
-    px = 0.5 * (-cosTh * toX - sinTheta * toY),
-    py = 0.5 * (-cosTh * toY + sinTheta * toX),
-    rx2 = rx ** 2,
-    ry2 = ry ** 2,
-    py2 = py ** 2,
-    px2 = px ** 2,
-    pl = rx2 * ry2 - rx2 * py2 - ry2 * px2;
+  let fromX = 0;
+  let fromY = 0;
+  let root = 0;
+  const PI = Math.PI;
+  const theta = rotateX * PiBy180;
+  const sinTheta = sin(theta);
+  const cosTh = cos(theta);
+  const px = 0.5 * (-cosTh * toX - sinTheta * toY);
+  const py = 0.5 * (-cosTh * toY + sinTheta * toX);
+  const rx2 = rx ** 2;
+  const ry2 = ry ** 2;
+  const py2 = py ** 2;
+  const px2 = px ** 2;
+  const pl = rx2 * ry2 - rx2 * py2 - ry2 * px2;
   let _rx = Math.abs(rx);
   let _ry = Math.abs(ry);
 
@@ -123,10 +123,10 @@ const arcToSegments = (
       (large === sweep ? -1.0 : 1.0) * Math.sqrt(pl / (rx2 * py2 + ry2 * px2));
   }
 
-  const cx = (root * _rx * py) / _ry,
-    cy = (-root * _ry * px) / _rx,
-    cx1 = cosTh * cx - sinTheta * cy + toX * 0.5,
-    cy1 = sinTheta * cx + cosTh * cy + toY * 0.5;
+  const cx = (root * _rx * py) / _ry;
+  const cy = (-root * _ry * px) / _rx;
+  const cx1 = cosTh * cx - sinTheta * cy + toX * 0.5;
+  const cy1 = sinTheta * cx + cosTh * cy + toY * 0.5;
   let mTheta = calcVectorAngle(1, 0, (px - cx) / _rx, (py - cy) / _ry);
   let dtheta = calcVectorAngle(
     (px - cx) / _rx,
@@ -142,12 +142,12 @@ const arcToSegments = (
   }
 
   // Convert into cubic bezier segments <= 90deg
-  const segments = Math.ceil(Math.abs((dtheta / PI) * 2)),
-    result = [],
-    mDelta = dtheta / segments,
-    mT =
-      ((8 / 3) * Math.sin(mDelta / 4) * Math.sin(mDelta / 4)) /
-      Math.sin(mDelta / 2);
+  const segments = Math.ceil(Math.abs((dtheta / PI) * 2));
+  const result = [];
+  const mDelta = dtheta / segments;
+  const mT =
+    ((8 / 3) * Math.sin(mDelta / 4) * Math.sin(mDelta / 4)) /
+    Math.sin(mDelta / 2);
   let th3 = mTheta + mDelta;
 
   for (let i = 0; i < segments; i++) {
@@ -186,8 +186,8 @@ const calcVectorAngle = (
   vx: number,
   vy: number,
 ): TRadian => {
-  const ta = Math.atan2(uy, ux),
-    tb = Math.atan2(vy, vx);
+  const ta = Math.atan2(uy, ux);
+  const tb = Math.atan2(vy, vx);
   if (tb >= ta) {
     return tb - ta;
   } else {
@@ -235,13 +235,13 @@ export function getBoundsOfCurve(
     }
   }
 
-  const sqrt = Math.sqrt,
-    abs = Math.abs,
-    tvalues = [],
-    bounds: [[x: number, y: number], [x: number, y: number]] = [
-      [0, 0],
-      [0, 0],
-    ];
+  const sqrt = Math.sqrt;
+  const abs = Math.abs;
+  const tvalues = [];
+  const bounds: [[x: number, y: number], [x: number, y: number]] = [
+    [0, 0],
+    [0, 0],
+  ];
 
   let b = 6 * begx - 12 * cp1x + 6 * cp2x;
   let a = -3 * begx + 9 * cp1x - 9 * cp2x + 3 * endx;
@@ -359,20 +359,20 @@ export const makePathSimpler = (path: TComplexPathData): TSimplePathData => {
   // x and y represent the last point of the path, AKA the previous command point.
   // we add them to each relative command to make it an absolute comment.
   // we also swap the v V h H with L, because are easier to transform.
-  let x = 0,
-    y = 0;
+  let x = 0;
+  let y = 0;
   // x1 and y1 represent the last point of the subpath. the subpath is started with
   // m or M command. When a z or Z command is drawn, x and y need to be reset to
   // the last x1 and y1.
-  let x1 = 0,
-    y1 = 0;
+  let x1 = 0;
+  let y1 = 0;
   // previous will host the letter of the previous command, to handle S and T.
   // controlX and controlY will host the previous reflected control point
   const destinationPath: TSimplePathData = [];
-  let previous,
-    // placeholders
-    controlX = 0,
-    controlY = 0;
+  let previous;
+  // placeholders
+  let controlX = 0;
+  let controlY = 0;
   for (const parsedCommand of path) {
     const current: TComplexParsedCommand = [...parsedCommand];
     let converted: TSimpleParsedCommand | undefined;
@@ -552,10 +552,10 @@ const getPointOnCubicBezierIterator =
     endy: number,
   ) =>
   (pct: number) => {
-    const c1 = CB1(pct),
-      c2 = CB2(pct),
-      c3 = CB3(pct),
-      c4 = CB4(pct);
+    const c1 = CB1(pct);
+    const c2 = CB2(pct);
+    const c3 = CB3(pct);
+    const c4 = CB4(pct);
     return new Point(
       endx * c1 + cp2x * c2 + cp1x * c3 + begx * c4,
       endy * c1 + cp2y * c2 + cp1y * c3 + begy * c4,
@@ -578,13 +578,13 @@ const getTangentCubicIterator =
     p4y: number,
   ) =>
   (pct: number) => {
-    const qb1 = QB1(pct),
-      qb2 = QB2(pct),
-      qb3 = QB3(pct),
-      tangentX =
-        3 * (qb3 * (p2x - p1x) + qb2 * (p3x - p2x) + qb1 * (p4x - p3x)),
-      tangentY =
-        3 * (qb3 * (p2y - p1y) + qb2 * (p3y - p2y) + qb1 * (p4y - p3y));
+    const qb1 = QB1(pct);
+    const qb2 = QB2(pct);
+    const qb3 = QB3(pct);
+    const tangentX =
+      3 * (qb3 * (p2x - p1x) + qb2 * (p3x - p2x) + qb1 * (p4x - p3x));
+    const tangentY =
+      3 * (qb3 * (p2y - p1y) + qb2 * (p3y - p2y) + qb1 * (p4y - p3y));
     return Math.atan2(tangentY, tangentX);
   };
 
@@ -598,9 +598,9 @@ const getPointOnQuadraticBezierIterator =
     p3y: number,
   ) =>
   (pct: number) => {
-    const c1 = QB1(pct),
-      c2 = QB2(pct),
-      c3 = QB3(pct);
+    const c1 = QB1(pct);
+    const c2 = QB2(pct);
+    const c3 = QB3(pct);
     return new Point(
       p3x * c1 + p2x * c2 + p1x * c3,
       p3y * c1 + p2y * c2 + p1y * c3,
@@ -617,9 +617,9 @@ const getTangentQuadraticIterator =
     p3y: number,
   ) =>
   (pct: number) => {
-    const invT = 1 - pct,
-      tangentX = 2 * (invT * (p2x - p1x) + pct * (p3x - p2x)),
-      tangentY = 2 * (invT * (p2y - p1y) + pct * (p3y - p2y));
+    const invT = 1 - pct;
+    const tangentX = 2 * (invT * (p2x - p1x) + pct * (p3x - p2x));
+    const tangentY = 2 * (invT * (p2y - p1y) + pct * (p3y - p2y));
     return Math.atan2(tangentY, tangentX);
   };
 
@@ -630,8 +630,8 @@ const pathIterator = (
   x1: number,
   y1: number,
 ) => {
-  let tempP = new Point(x1, y1),
-    tmpLen = 0;
+  let tempP = new Point(x1, y1);
+  let tmpLen = 0;
   for (let perc = 1; perc <= 100; perc += 1) {
     const p = iterator(perc / 100);
     tmpLen += calcLineLength(tempP.x, tempP.y, p.x, p.y);
@@ -652,17 +652,17 @@ const findPercentageForDistance = (
   segInfo: TCurveInfo<'Q' | 'C'>,
   distance: number,
 ): TPointAngle => {
-  let perc = 0,
-    tmpLen = 0,
-    tempP: XY = { x: segInfo.x, y: segInfo.y },
-    p: XY = { ...tempP },
-    nextLen: number,
-    nextStep = 0.01,
-    lastPerc = 0;
+  let perc = 0;
+  let tmpLen = 0;
+  let tempP: XY = { x: segInfo.x, y: segInfo.y };
+  let p: XY = { ...tempP };
+  let nextLen: number;
+  let nextStep = 0.01;
+  let lastPerc = 0;
   // nextStep > 0.0001 covers 0.00015625 that 1/64th of 1/100
   // the path
-  const iterator = segInfo.iterator,
-    angleFinder = segInfo.angleFinder;
+  const iterator = segInfo.iterator;
+  const angleFinder = segInfo.angleFinder;
   while (tmpLen < distance && nextStep > 0.0001) {
     p = iterator(perc);
     lastPerc = perc;
@@ -689,15 +689,15 @@ const findPercentageForDistance = (
 export const getPathSegmentsInfo = (
   path: TSimplePathData,
 ): TPathSegmentInfo[] => {
-  let totalLength = 0,
-    //x2 and y2 are the coords of segment start
-    //x1 and y1 are the coords of the current point
-    x1 = 0,
-    y1 = 0,
-    x2 = 0,
-    y2 = 0,
-    iterator,
-    tempInfo: TPathSegmentInfo;
+  let totalLength = 0;
+  //x2 and y2 are the coords of segment start
+  //x1 and y1 are the coords of the current point
+  let x1 = 0;
+  let y1 = 0;
+  let x2 = 0;
+  let y2 = 0;
+  let iterator;
+  let tempInfo: TPathSegmentInfo;
   const info: TPathSegmentInfo[] = [];
   for (const current of path) {
     const basicInfo: TPathSegmentInfoCommon<keyof TPathSegmentCommandInfo> = {
@@ -804,9 +804,9 @@ export const getPointOnPath = (
     distance -= infos[i].length;
     i++;
   }
-  const segInfo = infos[i],
-    segPercent = distance / segInfo.length,
-    segment = path[i];
+  const segInfo = infos[i];
+  const segPercent = distance / segInfo.length;
+  const segment = path[i];
 
   switch (segInfo.command) {
     case 'M':
@@ -926,13 +926,13 @@ export const getSmoothPathFromPoints = (
   points: Point[],
   correction = 0,
 ): TSimplePathData => {
-  let p1 = new Point(points[0]),
-    p2 = new Point(points[1]),
-    multSignX = 1,
-    multSignY = 0;
-  const path: TSimplePathData = [],
-    len = points.length,
-    manyPoints = len > 2;
+  let p1 = new Point(points[0]);
+  let p2 = new Point(points[1]);
+  let multSignX = 1;
+  let multSignY = 0;
+  const path: TSimplePathData = [];
+  const len = points.length;
+  const manyPoints = len > 2;
 
   if (manyPoints) {
     multSignX = points[2].x < p2.x ? -1 : points[2].x === p2.x ? 0 : 1;

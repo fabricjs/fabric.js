@@ -62,14 +62,18 @@ export class RemoveColor extends BaseFilter<
    * @param {Object} canvasEl Canvas element to apply filter to
    */
   applyTo2d({ imageData: { data } }: T2DPipelineState) {
-    const distance = this.distance * 255,
-      source = new Color(this.color).getSource(),
-      lowC = [source[0] - distance, source[1] - distance, source[2] - distance],
-      highC = [
-        source[0] + distance,
-        source[1] + distance,
-        source[2] + distance,
-      ];
+    const distance = this.distance * 255;
+    const source = new Color(this.color).getSource();
+    const lowC = [
+      source[0] - distance,
+      source[1] - distance,
+      source[2] - distance,
+    ];
+    const highC = [
+      source[0] + distance,
+      source[1] + distance,
+      source[2] + distance,
+    ];
 
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i];
@@ -99,20 +103,20 @@ export class RemoveColor extends BaseFilter<
     gl: WebGLRenderingContext,
     uniformLocations: TWebGLUniformLocationMap,
   ) {
-    const source = new Color(this.color).getSource(),
-      distance = this.distance,
-      lowC = [
-        0 + source[0] / 255 - distance,
-        0 + source[1] / 255 - distance,
-        0 + source[2] / 255 - distance,
-        1,
-      ],
-      highC = [
-        source[0] / 255 + distance,
-        source[1] / 255 + distance,
-        source[2] / 255 + distance,
-        1,
-      ];
+    const source = new Color(this.color).getSource();
+    const distance = this.distance;
+    const lowC = [
+      0 + source[0] / 255 - distance,
+      0 + source[1] / 255 - distance,
+      0 + source[2] / 255 - distance,
+      1,
+    ];
+    const highC = [
+      source[0] / 255 + distance,
+      source[1] / 255 + distance,
+      source[2] / 255 + distance,
+      1,
+    ];
     gl.uniform4fv(uniformLocations.uLow, lowC);
     gl.uniform4fv(uniformLocations.uHigh, highC);
   }
