@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(types): omit left and top in Path.fromElement for exactOptionalPropertyTypes [#11291](https://github.com/fabricjs/fabric.js/pull/11291)
 - fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
 - chore(deps): bump the astro group across 1 directory with 5 updates [#11283](https://github.com/fabricjs/fabric.js/pull/11283)
