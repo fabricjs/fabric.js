@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(polyline): refresh bounds when points change [#11288](https://github.com/fabricjs/fabric.js/pull/11288)
+- fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
 - chore(deps): bump the astro group across 1 directory with 5 updates [#11283](https://github.com/fabricjs/fabric.js/pull/11283)
 - chore(deps-dev): bump vite from 8.4.1 to 8.4.2 in the vite group across 1 directory [#11285](https://github.com/fabricjs/fabric.js/pull/11285)
