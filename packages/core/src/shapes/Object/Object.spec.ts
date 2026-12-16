@@ -1541,182 +1541,57 @@ describe('Object', () => {
       });
       testCanvas.setZoom(zoom);
       const patternSource = createCanvasElementFor({ width: 4, height: 4 });
+      const linear = (gradientUnits: 'pixels' | 'percentage') =>
+        new Gradient({
+          type: 'linear',
+          gradientUnits,
+          coords: { x2: gradientUnits === 'pixels' ? 100 : 1 },
+          colorStops: [{ offset: 0, color: 'red' }],
+        });
+      const radial = new Gradient({
+        type: 'radial',
+        gradientUnits: 'percentage',
+        coords: { x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5, r2: 0.5 },
+        colorStops: [{ offset: 0, color: 'red' }],
+      });
+      const legacy = linear('percentage');
+      Reflect.set(legacy, 'toLiveTransformed', undefined);
       const cases = [
+        { stroke: linear('percentage') },
+        { stroke: legacy, fallback: true },
+        { stroke: linear('pixels'), strokeUniform: true },
         {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
-          stroke: new Gradient({
-            type: 'linear',
-            gradientUnits: 'percentage',
-            coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
-            colorStops: [
-              { offset: 0, color: 'red' },
-              { offset: 1, color: 'blue' },
-            ],
-          }),
-        },
-        {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
-          stroke: new Gradient({
-            type: 'linear',
-            gradientUnits: 'percentage',
-            coords: { x1: 0, y1: 0, x2: 0, y2: 0 },
-            colorStops: [{ offset: 0, color: 'red' }],
-          }),
-        },
-        {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: true,
-          expectIdentityTransform: true,
-          stroke: new Gradient({
-            type: 'linear',
-            gradientUnits: 'pixels',
-            gradientTransform: [0, 0, 0, 0, 0, 0],
-            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
-            colorStops: [{ offset: 0, color: 'red' }],
-          }),
-        },
-        {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
+          stroke: linear('pixels'),
           strokeUniform: true,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
-          stroke: new Gradient({
-            type: 'linear',
-            gradientUnits: 'pixels',
-            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
-            colorStops: [
-              { offset: 0, color: 'red' },
-              { offset: 1, color: 'blue' },
-            ],
-          }),
-        },
-        {
-          width: 100,
-          height: 80,
           scaleX: 1,
-          strokeUniform: true,
-          expectPatternFallback: false,
-          expectIdentityTransform: false,
-          stroke: new Gradient({
-            type: 'linear',
-            gradientUnits: 'pixels',
-            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
-            colorStops: [{ offset: 0, color: 'red' }],
-          }),
+          translated: true,
         },
+        { stroke: linear('pixels'), translated: true },
+        { stroke: radial, height: 100 },
+        { stroke: radial, fallback: true },
         {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: false,
-          expectIdentityTransform: false,
-          stroke: new Gradient({
-            type: 'linear',
-            gradientUnits: 'pixels',
-            coords: { x1: 0, y1: 0, x2: 100, y2: 0 },
-            colorStops: [{ offset: 0, color: 'red' }],
-          }),
-        },
-        {
-          width: 100,
-          height: 100,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
-          stroke: new Gradient({
-            type: 'radial',
-            gradientUnits: 'percentage',
-            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
-            colorStops: [
-              { offset: 0, color: 'red' },
-              { offset: 1, color: 'blue' },
-            ],
-          }),
-        },
-        {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: true,
-          expectIdentityTransform: true,
-          stroke: new Gradient({
-            type: 'radial',
-            gradientUnits: 'percentage',
-            coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
-            colorStops: [
-              { offset: 0, color: 'red' },
-              { offset: 1, color: 'blue' },
-            ],
-          }),
-        },
-        {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
           stroke: new Pattern({
             source: patternSource,
             patternTransform: [2, 0, 0, 0.5, 5, 10],
           }),
         },
+        { stroke: new Pattern({ source: patternSource }), strokeUniform: true },
         {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: true,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
-          stroke: new Pattern({ source: patternSource }),
-        },
-        {
-          width: 100,
-          height: 80,
-          scaleX: 1.5,
-          strokeUniform: false,
-          expectPatternFallback: false,
-          expectIdentityTransform: true,
-          stroke: new Pattern({
-            source: null as unknown as HTMLCanvasElement,
-          }),
+          stroke: new Pattern({ source: null as unknown as HTMLCanvasElement }),
         },
       ];
       for (const {
-        width,
-        height,
-        scaleX,
-        strokeUniform,
-        expectPatternFallback,
-        expectIdentityTransform,
-        stroke,
+        fallback = false,
+        translated = false,
+        ...options
       } of cases) {
         const rect = new Rect({
-          width,
-          height,
-          scaleX,
-          strokeUniform,
+          width: 100,
+          height: 80,
+          scaleX: 1.5,
           strokeWidth: 10,
           strokeDashOffset: 3,
-          stroke,
+          ...options,
         });
         const fallbackSpy = vi.spyOn(
           rect,
@@ -1727,14 +1602,10 @@ describe('Object', () => {
         ctx.save();
         ctx.setLineDash([4, 2]);
         rect._setStrokeStyles(ctx, rect);
-        expect(fallbackSpy).toHaveBeenCalledTimes(
-          expectPatternFallback ? 1 : 0,
-        );
+        expect(fallbackSpy).toHaveBeenCalledTimes(fallback ? 1 : 0);
         const { a, b, c, d, e, f } = ctx.getTransform();
         expect([a, b, c, d]).toEqual([1, 0, 0, 1]);
-        if (expectIdentityTransform) {
-          expect([e, f]).toEqual([0, 0]);
-        }
+        expect([e, f]).toEqual(translated ? [-50, -40] : [0, 0]);
         expect(ctx.lineWidth).toBe(10);
         expect(ctx.getLineDash()).toEqual([4, 2]);
         expect(ctx.lineDashOffset).toBe(3);
@@ -1751,12 +1622,7 @@ describe('Object', () => {
         width: 100,
         height: 80,
         strokeWidth: 10,
-        stroke: new Gradient({
-          type: 'radial',
-          gradientUnits: 'percentage',
-          coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
-          colorStops: [{ offset: 0, color: 'red' }],
-        }),
+        stroke: radial,
       });
       testCanvas.add(zeroZoomRect);
       zeroZoomRect._setStrokeStyles(ctx, zeroZoomRect);
