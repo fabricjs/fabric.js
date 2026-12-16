@@ -3,7 +3,6 @@ import { parseTransformAttribute } from '../parser/parseTransformAttribute';
 import type { FabricObject } from '../shapes/Object/FabricObject';
 import type { XY } from '../Point';
 import type { TMat2D, TSize } from '../typedefs';
-import { multiplyTransformMatrices } from '../util/misc/matrix';
 import { uid } from '../util/internals/uid';
 import { isSafeSvgStyleValue } from '../util/internals/svgExportCheck';
 import { pick } from '../util/misc/pick';
@@ -328,7 +327,8 @@ export class Gradient<
   }
 
   /**
-   * Map the gradient into object coordinates without transforming the stroke.
+   * Translate the context for plain pixel gradients. For other transforms,
+   * map the gradient coordinates directly to keep the stroke width unchanged.
    * Return null when the native gradient cannot represent the transform.
    */
   toLiveTransformed(
@@ -339,17 +339,23 @@ export class Gradient<
     const sx = scale?.x ?? 1;
     const sy = scale?.y ?? 1;
     const percentage = this.gradientUnits === 'percentage';
-    const matrix: TMat2D = [
-      percentage ? width * sx : sx,
-      0,
-      0,
-      percentage ? height * sy : sy,
-      (this.offsetX - width / 2) * sx,
-      (this.offsetY - height / 2) * sy,
-    ];
-    const [a, b, c, d, e, f] = this.gradientTransform
-      ? multiplyTransformMatrices(matrix, this.gradientTransform)
-      : matrix;
+    const offsetX = this.offsetX - width / 2;
+    const offsetY = this.offsetY - height / 2;
+    if (!percentage && !this.gradientTransform && sx === 1 && sy === 1) {
+      const gradient = this.toLive(ctx);
+      ctx.translate(offsetX, offsetY);
+      return gradient;
+    }
+
+    const ux = percentage ? width * sx : sx;
+    const uy = percentage ? height * sy : sy;
+    const m = this.gradientTransform;
+    const a = m ? ux * m[0] : ux;
+    const b = m ? uy * m[1] : 0;
+    const c = m ? ux * m[2] : 0;
+    const d = m ? uy * m[3] : uy;
+    const e = offsetX * sx + (m ? ux * m[4] : 0);
+    const f = offsetY * sy + (m ? uy * m[5] : 0);
     const { x1, y1, x2, y2, r1, r2 } = this.coords as GradientCoords<'radial'>;
     const x = a * x1 + c * y1 + e;
     const y = b * x1 + d * y1 + f;

@@ -60,8 +60,6 @@ import {
   fabricObjectDefaultValues,
   stateProperties,
 } from './defaultValues';
-import type { Gradient } from '../../gradient/Gradient';
-import type { Pattern } from '../../Pattern';
 import type { Canvas } from '../../canvas/Canvas';
 import type { SerializedObjectProps } from './types/SerializedObjectProps';
 import type { ObjectProps } from './types/ObjectProps';
@@ -1010,24 +1008,14 @@ export class FabricObject<
       ctx.strokeStyle = stroke;
       return;
     }
-    if (isPattern(stroke)) {
-      return this._applyStrokePattern(ctx, stroke, scale);
-    }
-    if (
-      stroke.gradientUnits !== 'percentage' &&
-      !stroke.gradientTransform &&
-      (!scale || (scale.x === 1 && scale.y === 1))
-    ) {
-      ctx.strokeStyle = stroke.toLive(ctx);
-      this._applyPatternGradientTransform(ctx, stroke);
-      return;
-    }
-    // Older fillers only implement toLive and use the rasterized path.
-    const gradient = stroke.toLiveTransformed?.(ctx, this, scale);
-    if (gradient) {
-      ctx.strokeStyle = gradient;
-    } else {
+    // Older fillers only expose toLive, so render them into a pattern.
+    const paint = stroke.toLiveTransformed
+      ? stroke.toLiveTransformed(ctx, this, scale)
+      : null;
+    if (paint === null) {
       this._applyPatternForTransformedGradient(ctx, stroke, scale);
+    } else if (paint) {
+      ctx.strokeStyle = paint;
     }
   }
 
@@ -1106,7 +1094,6 @@ export class FabricObject<
   /**
    * @private
    * @param {CanvasRenderingContext2D} ctx Context to render on
-   * @param {TFiller} filler {@link Pattern} or {@link Gradient}
    */
   _applyPatternGradientTransform(
     ctx: CanvasRenderingContext2D,
@@ -1115,21 +1102,21 @@ export class FabricObject<
     if (!isFiller(filler)) {
       return { offsetX: 0, offsetY: 0 };
     }
-    const t =
-      (filler as Gradient<'linear'>).gradientTransform ||
-      (filler as Pattern).patternTransform;
-    const offsetX = -this.width / 2 + filler.offsetX || 0;
-    const offsetY = -this.height / 2 + filler.offsetY || 0;
-
-    if ((filler as Gradient<'linear'>).gradientUnits === 'percentage') {
+    const pattern = isPattern(filler);
+    const transform = pattern
+      ? filler.patternTransform
+      : filler.gradientTransform;
+    const offsetX = filler.offsetX - this.width / 2 || 0;
+    const offsetY = filler.offsetY - this.height / 2 || 0;
+    if (!pattern && filler.gradientUnits === 'percentage') {
       ctx.transform(this.width, 0, 0, this.height, offsetX, offsetY);
     } else {
-      ctx.transform(1, 0, 0, 1, offsetX, offsetY);
+      ctx.translate(offsetX, offsetY);
     }
-    if (t) {
-      ctx.transform(t[0], t[1], t[2], t[3], t[4], t[5]);
+    if (transform) {
+      ctx.transform(...transform);
     }
-    return { offsetX: offsetX, offsetY: offsetY };
+    return { offsetX, offsetY };
   }
 
   /**
@@ -1198,40 +1185,6 @@ export class FabricObject<
     this._setStrokeStyles(ctx, this, scaling);
     ctx.stroke();
     ctx.restore();
-  }
-
-  private _applyStrokePattern(
-    ctx: CanvasRenderingContext2D,
-    filler: Pattern,
-    scale?: XY,
-  ) {
-    // Some canvas backends lose the pattern transform at partial opacity
-    // or repeat a one-axis pattern in both directions when stroking.
-    if (
-      ctx.globalAlpha < 1 ||
-      filler.repeat === 'repeat-x' ||
-      filler.repeat === 'repeat-y'
-    ) {
-      return this._applyPatternForTransformedGradient(ctx, filler, scale);
-    }
-    const pattern = filler.toLive(ctx);
-    if (!pattern) {
-      return;
-    }
-    const Matrix = ctx.getTransform().constructor as typeof DOMMatrix;
-    const patternMatrix = new Matrix();
-    if (scale) {
-      patternMatrix.scaleSelf(scale.x, scale.y);
-    }
-    patternMatrix.translateSelf(
-      -this.width / 2 + filler.offsetX || 0,
-      -this.height / 2 + filler.offsetY || 0,
-    );
-    if (filler.patternTransform) {
-      patternMatrix.multiplySelf(new Matrix(filler.patternTransform));
-    }
-    pattern.setTransform(patternMatrix);
-    ctx.strokeStyle = pattern;
   }
 
   private _getStrokeGradientPatternDimensions(objectScaling: XY) {
