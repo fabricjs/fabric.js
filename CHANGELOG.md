@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(parser): skip an SVG image that fails to load instead of rejecting the import [#11233](https://github.com/fabricjs/fabric.js/pull/11233)
 - fix(text): keep custom style properties in stylesToArray [#11207](https://github.com/fabricjs/fabric.js/pull/11207)
 - fix(website): keep the support message visible when Carbon is blocked [#11292](https://github.com/fabricjs/fabric.js/pull/11292)
 - test(canvas): cover native drag from a custom object [#11290](https://github.com/fabricjs/fabric.js/pull/11290)
