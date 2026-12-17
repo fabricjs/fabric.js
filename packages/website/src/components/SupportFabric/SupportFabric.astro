@@ -1,0 +1,38 @@
+---
+import './SupportFabric.css';
+
+interface Props {
+  cover?: boolean;
+}
+
+const src = Astro.props.cover
+  ? 'https://cdn.carbonads.com/carbon.js?serve=CW7ILKQ7&placement=fabricjscom&format=cover'
+  : 'https://cdn.carbonads.com/carbon.js?serve=CKYIEK7E&placement=fabricjscom';
+---
+
+<div class="support-slot">
+  <div id="sponsor-placement">
+    <script is:inline async id="_carbonads_js" src={src}></script>
+  </div>
+  <div id="support-fabricjs" hidden>
+    <strong>Support Fabric.js</strong><br />
+    Sponsor messages help fund development. Please consider allowing them on
+    fabricjs.com in your content blocker. Thank you!
+  </div>
+</div>
+
+<script>
+  const placement = document.getElementById('sponsor-placement');
+  const reminder = document.getElementById('support-fabricjs');
+
+  if (placement && reminder) {
+    setTimeout(() => {
+      // The provider can load successfully while its content is hidden by CSS.
+      const update = () => {
+        reminder.hidden = placement.offsetHeight > 0;
+      };
+      update();
+      new ResizeObserver(update).observe(placement);
+    }, 3000);
+  }
+</script>

@@ -3,7 +3,7 @@ import Header from '../components/Header/Header.astro';
 import LatestRelease from '../components/LatestRelease/LatestRelease.astro';
 import './style.css';
 import './colorvars.css';
-import CarbonAd from '../components/CarbonAd/InlineCarbonAd.astro';
+import SupportFabric from '../components/SupportFabric/SupportFabric.astro';
 
 interface Props {
 	title: string;
@@ -26,7 +26,7 @@ const { title, description } = Astro.props;
 	</head>
 	<body>
 		<Header ><LatestRelease /></Header>
-		<CarbonAd />
+		<SupportFabric />
 		<slot />
 	</body>
 </html>

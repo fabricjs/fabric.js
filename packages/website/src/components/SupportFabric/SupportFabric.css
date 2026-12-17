@@ -1,4 +1,4 @@
-#gentle-reminder.show,
+#support-fabricjs,
 #carbonads {
   width: 100%;
   border-radius: 8px;
@@ -10,30 +10,24 @@
   color: var(--info-color-hover);
 }
 
-.ads-placeholder {
+.support-slot {
   min-height: 234px;
   height: fit-content;
 }
 
-.sl-container .ads-placeholder {
+.sl-container .support-slot {
   min-height: 192px;
 }
 
-.reminder {
-  border: 1px solid transparent;
-  transition:
-    height 250ms linear,
-    background-color 500ms linear,
-    border 250ms linear 500ms,
-    line-height 350ms linear;
-  text-align: center;
-  line-height: 1;
+body > .support-slot {
+  padding: 20px var(--padding-left-right);
 }
 
-.reminder.show {
+#support-fabricjs {
   padding: 16px;
-  line-height: 2;
-  height: calc(auto);
+  color: var(--font-color-normal);
+  text-align: center;
+  line-height: 1.6;
 }
 
 #carbonads span {
@@ -108,11 +102,11 @@
     gap: 16px;
   }
 
-  .ads-placeholder {
+  .support-slot {
     min-height: 162px;
   }
 
-  .sl-container .ads-placeholder {
+  .sl-container .support-slot {
     min-height: 122px;
   }
 }
