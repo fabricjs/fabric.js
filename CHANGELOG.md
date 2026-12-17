@@ -3,6 +3,8 @@
 ## [next]
 
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
+- fix(website): keep the support message visible when Carbon is blocked [#11292](https://github.com/fabricjs/fabric.js/pull/11292)
+- test(canvas): cover native drag from a custom object [#11290](https://github.com/fabricjs/fabric.js/pull/11290)
 - fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
 - chore(deps): bump the astro group across 1 directory with 5 updates [#11283](https://github.com/fabricjs/fabric.js/pull/11283)
