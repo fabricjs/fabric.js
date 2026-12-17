@@ -1,23 +1,14 @@
 ---
-import CarbonAdReminder from '../CarbonAd/InlineCarbonAdReminder';
+import SupportReminder from '../CarbonAd/SupportReminder';
 import '../CarbonAd/InlineCarbonAd.css';
-import './SupportFabric.css';
-
-interface Props {
-  cover?: boolean;
-}
-
-const src = Astro.props.cover
-  ? 'https://cdn.carbonads.com/carbon.js?serve=CW7ILKQ7&placement=fabricjscom&format=cover'
-  : 'https://cdn.carbonads.com/carbon.js?serve=CKYIEK7E&placement=fabricjscom';
 ---
 
-<div class="support-slot">
-  <div id="sponsor-placement">
-    <script is:inline async id="_carbonads_js" src={src}></script>
-  </div>
+<div class="header-slot">
   <div id="support-fabricjs">
-    <CarbonAdReminder client:load />
+    <SupportReminder client:load />
+  </div>
+  <div id="sponsor-placement">
+    <slot />
   </div>
 </div>
 
@@ -26,7 +17,6 @@ const src = Astro.props.cover
   const reminder = document.getElementById('support-fabricjs');
 
   if (placement && reminder) {
-    // Keep the original reminder out of view while a provider has visible content.
     new ResizeObserver(() => {
       reminder.hidden = placement.offsetHeight > 0;
     }).observe(placement);
