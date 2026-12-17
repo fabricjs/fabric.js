@@ -1,4 +1,4 @@
-#support-fabricjs,
+#support-fabricjs.show,
 #carbonads {
   width: 100%;
   border-radius: 8px;
@@ -23,11 +23,21 @@ body > .support-slot {
   padding: 20px var(--padding-left-right);
 }
 
-#support-fabricjs {
-  padding: 16px;
-  color: var(--font-color-normal);
+.reminder {
+  border: 1px solid transparent;
+  transition:
+    height 250ms linear,
+    background-color 500ms linear,
+    border 250ms linear 500ms,
+    line-height 350ms linear;
   text-align: center;
-  line-height: 1.6;
+  line-height: 1;
+}
+
+.reminder.show {
+  padding: 16px;
+  line-height: 2;
+  height: calc(auto);
 }
 
 #carbonads span {

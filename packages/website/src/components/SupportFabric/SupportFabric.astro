@@ -14,10 +14,15 @@ const src = Astro.props.cover
   <div id="sponsor-placement">
     <script is:inline async id="_carbonads_js" src={src}></script>
   </div>
-  <div id="support-fabricjs" hidden>
-    <strong>Support Fabric.js</strong><br />
-    Sponsor messages help fund development. Please consider allowing them on
-    fabricjs.com in your content blocker. Thank you!
+  <div id="support-fabricjs" class="reminder" hidden>
+    Do you like fabricJS?
+    <br />
+    If you want it continue running and you do not mind tech related ads,
+    please allow this website in your adblocker.
+    <br />
+    The ad is actually smaller than this nag screen!
+    <br />
+    ❤️ Thank You!
   </div>
 </div>
 
@@ -29,7 +34,16 @@ const src = Astro.props.cover
     setTimeout(() => {
       // The provider can load successfully while its content is hidden by CSS.
       const update = () => {
-        reminder.hidden = placement.offsetHeight > 0;
+        const hidden = placement.offsetHeight > 0;
+        if (hidden === reminder.hidden) return;
+        reminder.hidden = hidden;
+        if (hidden) {
+          reminder.classList.remove('show');
+        } else {
+          setTimeout(() => {
+            if (!reminder.hidden) reminder.classList.add('show');
+          }, 16);
+        }
       };
       update();
       new ResizeObserver(update).observe(placement);
