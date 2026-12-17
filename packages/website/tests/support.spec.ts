@@ -17,7 +17,7 @@ test('the support message stays separate from a blocked placement', async ({
     content: '.ads-placeholder { display: none !important }',
   });
 
-  const reminder = page.locator('#support-fabricjs');
+  const reminder = page.locator('#support-fabricjs #gentle-reminder');
   await expect(reminder).toBeVisible();
   await expect(reminder).toContainText('Do you like fabricJS?');
   await expect(reminder).toContainText('❤️ Thank You!');

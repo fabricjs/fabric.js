@@ -1,4 +1,6 @@
 ---
+import CarbonAdReminder from '../CarbonAd/InlineCarbonAdReminder';
+import '../CarbonAd/InlineCarbonAd.css';
 import './SupportFabric.css';
 
 interface Props {
@@ -14,15 +16,8 @@ const src = Astro.props.cover
   <div id="sponsor-placement">
     <script is:inline async id="_carbonads_js" src={src}></script>
   </div>
-  <div id="support-fabricjs" class="reminder" hidden>
-    Do you like fabricJS?
-    <br />
-    If you want it continue running and you do not mind tech related ads,
-    please allow this website in your adblocker.
-    <br />
-    The ad is actually smaller than this nag screen!
-    <br />
-    ❤️ Thank You!
+  <div id="support-fabricjs">
+    <CarbonAdReminder client:load />
   </div>
 </div>
 
@@ -31,22 +26,9 @@ const src = Astro.props.cover
   const reminder = document.getElementById('support-fabricjs');
 
   if (placement && reminder) {
-    setTimeout(() => {
-      // The provider can load successfully while its content is hidden by CSS.
-      const update = () => {
-        const hidden = placement.offsetHeight > 0;
-        if (hidden === reminder.hidden) return;
-        reminder.hidden = hidden;
-        if (hidden) {
-          reminder.classList.remove('show');
-        } else {
-          setTimeout(() => {
-            if (!reminder.hidden) reminder.classList.add('show');
-          }, 16);
-        }
-      };
-      update();
-      new ResizeObserver(update).observe(placement);
-    }, 3000);
+    // Keep the original reminder out of view while a provider has visible content.
+    new ResizeObserver(() => {
+      reminder.hidden = placement.offsetHeight > 0;
+    }).observe(placement);
   }
 </script>
