@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
+- fix(text): keep custom style properties in stylesToArray [#11207](https://github.com/fabricjs/fabric.js/pull/11207)
 - fix(website): keep the support message visible when Carbon is blocked [#11292](https://github.com/fabricjs/fabric.js/pull/11292)
 - test(canvas): cover native drag from a custom object [#11290](https://github.com/fabricjs/fabric.js/pull/11290)
 - fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
@@ -59,6 +60,7 @@
 - chore(deps-dev): bump vite from 8.3.5 to 8.3.6 in the vite group across 1 directory [#11214](https://github.com/fabricjs/fabric.js/pull/11214)
 - chore(deps-dev): bump the vitest group with 4 updates [#11215](https://github.com/fabricjs/fabric.js/pull/11215)
 - fix(Image): respect objectCaching [#11211](https://github.com/fabricjs/fabric.js/pull/11211)
+- fix(IText): make the upper canvas draggable only when pressing on the text selection [#11210](https://github.com/fabricjs/fabric.js/pull/11210) ⚠️ Fabric now calls `shouldStartDragging` on mouse down as well as on mouse move.
 - chore(deps): bump markdown-it from 14.3.1 to 14.3.3 [#11198](https://github.com/fabricjs/fabric.js/pull/11198)
 - chore(deps): bump the astro group across 1 directory with 5 updates [#11202](https://github.com/fabricjs/fabric.js/pull/11202)
 - chore(deps): bump zod from 4.6.5 to 4.6.7 [#11199](https://github.com/fabricjs/fabric.js/pull/11199)
