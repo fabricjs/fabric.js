@@ -11,7 +11,7 @@ import {
   enlivenObjectEnlivables,
   enlivenObjects,
 } from '../util/misc/objectEnlive';
-import { applyGroupTransform } from './applyGroupTransform';
+import { applyGroupTransform } from '../util/misc/applyGroupTransform';
 import { FabricObject } from './Object/FabricObject';
 import { Rect } from './Rect';
 import { classRegistry } from '../ClassRegistry';

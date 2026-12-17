@@ -8,7 +8,7 @@ import type {
   TPointerEvent,
   Transform,
 } from '../EventTypeDefs';
-import { applyGroupTransform } from '../shapes/applyGroupTransform';
+import { applyGroupTransform } from '../util/misc/applyGroupTransform';
 import { saveObjectTransform } from '../util/misc/objectTransforms';
 import type { TCanvasSizeOptions } from './StaticCanvas';
 import { StaticCanvas } from './StaticCanvas';

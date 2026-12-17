@@ -1,8 +1,8 @@
-import { CENTER } from '../constants';
-import type { TMat2D } from '../typedefs';
-import { addTransformToObject } from '../util/misc/objectTransforms';
-import type { FabricObject } from './Object/FabricObject';
-import type { Polyline } from './Polyline';
+import { CENTER } from '../../constants';
+import type { TMat2D } from '../../typedefs';
+import { addTransformToObject } from './objectTransforms';
+import type { FabricObject } from '../../shapes/Object/FabricObject';
+import type { Polyline } from '../../shapes/Polyline';
 
 export const applyGroupTransform = (
   object: FabricObject &
