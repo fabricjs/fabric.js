@@ -124,6 +124,8 @@ describe('Polyline', () => {
       expect(setDimensions).toHaveBeenCalledTimes(1);
       polyline.set('skewY', 0);
       expect(setDimensions).toHaveBeenCalledTimes(2);
+      polyline.scale(4);
+      expect(setDimensions).toHaveBeenCalledTimes(3);
     });
     it('returns dimensions of the polyline exactBounds and strokeWidth with skew', () => {
       const polyline = new Polyline(points, {
