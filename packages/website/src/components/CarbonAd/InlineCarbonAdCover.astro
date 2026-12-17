@@ -1,13 +1,11 @@
 ---
-import CarbonAdReminder from './InlineCarbonAdReminder';
-import './InlineCarbonAd.css'
+import SupportFabric from '../SupportFabric/SupportFabric.astro';
 
 const props = Astro.props
 ---
 
 <main>
-    <div class="ads-placeholder">
-        <CarbonAdReminder client:load />
+    <SupportFabric>
         <script
             key="carbonads"
             async
@@ -15,5 +13,5 @@ const props = Astro.props
             type="text/javascript"
             src="//cdn.carbonads.com/carbon.js?serve=CW7ILKQ7&placement=fabricjscom&format=cover"
         />
-    <div>
+    </SupportFabric>
 </main>
