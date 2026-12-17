@@ -11,14 +11,3 @@ import '../CarbonAd/InlineCarbonAd.css';
     <slot />
   </div>
 </div>
-
-<script>
-  const placement = document.getElementById('sponsor-placement');
-  const reminder = document.getElementById('support-fabricjs');
-
-  if (placement && reminder) {
-    new ResizeObserver(() => {
-      reminder.hidden = placement.offsetHeight > 0;
-    }).observe(placement);
-  }
-</script>
