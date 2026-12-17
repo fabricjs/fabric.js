@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(types): omit left and top in Path.fromElement for exactOptionalPropertyTypes [#11291](https://github.com/fabricjs/fabric.js/pull/11291)
+- fix(website): keep the support message visible when Carbon is blocked [#11292](https://github.com/fabricjs/fabric.js/pull/11292)
 - test(canvas): cover native drag from a custom object [#11290](https://github.com/fabricjs/fabric.js/pull/11290)
 - fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
