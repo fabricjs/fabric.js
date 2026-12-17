@@ -2,6 +2,7 @@
 
 ## [next]
 
+- test(util): cover repeated matrix assignment with exact polygon bounds [#11293](https://github.com/fabricjs/fabric.js/pull/11293)
 - test(parser): preserve sibling gradients when an SVG image fails to load [#11233](https://github.com/fabricjs/fabric.js/pull/11233)
 - fix(text): keep custom style properties in stylesToArray [#11207](https://github.com/fabricjs/fabric.js/pull/11207)
 - fix(website): keep the support message visible when Carbon is blocked [#11292](https://github.com/fabricjs/fabric.js/pull/11292)
