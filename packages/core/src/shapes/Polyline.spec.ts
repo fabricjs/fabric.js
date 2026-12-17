@@ -1,7 +1,7 @@
 import { Polyline } from './Polyline';
 import { Point } from '../Point';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ActiveSelection } from './ActiveSelection';
 import { Polygon } from './Polygon';
 import { Rect } from './Rect';
@@ -106,6 +106,24 @@ describe('Polyline', () => {
         strokeDiff: new Point(4, 4),
         strokeOffset: new Point(0, 4),
       });
+    });
+    it('recalculates exact bounds once when setting multiple properties', () => {
+      const polyline = new Polyline(points, {
+        exactBoundingBox: true,
+        strokeUniform: true,
+      });
+      const setDimensions = vi.spyOn(polyline, 'setDimensions');
+      const transform = { skewX: 10, skewY: 5, scaleX: 2, scaleY: 3 };
+
+      polyline.set(transform);
+      expect(setDimensions).toHaveBeenCalledTimes(1);
+      const { width, height, pathOffset } = polyline._calcDimensions();
+      expect(polyline).toMatchObject({ width, height, pathOffset });
+
+      polyline.set({ ...transform, angle: 30 });
+      expect(setDimensions).toHaveBeenCalledTimes(1);
+      polyline.set('skewY', 0);
+      expect(setDimensions).toHaveBeenCalledTimes(2);
     });
     it('returns dimensions of the polyline exactBounds and strokeWidth with skew', () => {
       const polyline = new Polyline(points, {

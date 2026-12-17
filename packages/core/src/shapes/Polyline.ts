@@ -68,6 +68,9 @@ export class Polyline<
 
   declare private initialized: true | undefined;
 
+  // Undefined outside a batch. During set({...}), track whether bounds changed.
+  declare private dimensionsPending: boolean | undefined;
+
   static ownDefaults = polylineDefaultValues;
 
   static type = 'Polyline';
@@ -285,6 +288,22 @@ export class Polyline<
     }
   }
 
+  _setObject(options: Record<string, unknown>) {
+    if (this.dimensionsPending !== undefined) {
+      return super._setObject(options);
+    }
+    this.dimensionsPending = false;
+    try {
+      super._setObject(options);
+    } finally {
+      const pending = this.dimensionsPending;
+      this.dimensionsPending = undefined;
+      if (pending) {
+        this.setDimensions();
+      }
+    }
+  }
+
   /**
    * Recalculates dimensions when changing skew and scale
    * @private
@@ -304,7 +323,11 @@ export class Polyline<
           key as keyof Polyline,
         ))
     ) {
-      this.setDimensions();
+      if (this.dimensionsPending === undefined) {
+        this.setDimensions();
+      } else {
+        this.dimensionsPending = true;
+      }
     }
     return output;
   }
