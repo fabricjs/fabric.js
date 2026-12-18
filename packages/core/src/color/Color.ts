@@ -161,7 +161,7 @@ export class Color {
    */
   toBlackWhite(threshold: number) {
     const [average, , , a] = greyAverage(this.getSource());
-    const bOrW = average < (threshold || 127) ? 0 : 255;
+    const bOrW = average < (threshold ?? 127) ? 0 : 255;
     this.setSource([bOrW, bOrW, bOrW, a]);
     return this;
   }
