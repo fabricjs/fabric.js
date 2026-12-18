@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
+- fix(Polyline): preserve vertex position when applying transforms with exactBoundingBox [#11238](https://github.com/fabricjs/fabric.js/pull/11238)
 - test(util): cover repeated matrix assignment with exact polygon bounds [#11293](https://github.com/fabricjs/fabric.js/pull/11293)
 - test(parser): preserve sibling gradients when an SVG image fails to load [#11233](https://github.com/fabricjs/fabric.js/pull/11233)
 - fix(text): keep custom style properties in stylesToArray [#11207](https://github.com/fabricjs/fabric.js/pull/11207)

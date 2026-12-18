@@ -8,10 +8,8 @@ import type {
   TPointerEvent,
   Transform,
 } from '../EventTypeDefs';
-import {
-  addTransformToObject,
-  saveObjectTransform,
-} from '../util/misc/objectTransforms';
+import { applyGroupTransform } from '../util/misc/applyGroupTransform';
+import { saveObjectTransform } from '../util/misc/objectTransforms';
 import type { TCanvasSizeOptions } from './StaticCanvas';
 import { StaticCanvas } from './StaticCanvas';
 import { isCollection } from '../Collection';
@@ -1484,7 +1482,7 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
         TOP,
       ] as (keyof typeof instance)[];
       const originalValues = pick(instance, layoutProps);
-      addTransformToObject(instance, group.calcOwnMatrix());
+      applyGroupTransform(instance, group.calcOwnMatrix());
       return originalValues;
     } else {
       return {};
