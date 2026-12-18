@@ -233,6 +233,27 @@ test('Drag & Drop', async ({ page, canvasUtil }) => {
   });
 });
 
+test('upper canvas is draggable only after pressing on the text selection', async ({
+  page,
+}) => {
+  const canvas = page.locator('canvas').nth(1);
+  await expect(canvas).not.toHaveAttribute('draggable', 'true');
+  await selectFabricInA(page);
+  await expect(canvas).not.toHaveAttribute('draggable', 'true');
+  await page.mouse.down();
+  await expect(canvas).toHaveAttribute('draggable', 'true');
+  await page.mouse.up();
+  await expect(canvas).not.toHaveAttribute('draggable', 'true');
+  await page.mouse.down();
+  await expect(canvas).not.toHaveAttribute('draggable', 'true');
+  await page.mouse.up();
+  await selectFabricInA(page);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.press('Escape');
+  await expect(canvas).not.toHaveAttribute('draggable', 'true');
+});
+
 for (const options of [
   {
     disabled: 'onDragStart',
@@ -494,4 +515,31 @@ test('Drag Image B', async ({ page }) => {
       name: 'drag-image-em---tge.json',
     });
   });
+});
+
+test('drag text from a rectangle with custom drag handlers to a textarea', async ({
+  page,
+  canvasUtil,
+}) => {
+  await canvasUtil.executeInBrowser((canvas) => {
+    const rect = new window.fabric.Rect({
+      left: 150,
+      top: 400,
+      width: 100,
+      height: 60,
+    });
+    rect.shouldStartDragging = () => true;
+    rect.onDragStart = (e) => {
+      e.dataTransfer!.setData('text/plain', 'rectangle');
+      return true;
+    };
+    canvas.add(rect);
+  });
+
+  const textarea = page.locator('#textarea');
+  await canvasUtil.upperCanvas.dragTo(textarea, {
+    sourcePosition: { x: 150, y: 400 },
+  });
+  await expect(textarea).toHaveValue('rectangle');
+  await expect(canvasUtil.upperCanvas).not.toHaveAttribute('draggable', 'true');
 });

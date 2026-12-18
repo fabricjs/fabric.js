@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const CarbonAd = () => {
+const SupportReminder = () => {
   const [showReminder, setShowreminder] = useState(false);
   const [expand, setExpand] = useState(false);
 
@@ -40,4 +40,4 @@ const CarbonAd = () => {
   );
 };
 
-export default CarbonAd;
+export default SupportReminder;

@@ -60,8 +60,7 @@ export const applyTransformToObject = (
   const center = new Point(translateX, translateY);
   object.flipX = false;
   object.flipY = false;
-  Object.assign(object, otherOptions);
-  object.set({ scaleX, scaleY });
+  object.set({ ...otherOptions, scaleX, scaleY });
   object.setPositionByOrigin(center, CENTER, CENTER);
 };
 /**

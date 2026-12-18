@@ -3,6 +3,13 @@
 ## [next]
 
 - fix(Color): round RGB percentages without losing half-channel values [#11279](https://github.com/fabricjs/fabric.js/pull/11279)
+- fix(Polyline): preserve vertex position when applying transforms with exactBoundingBox [#11238](https://github.com/fabricjs/fabric.js/pull/11238)
+- test(util): cover repeated matrix assignment with exact polygon bounds [#11293](https://github.com/fabricjs/fabric.js/pull/11293)
+- test(parser): preserve sibling gradients when an SVG image fails to load [#11233](https://github.com/fabricjs/fabric.js/pull/11233)
+- fix(text): keep custom style properties in stylesToArray [#11207](https://github.com/fabricjs/fabric.js/pull/11207)
+- fix(website): keep the support message visible when Carbon is blocked [#11292](https://github.com/fabricjs/fabric.js/pull/11292)
+- test(canvas): cover native drag from a custom object [#11290](https://github.com/fabricjs/fabric.js/pull/11290)
+- fix(gradient): keep the stroke width of percentage gradients when the canvas is zoomed [#11196](https://github.com/fabricjs/fabric.js/pull/11196)
 - fix(text): composite multi-pass text as a single object when needed [#11258](https://github.com/fabricjs/fabric.js/pull/11258)
 - chore(deps): bump the astro group across 1 directory with 5 updates [#11283](https://github.com/fabricjs/fabric.js/pull/11283)
 - chore(deps-dev): bump vite from 8.4.1 to 8.4.2 in the vite group across 1 directory [#11285](https://github.com/fabricjs/fabric.js/pull/11285)
@@ -56,6 +63,7 @@
 - chore(deps-dev): bump vite from 8.3.5 to 8.3.6 in the vite group across 1 directory [#11214](https://github.com/fabricjs/fabric.js/pull/11214)
 - chore(deps-dev): bump the vitest group with 4 updates [#11215](https://github.com/fabricjs/fabric.js/pull/11215)
 - fix(Image): respect objectCaching [#11211](https://github.com/fabricjs/fabric.js/pull/11211)
+- fix(IText): make the upper canvas draggable only when pressing on the text selection [#11210](https://github.com/fabricjs/fabric.js/pull/11210) ⚠️ Fabric now calls `shouldStartDragging` on mouse down as well as on mouse move.
 - chore(deps): bump markdown-it from 14.3.1 to 14.3.3 [#11198](https://github.com/fabricjs/fabric.js/pull/11198)
 - chore(deps): bump the astro group across 1 directory with 5 updates [#11202](https://github.com/fabricjs/fabric.js/pull/11202)
 - chore(deps): bump zod from 4.6.5 to 4.6.7 [#11199](https://github.com/fabricjs/fabric.js/pull/11199)
