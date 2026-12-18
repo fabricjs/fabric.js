@@ -79,8 +79,8 @@ export class Observable<EventSpec> {
       const disposer = this.on<K, E>(
         arg0,
         function onceHandler(this: Observable<EventSpec>, ...args) {
-          handler.call(this, ...args);
           disposer();
+          handler.call(this, ...args);
         },
       );
       return disposer;
