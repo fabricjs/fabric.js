@@ -61,7 +61,6 @@ export class CanvasDOMManager extends StaticCanvasDOMManager {
     el.classList.add('upper-canvas');
     el.setAttribute('data-fabric', 'top');
     el.style.cssText = lowerCanvasEl.style.cssText;
-    el.setAttribute('draggable', 'true');
     return el;
   }
 
@@ -107,9 +106,9 @@ export class CanvasDOMManager extends StaticCanvasDOMManager {
   }
 
   cleanupDOM(size: TSize) {
-    const container = this.container,
-      { el: lowerCanvasEl } = this.lower,
-      { el: upperCanvasEl } = this.upper;
+    const container = this.container;
+    const { el: lowerCanvasEl } = this.lower;
+    const { el: upperCanvasEl } = this.upper;
     super.cleanupDOM(size);
     container.removeChild(upperCanvasEl);
     container.removeChild(lowerCanvasEl);

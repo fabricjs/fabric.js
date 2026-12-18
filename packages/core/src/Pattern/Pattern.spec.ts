@@ -100,6 +100,20 @@ describe('Pattern', () => {
 
     const created = pattern.toLive(canvas.contextContainer);
     expect(created!.toString()).toBe(patternHTML!.toString());
+
+    const ctx = canvas.getContext();
+    const size = { width: 100, height: 80 };
+    pattern.patternTransform = [1, 2, 3, 4, 5, 6];
+    ctx.translate(10, 20);
+    const setTransform = vi.fn();
+    vi.spyOn(pattern, 'toLive').mockReturnValue({ setTransform });
+    pattern.toLiveTransformed(ctx, size, { x: 2, y: 0.5 });
+    const { a, b, c, d, e, f } = setTransform.mock.calls[0][0];
+    expect([a, b, c, d, e, f]).toEqual([2, 1, 6, 2, -90, -17]);
+    pattern.repeat = 'repeat-x';
+    expect(pattern.toLiveTransformed(ctx, size)).toBeNull();
+    pattern.source = getFabricDocument().createElement('img');
+    expect(pattern.toLiveTransformed(ctx, size)).toBeUndefined();
   });
 
   it('serializes and deserializes correctly with image source', async () => {

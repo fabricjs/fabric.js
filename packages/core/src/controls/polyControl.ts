@@ -75,14 +75,14 @@ export const factoryPolyActionHandler = (
     x: number,
     y: number,
   ) {
-    const poly = transform.target as Polyline,
-      anchorPoint = new Point(
-        poly.points[(pointIndex > 0 ? pointIndex : poly.points.length) - 1],
-      ),
-      anchorPointInParentPlane = anchorPoint
-        .subtract(poly.pathOffset)
-        .transform(poly.calcOwnMatrix()),
-      actionPerformed = fn(eventData, { ...transform, pointIndex }, x, y);
+    const poly = transform.target as Polyline;
+    const anchorPoint = new Point(
+      poly.points[(pointIndex > 0 ? pointIndex : poly.points.length) - 1],
+    );
+    const anchorPointInParentPlane = anchorPoint
+      .subtract(poly.pathOffset)
+      .transform(poly.calcOwnMatrix());
+    const actionPerformed = fn(eventData, { ...transform, pointIndex }, x, y);
 
     const newAnchorPointInParentPlane = anchorPoint
       .subtract(poly.pathOffset)

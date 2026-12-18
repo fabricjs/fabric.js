@@ -38,17 +38,19 @@ export function getCSSRules(doc: Document) {
           return;
         }
 
-        const match = rule.split('{'),
-          ruleObj: Record<string, string> = {},
-          declaration = match[1].trim(),
-          propertyValuePairs = declaration.split(';').filter(function (pair) {
+        const match = rule.split('{');
+        const ruleObj: Record<string, string> = {};
+        const declaration = match[1].trim();
+        const propertyValuePairs = declaration
+          .split(';')
+          .filter(function (pair) {
             return pair.trim();
           });
 
         for (let j = 0; j < propertyValuePairs.length; j++) {
-          const pair = propertyValuePairs[j].split(':'),
-            property = pair[0].trim(),
-            value = pair[1].trim();
+          const pair = propertyValuePairs[j].split(':');
+          const property = pair[0].trim();
+          const value = pair[1].trim();
           ruleObj[property] = value;
         }
         rule = match[0].trim();

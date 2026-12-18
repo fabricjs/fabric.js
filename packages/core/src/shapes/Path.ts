@@ -112,8 +112,8 @@ export class Path<
    * @param {CanvasRenderingContext2D} ctx context to render path on
    */
   _renderPathCommands(ctx: CanvasRenderingContext2D) {
-    const l = -this.pathOffset.x,
-      t = -this.pathOffset.y;
+    const l = -this.pathOffset.x;
+    const t = -this.pathOffset.y;
 
     ctx.beginPath();
 
@@ -283,10 +283,10 @@ export class Path<
 
   _calcBoundsFromPath(): TBBox {
     const bounds: XY[] = [];
-    let subpathStartX = 0,
-      subpathStartY = 0,
-      x = 0, // current x
-      y = 0; // current y
+    let subpathStartX = 0;
+    let subpathStartY = 0;
+    let x = 0; // current x
+    let y = 0; // current y
 
     for (const command of this.path) {
       // current instruction

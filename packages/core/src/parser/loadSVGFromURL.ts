@@ -2,7 +2,6 @@ import { createEmptyResponse } from './parseSVGDocument';
 import { loadSVGFromString } from './loadSVGFromString';
 import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
-import { FabricError } from '../util/internals/console';
 
 /**
  * Takes url corresponding to an SVG document, and parses it into a set of fabric objects.
@@ -17,26 +16,29 @@ import { FabricError } from '../util/internals/console';
  * @param {Object} [options] Object containing options for parsing
  * @param {String} [options.crossOrigin] crossOrigin setting to use for external resources
  * @param {AbortSignal} [options.signal] handle aborting, see https://developer.mozilla.org/en-US/docs/Web/API/AbortController/signal
+ * @param {(url: string) => boolean | Promise<boolean>} [options.resourceValidator] validates the SVG URL and embedded resource URLs before loading
  */
-export function loadSVGFromURL(
+export async function loadSVGFromURL(
   url: string,
   reviver?: TSvgReviverCallback,
   options: LoadImageOptions = {},
 ): Promise<SVGParsingOutput> {
-  return fetch(url.replace(/^\n\s*/, '').trim(), {
-    signal: options.signal,
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new FabricError(`HTTP error! status: ${response.status}`);
-      }
-      return response.text();
-    })
-    .then((svgText) => {
-      return loadSVGFromString(svgText, reviver, options);
-    })
-    .catch(() => {
-      // this is an unhappy path, we dont care about speed
+  const { signal, resourceValidator } = options;
+  const trimmedUrl = url.trim();
+  if (signal?.aborted) {
+    return createEmptyResponse();
+  }
+  try {
+    const allowed = !resourceValidator || (await resourceValidator(trimmedUrl));
+    if (!allowed || signal?.aborted) {
       return createEmptyResponse();
-    });
+    }
+    const response = await fetch(trimmedUrl, { signal });
+    if (!response.ok) {
+      return createEmptyResponse();
+    }
+    return await loadSVGFromString(await response.text(), reviver, options);
+  } catch {
+    return createEmptyResponse();
+  }
 }

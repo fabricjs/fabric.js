@@ -6,15 +6,12 @@ import type {
   TOptions,
   Abortable,
 } from '../typedefs';
-import {
-  invertTransform,
-  multiplyTransformMatrices,
-} from '../util/misc/matrix';
+import { invertTransform } from '../util/misc/matrix';
 import {
   enlivenObjectEnlivables,
   enlivenObjects,
 } from '../util/misc/objectEnlive';
-import { applyTransformToObject } from '../util/misc/objectTransforms';
+import { applyGroupTransform } from '../util/misc/applyGroupTransform';
 import { FabricObject } from './Object/FabricObject';
 import { Rect } from './Rect';
 import { classRegistry } from '../ClassRegistry';
@@ -86,8 +83,10 @@ export class Group
   implements GroupProps
 {
   /**
-   * Used to optimize performance
-   * set to `false` if you don't need contained objects to be targets of events
+   * Whether to include children under the pointer in the event's `subTargets`.
+   * When `false` (the default), the group skips coordinate updates for its children.
+   * After enabling `subTargetCheck` at runtime, call `group.setCoords()` to
+   * refresh the children's coordinates before the next hit test.
    * @type boolean
    */
   declare subTargetCheck: boolean;
@@ -377,14 +376,7 @@ export class Group
    */
   _enterGroup(object: FabricObject, removeParentTransform?: boolean) {
     if (removeParentTransform) {
-      // can this be converted to utils (sendObjectToPlane)?
-      applyTransformToObject(
-        object,
-        multiplyTransformMatrices(
-          invertTransform(this.calcTransformMatrix()),
-          object.calcTransformMatrix(),
-        ),
-      );
+      applyGroupTransform(object, invertTransform(this.calcTransformMatrix()));
     }
     this._shouldSetNestedCoords() && object.setCoords();
     object._set('group', this);
@@ -426,13 +418,7 @@ export class Group
   _exitGroup(object: FabricObject, removeParentTransform?: boolean) {
     object._set('group', undefined);
     if (!removeParentTransform) {
-      applyTransformToObject(
-        object,
-        multiplyTransformMatrices(
-          this.calcTransformMatrix(),
-          object.calcTransformMatrix(),
-        ),
-      );
+      applyGroupTransform(object, this.calcTransformMatrix());
       object.setCoords();
     }
     this._watchObject(false, object);
@@ -513,8 +499,9 @@ export class Group
   }
 
   /**
+   * Updates the group's coordinates and, when `subTargetCheck` is enabled,
+   * the coordinates of its children.
    * @override
-   * @return {Boolean}
    */
   setCoords() {
     super.setCoords();
@@ -649,10 +636,10 @@ export class Group
    */
   getSvgStyles(): string {
     const opacity =
-        typeof this.opacity !== 'undefined' && this.opacity !== 1
-          ? `opacity: ${escapeXml(this.opacity)};`
-          : '',
-      visibility = this.visible ? '' : ' visibility: hidden;';
+      typeof this.opacity !== 'undefined' && this.opacity !== 1
+        ? `opacity: ${escapeXml(this.opacity)};`
+        : '';
+    const visibility = this.visible ? '' : ' visibility: hidden;';
     return [opacity, this.getSvgFilter(), visibility].join('');
   }
 

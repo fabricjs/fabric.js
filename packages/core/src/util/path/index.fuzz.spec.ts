@@ -123,8 +123,8 @@ describe('SVG path property tests', () => {
         fc.array(point, { maxLength: 30 }),
         point,
         ([startX, startY], offsets, [dx, dy]) => {
-          let x = startX,
-            y = startY;
+          let x = startX;
+          let y = startY;
           const expected: TSimplePathData = [
             ['M', startX, startY],
             ...offsets.map(([dx, dy]): ['L', number, number] => {

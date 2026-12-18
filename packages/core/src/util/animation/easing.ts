@@ -179,8 +179,8 @@ export const easeInOutCirc: TEasingFunction = (t, b, c, d) => {
  * Elastic easing in
  */
 export const easeInElastic: TEasingFunction = (t, b, c, d) => {
-  const s = 1.70158,
-    a = c;
+  const s = 1.70158;
+  const a = c;
   let p = 0;
   if (t === 0) {
     return b;
@@ -200,8 +200,8 @@ export const easeInElastic: TEasingFunction = (t, b, c, d) => {
  * Elastic easing out
  */
 export const easeOutElastic: TEasingFunction = (t, b, c, d) => {
-  const s = 1.70158,
-    a = c;
+  const s = 1.70158;
+  const a = c;
   let p = 0;
   if (t === 0) {
     return b;
@@ -225,8 +225,8 @@ export const easeOutElastic: TEasingFunction = (t, b, c, d) => {
  * Elastic easing in and out
  */
 export const easeInOutElastic: TEasingFunction = (t, b, c, d) => {
-  const s = 1.70158,
-    a = c;
+  const s = 1.70158;
+  const a = c;
   let p = 0;
   if (t === 0) {
     return b;

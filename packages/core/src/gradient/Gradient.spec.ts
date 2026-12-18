@@ -7,7 +7,7 @@ import type {
 } from './typedefs';
 import { classRegistry } from '../ClassRegistry';
 
-import { describe, expect, it, test } from 'vitest';
+import { describe, expect, it, test, vi } from 'vitest';
 import { StaticCanvas } from '../canvas/StaticCanvas';
 import { createSVGElement } from '../../../../test/utils';
 
@@ -338,6 +338,28 @@ describe('Gradient', () => {
     );
   });
 
+  test('transforms the linear gradient normal under skew and unequal scales', () => {
+    const canvas = new StaticCanvas();
+    const ctx = canvas.getContext();
+    const create = vi.spyOn(ctx, 'createLinearGradient');
+    const size = { width: 100, height: 50 };
+    const gradient = new Gradient({
+      type: 'linear',
+      gradientUnits: 'percentage',
+      gradientTransform: [1, 0, 1, 1, 0.25, 0.5],
+      offsetX: 3,
+      offsetY: 2,
+      coords: { x2: 1 },
+    });
+    gradient.toLiveTransformed(ctx, size);
+    expect(create).toHaveBeenCalledWith(-22, 2, -2, -38);
+    gradient.gradientTransform = [0, 0, 0, 0, 0, 0];
+    expect(gradient.toLiveTransformed(ctx, size)).toBeNull();
+    gradient.coords.x2 = 0;
+    expect(gradient.toLiveTransformed(ctx, size)).toBeTruthy();
+    expect(create).toHaveBeenLastCalledWith(-47, -23, -47, -23);
+  });
+
   test('toLive radialGradient', () => {
     const canvas = new StaticCanvas(undefined, {
       enableRetinaScaling: false,
@@ -355,6 +377,15 @@ describe('Gradient', () => {
     expect(gradientCtx.toString(), 'is a gradient for canvas radial').toEqual(
       gradientHTML.toString(),
     );
+
+    const size = { width: 100, height: 100 };
+    gradient.gradientUnits = 'percentage';
+    expect(gradient.toLiveTransformed(canvas.getContext(), size)).toBeTruthy();
+    expect(
+      gradient.toLiveTransformed(canvas.getContext(), size, { x: 2, y: 1 }),
+    ).toBeNull();
+    gradient.gradientTransform = [1, 0, 0.6, 0.8, 0, 0];
+    expect(gradient.toLiveTransformed(canvas.getContext(), size)).toBeNull();
   });
 
   test('registered in class registry', () => {

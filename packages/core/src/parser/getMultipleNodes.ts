@@ -2,11 +2,11 @@ export function getMultipleNodes(
   doc: Document,
   nodeNames: string[],
 ): Element[] {
-  let nodeName,
-    nodeArray: Element[] = [],
-    nodeList,
-    i,
-    len;
+  let nodeName;
+  let nodeArray: Element[] = [];
+  let nodeList;
+  let i;
+  let len;
   for (i = 0, len = nodeNames.length; i < len; i++) {
     nodeName = nodeNames[i];
     nodeList = doc.getElementsByTagNameNS(
