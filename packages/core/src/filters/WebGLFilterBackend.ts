@@ -41,6 +41,11 @@ export class WebGLFilterBackend {
   declare textureCache: TTextureCache;
 
   /**
+   * Allocated dimensions for textures created by this backend
+   **/
+  textureSizes = new WeakMap<WebGLTexture, { width: number; height: number }>();
+
+  /**
    * Contains GPU info for debug
    **/
   declare gpuInfo?: { renderer: string; vendor: string };
@@ -260,6 +265,9 @@ export class WebGLFilterBackend {
         UNSIGNED_BYTE,
         null,
       );
+    }
+    if (texture) {
+      this.textureSizes.set(texture, { width, height });
     }
     // disabled because website and issues with different typescript version
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
