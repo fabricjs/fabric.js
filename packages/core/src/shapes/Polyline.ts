@@ -291,6 +291,8 @@ export class Polyline<
     const changed = (prop: string) =>
       prop in options && this.get(prop) !== options[prop];
 
+    const pointsChanged =
+      layoutProperties.includes('points') && changed('points');
     const needsDims =
       this.initialized &&
       (layoutProperties.some(changed) ||
@@ -299,7 +301,7 @@ export class Polyline<
           (changed(SCALE_X) || changed(SCALE_Y))));
 
     super.set(key, value);
-    if (this.exactBoundingBox && needsDims) {
+    if (needsDims && (pointsChanged || this.exactBoundingBox)) {
       this.setDimensions();
     }
     return this;
