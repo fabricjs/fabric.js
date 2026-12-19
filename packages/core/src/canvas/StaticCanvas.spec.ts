@@ -1050,6 +1050,34 @@ describe('StaticCanvas', () => {
     `);
   });
 
+  it('covers the SVG viewBox with an inverted canvas clip and keeps mask IDs unique', () => {
+    const clipPath = new Circle({ radius: 10, inverted: true });
+    const canvasClip = new StaticCanvas(undefined, {
+      width: 400,
+      height: 200,
+      viewportTransform: [2, 0, 0, 2, 60, -40],
+      clipPath,
+      renderOnAddRemove: false,
+    });
+    canvasClip.add(new Rect({ width: 80, height: 40, clipPath }));
+
+    const doc = new DOMParser().parseFromString(
+      canvasClip.toSVG(),
+      'image/svg+xml',
+    );
+    const masks = doc.querySelectorAll('mask');
+    expect(masks).toHaveLength(2);
+    expect(masks[0].id).not.toBe(masks[1].id);
+    const groups = doc.querySelectorAll('g[mask]');
+    masks.forEach((mask, index) => {
+      expect(groups[index].getAttribute('mask')).toBe(`url(#${mask.id})`);
+    });
+    const backdrop = doc.querySelector('defs > mask > rect')!;
+    expect(
+      ['x', 'y', 'width', 'height'].map((key) => backdrop.getAttribute(key)),
+    ).toEqual(['-30', '20', '200', '100']);
+  });
+
   it('handles excludeFromExport for background and overlay images', () => {
     const imageBG = createImageStub();
     const imageOL = createImageStub();

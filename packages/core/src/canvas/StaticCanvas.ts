@@ -24,7 +24,6 @@ import {
   requestAnimFrame,
 } from '../util/animation/AnimationFrameProvider';
 import { runningAnimations } from '../util/animation/AnimationRegistry';
-import { uid } from '../util/internals/uid';
 import { createCanvasElementFor, toBlob, toDataURL } from '../util/misc/dom';
 import {
   calcPlaneZoom,
@@ -37,7 +36,12 @@ import {
   enlivenObjects,
 } from '../util/misc/objectEnlive';
 import { pick } from '../util/misc/pick';
-import { getSvgPaintId, matrixToSVG } from '../util/misc/svgExport';
+import {
+  createSVGClipPathMarkup,
+  getSvgClipPathAttribute,
+  getSvgPaintId,
+  matrixToSVG,
+} from '../util/misc/svgExport';
 import { toFixed } from '../util/misc/toFixed';
 import { isFiller, isPattern, isTextObject } from '../util/typeAssertions';
 import { StaticCanvasDOMManager } from './DOMManagers/StaticCanvasDOMManager';
@@ -591,7 +595,9 @@ export class StaticCanvas<
     ctx.transform(...v);
     // DEBUG: uncomment this line, comment the following
     // ctx.globalAlpha = 0.4;
-    ctx.globalCompositeOperation = 'destination-in';
+    ctx.globalCompositeOperation = clipPath.inverted
+      ? 'destination-out'
+      : 'destination-in';
     clipPath.transform(ctx);
     ctx.scale(1 / clipPath.zoomX, 1 / clipPath.zoomY);
     ctx.drawImage(
@@ -957,9 +963,7 @@ export class StaticCanvas<
     this._setSVGPreamble(markup, options);
     this._setSVGHeader(markup, options);
     if (this.clipPath) {
-      markup.push(
-        `<g clip-path="url(#${escapeXml(this.clipPath.clipPathId ?? '')})" >\n`,
-      );
+      markup.push(`<g ${getSvgClipPathAttribute(this.clipPath)}>\n`);
     }
     this._setSVGBgOverlayColor(markup, 'background');
     this._setSVGBgOverlayImage(markup, 'backgroundImage', reviver);
@@ -994,29 +998,30 @@ export class StaticCanvas<
     );
   }
 
+  private _getSVGViewBox({ viewBox }: TSVGExportOptions) {
+    if (viewBox) {
+      return viewBox;
+    }
+    if (!this.svgViewportTransformation) {
+      return { x: 0, y: 0, width: this.width, height: this.height };
+    }
+    const vpt = this.viewportTransform;
+    const { NUM_FRACTION_DIGITS } = config;
+    return {
+      x: toFixed(-vpt[4] / vpt[0], NUM_FRACTION_DIGITS),
+      y: toFixed(-vpt[5] / vpt[3], NUM_FRACTION_DIGITS),
+      width: toFixed(this.width / vpt[0], NUM_FRACTION_DIGITS),
+      height: toFixed(this.height / vpt[3], NUM_FRACTION_DIGITS),
+    };
+  }
+
   /**
    * @private
    */
   _setSVGHeader(markup: string[], options: TSVGExportOptions): void {
     const width = options.width || `${this.width}`;
     const height = options.height || `${this.height}`;
-    const NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
-    const optViewBox = options.viewBox;
-    let viewBox: string;
-    if (optViewBox) {
-      viewBox = `${optViewBox.x} ${optViewBox.y} ${optViewBox.width} ${optViewBox.height}`;
-    } else if (this.svgViewportTransformation) {
-      const vpt = this.viewportTransform;
-      viewBox = `${toFixed(
-        -vpt[4] / vpt[0],
-        NUM_FRACTION_DIGITS,
-      )} ${toFixed(-vpt[5] / vpt[3], NUM_FRACTION_DIGITS)} ${toFixed(
-        this.width / vpt[0],
-        NUM_FRACTION_DIGITS,
-      )} ${toFixed(this.height / vpt[3], NUM_FRACTION_DIGITS)}`;
-    } else {
-      viewBox = `0 0 ${this.width} ${this.height}`;
-    }
+    const viewBox = this._getSVGViewBox(options);
 
     markup.push(
       '<svg ',
@@ -1030,7 +1035,7 @@ export class StaticCanvas<
       escapeXml(height),
       '" ',
       'viewBox="',
-      escapeXml(viewBox),
+      escapeXml(`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`),
       '" ',
       'xml:space="preserve">\n',
       '<desc>Created with Fabric.js ',
@@ -1045,14 +1050,13 @@ export class StaticCanvas<
   }
 
   createSVGClipPathMarkup(options: TSVGExportOptions): string {
-    const clipPath = this.clipPath;
-    if (clipPath) {
-      clipPath.clipPathId = `CLIPPATH_${uid()}`;
-      return `<clipPath id="${clipPath.clipPathId}" >\n${clipPath.toClipPathSVG(
-        options.reviver,
-      )}</clipPath>\n`;
-    }
-    return '';
+    return this.clipPath
+      ? createSVGClipPathMarkup(
+          this.clipPath,
+          () => this._getSVGViewBox(options),
+          options.reviver,
+        )
+      : '';
   }
 
   /**
