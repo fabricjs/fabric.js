@@ -52,7 +52,11 @@ $('group').onclick = function () {
   ) {
     return;
   }
-  const group = new fabric.Group(canvas.getActiveObject().removeAll());
+  // move the selected objects off the canvas and into the group
+  const objects = canvas.getActiveObjects();
+  canvas.discardActiveObject();
+  canvas.remove(...objects);
+  const group = new fabric.Group(objects);
   canvas.add(group);
   canvas.setActiveObject(group);
   canvas.requestRenderAll();
@@ -64,7 +68,10 @@ $('ungroup').onclick = function () {
     return;
   }
   canvas.remove(group);
-  var sel = new fabric.ActiveSelection(group.removeAll(), {
+  // put the group's objects back on the canvas before selecting them
+  const objects = group.removeAll();
+  canvas.add(...objects);
+  var sel = new fabric.ActiveSelection(objects, {
     canvas: canvas,
   });
   canvas.setActiveObject(sel);
