@@ -1,9 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, test } from 'vitest';
 import { Canvas } from './Canvas';
 import { Rect } from '../shapes/Rect';
 import { Circle } from '../shapes/Circle';
 import { Group } from '../shapes/Group';
 import { ActiveSelection } from '../shapes/ActiveSelection';
+import {
+  ClipPathLayout,
+  FitContentLayout,
+  FixedLayout,
+  LayoutManager,
+} from '../LayoutManager';
 import { Point } from '../Point';
 import { PencilBrush } from '../brushes/PencilBrush';
 import type { FabricObject } from '../shapes/Object/FabricObject';
@@ -715,6 +721,119 @@ describe('Canvas events mixin', () => {
     expect(opt!.e, 'options match model - event').toBe(e2);
     expect(opt!.target, 'options match model - target').toBe(rect);
     expect(opt!.transform.action, 'options match model - target').toBe('drag');
+  });
+
+  test.each([
+    {
+      name: 'ClipPathLayout',
+      makeLayout: () => new LayoutManager(new ClipPathLayout()),
+      clipPath: () =>
+        new Rect({
+          width: 200,
+          height: 200,
+          originX: 'center',
+          originY: 'center',
+        }),
+    },
+    {
+      name: 'FixedLayout',
+      makeLayout: () => new LayoutManager(new FixedLayout()),
+    },
+    {
+      name: 'FitContentLayout',
+      makeLayout: () => new LayoutManager(new FitContentLayout()),
+    },
+  ])(
+    'keeps control coordinates and canvas ref accurate when reparenting to an interactive group inside object:modified ($name)',
+    ({ makeLayout, clipPath }) => {
+      const existing = new Rect({
+        left: 200,
+        top: 200,
+        width: 40,
+        height: 40,
+        strokeWidth: 0,
+      });
+      const group = new Group([existing], {
+        left: 200,
+        top: 200,
+        width: 200,
+        height: 200,
+        interactive: true,
+        subTargetCheck: true,
+        clipPath: clipPath?.(),
+        layoutManager: makeLayout(),
+      });
+      const blueRect = new Rect({
+        left: 50,
+        top: 50,
+        width: 40,
+        height: 40,
+        strokeWidth: 0,
+      });
+
+      canvas.add(group, blueRect);
+
+      let modifiedCount = 0;
+      let mouseUpTransform: unknown;
+      canvas.on('object:modified', ({ target }) => {
+        modifiedCount++;
+        if (target === blueRect) {
+          canvas.remove(blueRect);
+          group.add(blueRect);
+        }
+      });
+      canvas.on('mouse:up', (opt) => {
+        mouseUpTransform = opt.transform;
+      });
+
+      // Drag blueRect from (50, 50) onto the group at (260, 260)
+      canvas._onMouseDown(createPointerEvent({ clientX: 50, clientY: 50 }));
+      canvas._onMouseMove(createPointerEvent({ clientX: 260, clientY: 260 }));
+      canvas._onMouseUp(createPointerEvent({ clientX: 260, clientY: 260 }));
+
+      expect(modifiedCount).toBe(1);
+      expect(mouseUpTransform).toBeTruthy();
+      expect(blueRect.group).toBe(group);
+      expect(blueRect.canvas).toBe(canvas);
+      expect(blueRect.oCoords).toEqual(blueRect.calcOCoords());
+
+      // Reselect blueRect inside the group via mouse click
+      const center = blueRect.getCenterPoint();
+      canvas._onMouseDown(
+        createPointerEvent({ clientX: center.x, clientY: center.y }),
+      );
+      canvas._onMouseUp(
+        createPointerEvent({ clientX: center.x, clientY: center.y }),
+      );
+
+      expect(canvas.getActiveObject()).toBe(blueRect);
+      expect(blueRect.oCoords).toEqual(blueRect.calcOCoords());
+      expect(blueRect.findControl(blueRect.oCoords.tl)?.key).toBe('tl');
+    },
+  );
+
+  it('does not re-enter object:modified when discarding active object inside object:modified', () => {
+    const rect = new Rect({
+      left: 25,
+      top: 25,
+      width: 50,
+      height: 50,
+      strokeWidth: 0,
+    });
+    canvas.add(rect);
+
+    let modifiedCount = 0;
+    canvas.on('object:modified', () => {
+      modifiedCount++;
+      canvas.discardActiveObject();
+    });
+
+    canvas._onMouseDown(createPointerEvent({ clientX: 30, clientY: 30 }));
+    canvas._onMouseMove(createPointerEvent({ clientX: 40, clientY: 40 }));
+    canvas._onMouseUp(createPointerEvent({ clientX: 40, clientY: 40 }));
+
+    expect(modifiedCount).toBe(1);
+    expect(canvas.getActiveObject()).toBeUndefined();
   });
 
   it('drags small object when mousemove + drag, not active', () => {

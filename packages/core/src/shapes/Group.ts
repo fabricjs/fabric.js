@@ -378,7 +378,6 @@ export class Group
     if (removeParentTransform) {
       applyGroupTransform(object, invertTransform(this.calcTransformMatrix()));
     }
-    this._shouldSetNestedCoords() && object.setCoords();
     object._set('group', this);
     object._set('canvas', this.canvas);
     this._watchObject(true, object);
@@ -392,6 +391,9 @@ export class Group
       (activeObject === object || object.isDescendantOf(activeObject))
     ) {
       this._activeObjects.push(object);
+    }
+    if (this._shouldSetNestedCoords() || activeObject === object) {
+      object.setCoords();
     }
   }
 
