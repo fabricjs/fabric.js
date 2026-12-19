@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { omit } from 'es-toolkit';
 import { Path } from './Path';
 import type { TSimpleParsedCommand } from '../util';
@@ -367,6 +367,7 @@ describe('Path', () => {
 
     const path = await Path.fromElement(elPath);
 
+    expectTypeOf(path).toEqualTypeOf<Path>();
     expect(path, 'should be instance of Path').toBeInstanceOf(Path);
     expect(path.toObject(), 'path object should match reference').toEqual({
       ...REFERENCE_PATH_OBJECT,
@@ -375,6 +376,15 @@ describe('Path', () => {
       strokeLineJoin: 'bevel',
       strokeMiterLimit: 5,
     });
+
+    const positionedPath = await Path.fromElement(elPath, {
+      left: 10,
+      top: 20,
+      fill: 'green',
+    });
+    expect(positionedPath.left, 'left should come from path bbox').toBe(200);
+    expect(positionedPath.top, 'top should come from path bbox').toBe(200);
+    expect(positionedPath.fill, 'fill should come from options').toBe('green');
 
     elPath.setAttribute('transform', 'rotate(90)');
 
