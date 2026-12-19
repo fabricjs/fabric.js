@@ -634,13 +634,14 @@ export class Group
    * Returns styles-string for svg-export, specific version for group
    * @return {String}
    */
-  getSvgStyles(): string {
+  getSvgStyles(skipShadow = this.clipPath?.inverted): string {
     const opacity =
       typeof this.opacity !== 'undefined' && this.opacity !== 1
         ? `opacity: ${escapeXml(this.opacity)};`
         : '';
     const visibility = this.visible ? '' : ' visibility: hidden;';
-    return [opacity, this.getSvgFilter(), visibility].join('');
+    const filter = skipShadow ? '' : this.getSvgFilter();
+    return [opacity, filter, visibility].join('');
   }
 
   /**
