@@ -32,6 +32,7 @@ import {
 import type { SerializedLayoutManager } from '../LayoutManager/LayoutManager';
 import type { FitContentLayout } from '../LayoutManager';
 import type { DrawContext } from './Object/Object';
+import { createCanvasContextFor } from '../util/misc/dom';
 import { escapeXml } from '../util/lang_string';
 
 /**
@@ -473,6 +474,39 @@ export class Group
     return this.ownCaching || (!!this.parent && this.parent.isOnACache());
   }
 
+  private _drawObjectsForClipping(
+    ctx: CanvasRenderingContext2D,
+    context: DrawContext,
+  ) {
+    this._setClippingProperties(ctx);
+    const prevTransformDone = this._transformDone;
+    this._transformDone = true;
+    try {
+      for (const obj of this._objects) {
+        if (!obj.visible || obj.group !== this) {
+          continue;
+        }
+        if (obj.clipPath) {
+          // Isolate a child's own clipPath so its destination-in/out does not clip siblings.
+          const childCtx = createCanvasContextFor(ctx);
+          obj.transform(childCtx);
+          obj.drawObject(childCtx, true, context);
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(childCtx.canvas, 0, 0);
+          ctx.restore();
+        } else {
+          ctx.save();
+          obj.transform(ctx);
+          obj.drawObject(ctx, true, context);
+          ctx.restore();
+        }
+      }
+    } finally {
+      this._transformDone = prevTransformDone;
+    }
+  }
+
   /**
    * Execute the drawing operation for an object on a specified context
    * @param {CanvasRenderingContext2D} ctx Context to render on
@@ -482,17 +516,21 @@ export class Group
     forClipping: boolean | undefined,
     context: DrawContext,
   ) {
-    this._renderBackground(ctx);
-    for (let i = 0; i < this._objects.length; i++) {
-      const obj = this._objects[i];
-      // TODO: handle rendering edge case somehow
-      if (this.canvas?.preserveObjectStacking && obj.group !== this) {
-        ctx.save();
-        ctx.transform(...invertTransform(this.calcTransformMatrix()));
-        obj.render(ctx);
-        ctx.restore();
-      } else if (obj.group === this) {
-        obj.render(ctx);
+    if (forClipping) {
+      this._drawObjectsForClipping(ctx, context);
+    } else {
+      this._renderBackground(ctx);
+      for (let i = 0; i < this._objects.length; i++) {
+        const obj = this._objects[i];
+        // TODO: handle rendering edge case somehow
+        if (this.canvas?.preserveObjectStacking && obj.group !== this) {
+          ctx.save();
+          ctx.transform(...invertTransform(this.calcTransformMatrix()));
+          obj.render(ctx);
+          ctx.restore();
+        } else if (obj.group === this) {
+          obj.render(ctx);
+        }
       }
     }
     this._drawClipPath(ctx, this.clipPath, context);
