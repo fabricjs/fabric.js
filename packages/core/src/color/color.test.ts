@@ -268,12 +268,12 @@ describe('parsing colors for color', () => {
     {
       name: 'fromRgb (percentage values)',
       stringToParse: 'rgb(100%,50%,25%)',
-      expectedSource: [255, 127, 64, 1],
+      expectedSource: [255, 128, 64, 1],
     },
     {
       name: 'fromRgb (percentage values with whitespaces)',
       stringToParse: 'rgb(100% ,   50% ,  25%)',
-      expectedSource: [255, 127, 64, 1],
+      expectedSource: [255, 128, 64, 1],
     },
     {
       name: 'fromRgba',
@@ -298,7 +298,7 @@ describe('parsing colors for color', () => {
     {
       name: 'fromRgba (percentage values)',
       stringToParse: 'rgba(100%,50%,25%,33%)',
-      expectedSource: [255, 127, 64, 0.33],
+      expectedSource: [255, 128, 64, 0.33],
     },
     {
       name: 'fromRgba (percentage values)',
