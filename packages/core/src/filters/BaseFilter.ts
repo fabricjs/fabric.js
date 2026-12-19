@@ -205,7 +205,12 @@ export class BaseFilter<
     if (options.passes > 1) {
       const width = options.destinationWidth;
       const height = options.destinationHeight;
-      if (options.sourceWidth !== width || options.sourceHeight !== height) {
+      const targetSize =
+        options.targetTexture &&
+        options.filterBackend.textureSizes?.get(options.targetTexture);
+      const targetWidth = targetSize?.width ?? options.sourceWidth;
+      const targetHeight = targetSize?.height ?? options.sourceHeight;
+      if (targetWidth !== width || targetHeight !== height) {
         gl.deleteTexture(options.targetTexture);
         options.targetTexture = options.filterBackend.createTexture(
           gl,
