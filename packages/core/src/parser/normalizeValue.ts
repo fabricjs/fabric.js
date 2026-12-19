@@ -3,6 +3,7 @@ import { parseUnit } from '../util/misc/svgParsing';
 import { parseTransformAttribute } from './parseTransformAttribute';
 import { CENTER, LEFT, RIGHT, NONE, FILL, STROKE } from '../constants';
 import { TEXT_DECORATION_THICKNESS } from '../shapes/Text/constants';
+import { parsePercent } from './percent';
 
 export function normalizeValue(
   attr: string,
@@ -38,6 +39,8 @@ export function normalizeValue(
     if (parentAttributes && parentAttributes.visible === false) {
       ouputValue = false;
     }
+  } else if (attr === 'fillOpacity' || attr === 'strokeOpacity') {
+    return parsePercent(value, 1);
   } else if (attr === 'opacity') {
     ouputValue = parseFloat(value);
     if (parentAttributes && typeof parentAttributes.opacity !== 'undefined') {

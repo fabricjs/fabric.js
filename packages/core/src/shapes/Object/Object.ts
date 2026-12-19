@@ -493,19 +493,30 @@ export class FabricObject<
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, canvas.width, canvas.height);
       }
-      const drawingWidth = x / 2;
-      const drawingHeight = y / 2;
+    }
+    if (shouldRedraw || this.dirty) {
+      // Align the pattern to the fill edge, not the half-pixel margin of an
+      // unpainted stroke. The paint can change without resizing the cache.
+      const alignToFill =
+        isFiller(this.fill) && isPattern(this.fill) && !this.hasStroke();
+      const drawingWidth = (alignToFill ? this.width * zoomX : x) / 2;
+      const drawingHeight = (alignToFill ? this.height * zoomY : y) / 2;
       this.cacheTranslationX =
         Math.round(canvas.width / 2 - drawingWidth) + drawingWidth;
       this.cacheTranslationY =
         Math.round(canvas.height / 2 - drawingHeight) + drawingHeight;
-      context.translate(this.cacheTranslationX, this.cacheTranslationY);
-      context.scale(zoomX, zoomY);
+      context.setTransform(
+        zoomX,
+        0,
+        0,
+        zoomY,
+        this.cacheTranslationX,
+        this.cacheTranslationY,
+      );
       this.zoomX = zoomX;
       this.zoomY = zoomY;
-      return true;
     }
-    return false;
+    return shouldRedraw;
   }
 
   /**
