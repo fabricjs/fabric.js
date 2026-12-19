@@ -1,15 +1,35 @@
-import { applyViewboxTransform } from './applyViewboxTransform';
+import {
+  applyViewboxTransform,
+  type ParsedViewboxTransform,
+} from './applyViewboxTransform';
 import { svgValidTagNamesRegEx } from './constants';
 import { hasInvalidAncestor } from './hasInvalidAncestor';
 import { parseUseDirectives } from './parseUseDirectives';
-import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
+import type {
+  CSSRules,
+  SVGParsingOutput,
+  TSvgReviverCallback,
+} from './typedefs';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
-import { ElementsParser } from './elements_parser';
+import { ElementsParser, type ViewportClip } from './elements_parser';
 import { log, SignalAbortedError } from '../util/internals/console';
 import { getTagName } from './getTagName';
+import { getCSSRules } from './getCSSRules';
+import { getGlobalStylesForElement } from './getGlobalStylesForElement';
+import { parseStyleAttribute } from './parseStyleAttribute';
+import { parseAttributes } from './parseAttributes';
 
 const isValidSvgTag = (el: Element) =>
   svgValidTagNamesRegEx.test(getTagName(el));
+
+function clipsOverflow(svg: SVGSVGElement, cssRules: CSSRules) {
+  // Overflow is not inherited. Only consider declarations on this viewport.
+  const overflow =
+    parseStyleAttribute(svg).overflow ??
+    getGlobalStylesForElement(svg, cssRules).overflow ??
+    svg.getAttribute('overflow');
+  return overflow?.trim().toLowerCase() !== 'visible';
+}
 
 export const createEmptyResponse = (): SVGParsingOutput => ({
   objects: [],
@@ -43,6 +63,10 @@ export async function parseSVGDocument(
     // this is an unhappy path, we dont care about speed
     return createEmptyResponse();
   }
+  // Viewport transforms and clip-path resolution modify the working tree.
+  if (doc.documentElement.getElementsByTagNameNS('*', 'svg').length) {
+    doc = doc.cloneNode(true) as Document;
+  }
   const documentElement = doc.documentElement;
   parseUseDirectives(doc);
 
@@ -52,11 +76,38 @@ export async function parseSVGDocument(
     crossOrigin,
     signal,
   };
-  const elements = descendants.filter((el) => {
-    applyViewboxTransform(el);
-    return isValidSvgTag(el) && !hasInvalidAncestor(el); // http://www.w3.org/TR/SVG/struct.html#DefsElement
-  });
-  if (!elements || (elements && !elements.length)) {
+  const cssRules = getCSSRules(doc);
+  const viewports = new Map<Element, ParsedViewboxTransform>([
+    [documentElement, options],
+  ]);
+  const viewportClips = new Map<Element, ViewportClip>();
+  // Process parents first, without adding synthetic definitions to the SVG.
+  for (const el of descendants) {
+    if (el.localName !== 'svg') {
+      applyViewboxTransform(el);
+      continue;
+    }
+    const svg = el as SVGSVGElement;
+    const parent = svg.parentElement!.closest('svg') ?? documentElement;
+    // Capture the viewport plane before adding the content transform.
+    const { transformMatrix } = parseAttributes(svg, ['transform'], cssRules);
+    const viewport = applyViewboxTransform(svg, viewports.get(parent));
+    viewports.set(svg, viewport);
+    const { x = 0, y = 0, width, height } = viewport;
+    if (width && height && clipsOverflow(svg, cssRules)) {
+      viewportClips.set(svg, {
+        left: x,
+        top: y,
+        width,
+        height,
+        transformMatrix,
+      });
+    }
+  }
+  const elements = descendants.filter(
+    (el) => isValidSvgTag(el) && !hasInvalidAncestor(el), // http://www.w3.org/TR/SVG/struct.html#DefsElement
+  );
+  if (!elements.length) {
     return {
       ...createEmptyResponse(),
       options,
@@ -81,6 +132,8 @@ export async function parseSVGDocument(
     reviver,
     doc,
     localClipPaths,
+    cssRules,
+    viewportClips,
   );
 
   const instances = await elementParser.parse();
