@@ -1,15 +1,15 @@
 import { applyViewboxTransform } from './applyViewboxTransform';
-import { svgValidTagNamesRegEx } from './constants';
-import { hasInvalidAncestor } from './hasInvalidAncestor';
+import {
+  getSvgElements,
+  hasInvalidAncestor,
+  isValidSvgTag,
+} from './hasInvalidAncestor';
 import { parseUseDirectives } from './parseUseDirectives';
 import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
 import { ElementsParser } from './elements_parser';
 import { log, SignalAbortedError } from '../util/internals/console';
 import { getTagName } from './getTagName';
-
-const isValidSvgTag = (el: Element) =>
-  svgValidTagNamesRegEx.test(getTagName(el));
 
 export const createEmptyResponse = (): SVGParsingOutput => ({
   objects: [],
@@ -43,6 +43,7 @@ export async function parseSVGDocument(
     // this is an unhappy path, we dont care about speed
     return createEmptyResponse();
   }
+  // Expanding <use>, normalizing viewBoxes and resolving clips edit the tree.
   const documentElement = doc.documentElement;
   parseUseDirectives(doc);
 
@@ -53,6 +54,10 @@ export async function parseSVGDocument(
     signal,
   };
   const elements = descendants.filter((el) => {
+    // Pattern viewports are resolved per target, after template inheritance.
+    if (getTagName(el) === 'pattern') {
+      return false;
+    }
     applyViewboxTransform(el);
     return isValidSvgTag(el) && !hasInvalidAncestor(el); // http://www.w3.org/TR/SVG/struct.html#DefsElement
   });
@@ -69,9 +74,7 @@ export async function parseSVGDocument(
     .forEach((el) => {
       el.setAttribute('originalTransform', el.getAttribute('transform') || '');
       const id = el.getAttribute('id')!;
-      localClipPaths[id] = Array.from(el.getElementsByTagName('*')).filter(
-        (el) => isValidSvgTag(el),
-      );
+      localClipPaths[id] = getSvgElements(el);
     });
 
   // Precedence of rules:   style > class > attribute

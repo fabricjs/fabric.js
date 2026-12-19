@@ -48,7 +48,15 @@ export const svgInvalidAncestors = [
   'mask',
   'desc',
 ];
-export const svgValidParents = ['symbol', 'g', 'a', 'svg', 'clipPath', 'defs'];
+export const svgValidParents = [
+  'symbol',
+  'g',
+  'a',
+  'svg',
+  'clipPath',
+  'defs',
+  'pattern',
+];
 export const attributesMap = {
   cx: LEFT,
   x: LEFT,
