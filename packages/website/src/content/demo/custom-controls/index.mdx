@@ -35,6 +35,10 @@ We want our control to render an icon rather than a fabric supported circle or s
 So we have to provide our own render function to the control.
 The function is receiving the canvas context as first argument and so a simple drawImage will make it.
 
+We also give the control a `sizeX` and `sizeY` of 24, the size the icon is drawn at.
+They set the area that reacts to the mouse: without them the control falls back to the object's `cornerSize`, which is smaller than the icon.
+`touchSizeX` and `touchSizeY` do the same for touch.
+
 For the custom action we want simply to delete the object.
 We build a function following the mouseUpHandler signature and we use there `javascript>canvas.remove(target)`;
 
