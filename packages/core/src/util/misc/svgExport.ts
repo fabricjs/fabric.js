@@ -13,3 +13,6 @@ export const matrixToSVG = (transform: TMat2D) =>
     .map((value) => toFixed(value, config.NUM_FRACTION_DIGITS))
     .join(' ') +
   ')';
+
+export const isTranslucentOpacity = (opacity?: number) =>
+  typeof opacity === 'number' && opacity >= 0 && opacity < 1;

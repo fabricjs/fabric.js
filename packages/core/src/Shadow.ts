@@ -9,6 +9,7 @@ import { uid } from './util/internals/uid';
 import { escapeXml } from './util/lang_string';
 import { pickBy } from './util/misc/pick';
 import { degreesToRadians } from './util/misc/radiansDegreesConversion';
+import { isTranslucentOpacity } from './util/misc/svgExport';
 import { toFixed } from './util/misc/toFixed';
 import { rotateVector } from './util/misc/vectors';
 
@@ -195,11 +196,16 @@ export class Shadow {
       offset.y *= -1;
     }
 
+    // Match Canvas 2D sRGB compositing when filtering translucent content.
+    const interpolation = isTranslucentOpacity(object.opacity)
+      ? 'color-interpolation-filters="sRGB" '
+      : '';
+
     return `<filter id="SVGID_${escapeXml(this.id)}" y="-${fBoxY}%" height="${
       100 + 2 * fBoxY
     }%" x="-${fBoxX}%" width="${
       100 + 2 * fBoxX
-    }%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="${toFixed(
+    }%" ${interpolation}>\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="${toFixed(
       this.blur ? this.blur / 2 : 0,
       NUM_FRACTION_DIGITS,
     )}"></feGaussianBlur>\n\t<feOffset dx="${toFixed(

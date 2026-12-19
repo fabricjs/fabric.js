@@ -5,10 +5,129 @@ import { Rect } from '../Rect';
 import { FabricText } from '../Text/Text';
 import { FabricImage } from '../Image';
 import { Shadow } from '../../Shadow';
+import { Group } from '../Group';
+import { loadSVGFromString } from '../../parser/loadSVGFromString';
 
 const MALICIOUS = 'x" /><script>alert(1)</script>';
 const MALICIOUS2 = `x" onclick="alert('svg animatetransform onbegin')"`;
 const ONCLICK_PAYLOAD = `onclick="alert('svg animatetransform onbegin')"`;
+
+describe('SVG shadow opacity', () => {
+  it.each([0.3, 0])(
+    'lifts shadow filter to wrapper <g> for opacity %s and preserves opacity on re-import',
+    async (opacity) => {
+      const shadow = new Shadow({
+        color: 'rgba(0,0,0,0.4)',
+        offsetX: 10,
+        offsetY: 10,
+        blur: 5,
+      });
+      const rect = new Rect({ width: 80, height: 60, opacity, shadow });
+      const svg = rect.toSVG();
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      const filter = doc.querySelector('filter')!;
+
+      expect(doc.documentElement.getAttribute('style')).toBe(
+        `filter: url(#${filter.id});`,
+      );
+      expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');
+      const rectEl = doc.querySelector('rect')!;
+      expect(rectEl.getAttribute('style')).toContain(`opacity: ${opacity};`);
+      expect(rectEl.getAttribute('style')).not.toContain('filter:');
+
+      const {
+        objects: [reimported],
+      } = await loadSVGFromString(
+        `<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`,
+      );
+      expect(reimported!.opacity).toBe(opacity);
+    },
+  );
+
+  it('omits zero-offset, zero-blur shadow filters on translucent objects', () => {
+    const rect = new Rect({ opacity: 0.5, shadow: new Shadow() });
+    const doc = new DOMParser().parseFromString(rect.toSVG(), 'image/svg+xml');
+
+    expect(doc.querySelector('filter')).toBeNull();
+    expect(doc.documentElement.getAttribute('style')).toBeNull();
+    expect(doc.querySelector('rect')!.getAttribute('style')).toContain(
+      'opacity: 0.5;',
+    );
+    expect(doc.querySelector('rect')!.getAttribute('style')).not.toContain(
+      'filter:',
+    );
+  });
+
+  it('keeps the original filter markup for opaque objects', () => {
+    const shadow = new Shadow({
+      color: 'rgba(0,0,0,0.456789)',
+      offsetX: 10,
+      offsetY: 10,
+    });
+    const rect = new Rect({ shadow, opacity: 1 });
+    const svg = rect.toSVG();
+
+    expect(svg).toContain(`opacity: 1;filter: url(#SVGID_${shadow.id});`);
+    expect(svg).toContain('flood-opacity="0.456789"');
+    expect(svg).not.toContain('color-interpolation-filters');
+    expect(rect.set({ opacity: undefined }).toSVG()).toBe(svg);
+  });
+
+  it('lifts group shadow filter while keeping opacity on inner group and background', () => {
+    const shadow = new Shadow({ offsetX: 12, offsetY: 12, blur: 4 });
+    const group = new Group(
+      [new Rect({ width: 40, height: 40, opacity: 0.5 })],
+      {
+        opacity: 0.4,
+        angle: 90,
+        backgroundColor: 'red',
+        shadow,
+      },
+    );
+    const doc = new DOMParser().parseFromString(group.toSVG(), 'image/svg+xml');
+    const filter = doc.querySelector('filter')!;
+    const outer = doc.documentElement;
+    const inner = outer.querySelector(':scope > g')!;
+
+    expect(outer.getAttribute('style')).toBe(`filter: url(#${filter.id});`);
+    expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');
+    expect(inner.getAttribute('style')).toBe('opacity: 0.4;');
+    expect(inner.querySelector('rect[for="group"]')).not.toBeNull();
+  });
+
+  it('keeps text opacity inside the filtered wrapper without duplicating filters', () => {
+    const text = new FabricText('x', {
+      opacity: 0.3,
+      shadow: new Shadow({ offsetX: 5, offsetY: 5, blur: 2 }),
+    });
+    const doc = new DOMParser().parseFromString(text.toSVG(), 'image/svg+xml');
+    const filter = doc.querySelector('filter')!;
+
+    expect(doc.documentElement.getAttribute('style')).toBe(
+      `filter: url(#${filter.id});`,
+    );
+    expect(doc.querySelector('text')!.getAttribute('style')).toContain(
+      'opacity: 0.3;',
+    );
+    expect(doc.querySelector('text')!.getAttribute('style')).not.toContain(
+      'filter:',
+    );
+  });
+
+  it('preserves opacity when a custom getSvgFilter override is used without shadow', () => {
+    class CustomFilterRect extends Rect {
+      override getSvgFilter() {
+        return 'filter: blur(1px);';
+      }
+    }
+    const rect = new CustomFilterRect({ opacity: 0.4 });
+    const doc = new DOMParser().parseFromString(rect.toSVG(), 'image/svg+xml');
+    const style = doc.querySelector('rect')!.getAttribute('style');
+
+    expect(style).toContain('opacity: 0.4;');
+    expect(style).toContain('filter: blur(1px);');
+  });
+});
 
 describe.each([MALICIOUS, MALICIOUS2])(
   'Object SVG export sanitization (%s)',
