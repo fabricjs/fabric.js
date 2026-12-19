@@ -3,13 +3,67 @@ import {
   getSafeSvgStyleNumber,
   getSafeSvgStyleToken,
 } from '../../util/internals/svgExportCheck';
-import { uid } from '../../util/internals/uid';
 import { colorPropToSVG } from '../../util/misc/svgParsing';
-import { FILL, NONE, STROKE } from '../../constants';
+import { ALIASING_LIMIT, FILL, NONE, STROKE } from '../../constants';
+import { isCollection } from '../../Collection';
 import type { FabricObject } from './FabricObject';
 import { isFiller } from '../../util/typeAssertions';
-import { matrixToSVG } from '../../util/misc/svgExport';
+import {
+  createSVGClipPathMarkup,
+  getSvgClipPathAttribute,
+  matrixToSVG,
+} from '../../util/misc/svgExport';
+import { invertTransform } from '../../util/misc/matrix';
+import { sizeAfterTransform } from '../../util/misc/objectTransforms';
 import { escapeXml } from '../../util/lang_string';
+
+const getObjectMaskOptions = (object: FabricObject) => {
+  const inverse = invertTransform(object.calcTransformMatrix());
+  if (!inverse.every(Number.isFinite)) {
+    // A singular transform has no visible area or local inverse.
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+
+  const { strokeUniform, strokeLineJoin, strokeMiterLimit } = object;
+  const miter = strokeLineJoin === 'miter' ? Math.max(1, strokeMiterLimit) : 1;
+  const stroke = object.hasStroke() ? object.strokeWidth * miter : 0;
+  // The mask follows the object. Convert non-scaling strokes and edge padding
+  // back to local units, even when the object is inside a transformed group.
+  const fixedPadding = ALIASING_LIMIT + (strokeUniform ? stroke : 0);
+  const padding = sizeAfterTransform(fixedPadding, fixedPadding, inverse);
+  const localStroke = strokeUniform ? 0 : stroke;
+  let width = object.width + localStroke + padding.x;
+  let height = object.height + localStroke + padding.y;
+
+  if (isCollection(object)) {
+    // Fixed layouts need not contain their children or their shadows.
+    object.forEachObject((child) => {
+      const bounds = getObjectMaskOptions(child);
+      const matrix = child.calcOwnMatrix();
+      const { shadow } = child;
+      // Allow for a rotated offset and three standard deviations on each side.
+      const extra = shadow
+        ? 2 * Math.sqrt(shadow.offsetX ** 2 + shadow.offsetY ** 2) +
+          3 * shadow.blur
+        : 0;
+      const size = sizeAfterTransform(
+        bounds.width + extra,
+        bounds.height + extra,
+        matrix,
+      );
+      width = Math.max(width, size.x + 2 * Math.abs(matrix[4]));
+      height = Math.max(height, size.y + 2 * Math.abs(matrix[5]));
+    });
+  }
+
+  return {
+    x: -width / 2,
+    y: -height / 2,
+    width,
+    height,
+    transform: object.clipPath?.absolutePositioned ? inverse : undefined,
+  };
+};
 
 export class FabricObjectSVGExportMixin {
   /**
@@ -26,7 +80,7 @@ export class FabricObjectSVGExportMixin {
    */
   getSvgStyles(
     this: FabricObjectSVGExportMixin & FabricObject,
-    skipShadow?: boolean,
+    skipShadow = this.clipPath?.inverted,
   ) {
     const fillRule =
       this.fillRule == null ? 'nonzero' : getSafeSvgStyleToken(this.fillRule);
@@ -98,12 +152,7 @@ export class FabricObjectSVGExportMixin {
   ) {
     return [
       this.id ? `id="${escapeXml(String(this.id))}" ` : '',
-      this.clipPath
-        ? `clip-path="url(#${escapeXml(
-            (this.clipPath as FabricObjectSVGExportMixin & FabricObject)
-              .clipPathId!,
-          )})" `
-        : '',
+      this.clipPath ? getSvgClipPathAttribute(this.clipPath) : '',
     ].join('');
   }
 
@@ -203,33 +252,36 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
+    const { shadow, stroke, fill } = this;
+    const clipPath = this.clipPath as FabricObject | undefined;
+    // Canvas casts the shadow from the already clipped object cache.
+    const shadowAfterMask = shadow && clipPath?.inverted;
     const styleInfo = noStyle ? '' : `style="${this.getSvgStyles()}" `;
-    const shadowInfo = withShadow ? `style="${this.getSvgFilter()}" ` : '';
-    const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
+    const shadowInfo =
+      withShadow || shadowAfterMask ? `style="${this.getSvgFilter()}" ` : '';
     const vectorEffect = this.strokeUniform
       ? 'vector-effect="non-scaling-stroke" '
       : '';
-    const absoluteClipPath = clipPath && clipPath.absolutePositioned;
-    const stroke = this.stroke;
-    const fill = this.fill;
-    const shadow = this.shadow;
+    const absoluteClipPath = clipPath?.absolutePositioned && !clipPath.inverted;
     const markup = [];
     // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
-    let clipPathMarkup;
-    if (clipPath) {
-      clipPath.clipPathId = `CLIPPATH_${uid()}`;
-      clipPathMarkup = `<clipPath id="${
-        clipPath.clipPathId
-      }" >\n${clipPath.toClipPathSVG(reviver)}</clipPath>\n`;
-    }
+    const clipPathMarkup = clipPath
+      ? createSVGClipPathMarkup(
+          clipPath,
+          () => getObjectMaskOptions(this),
+          reviver,
+        )
+      : '';
     if (absoluteClipPath) {
       markup.push('<g ', shadowInfo, this.getSvgCommons(), ' >\n');
     }
     markup.push(
       '<g ',
       this.getSvgTransform(false),
-      absoluteClipPath ? '' : shadowInfo + this.getSvgCommons(),
+      absoluteClipPath ? '' : shadowInfo,
+      shadowAfterMask ? '>\n<g ' : '',
+      absoluteClipPath ? '' : this.getSvgCommons(),
       ' >\n',
     );
     const commonPieces = [
@@ -249,12 +301,11 @@ export class FabricObjectSVGExportMixin {
     if (shadow) {
       markup.push(shadow.toSVG(this));
     }
-    if (clipPath) {
-      markup.push(clipPathMarkup);
-    }
-    markup.push(objectMarkup.join(''));
+    markup.push(clipPathMarkup, objectMarkup.join(''));
     markup.push('</g>\n');
-    absoluteClipPath && markup.push('</g>\n');
+    if (absoluteClipPath || shadowAfterMask) {
+      markup.push('</g>\n');
+    }
     return reviver ? reviver(markup.join('')) : markup.join('');
   }
 
