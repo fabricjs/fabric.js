@@ -58,6 +58,20 @@ describe('Observable', () => {
     expect(() => foo.fire('bar:baz')).toThrow('handler failed');
     foo.fire('bar:baz');
     expect(throwingFired).toBe(1);
+
+    // a once handler must not run twice when a prior handler re-fires
+    let firstFired = 0;
+    let secondFired = 0;
+    foo.once('bar:baz', () => {
+      firstFired++;
+      foo.fire('bar:baz');
+    });
+    foo.once('bar:baz', () => {
+      secondFired++;
+    });
+    foo.fire('bar:baz');
+    expect(firstFired).toBe(1);
+    expect(secondFired).toBe(1);
   });
 
   it('maintains correct context when using once', () => {
