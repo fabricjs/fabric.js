@@ -126,11 +126,11 @@ describe('Canvas event data', () => {
     });
     vi.spyOn(canvas, 'getRetinaScaling').mockReturnValue(200);
     const spy = vi.spyOn(canvas, '_getPointerImpl');
-    vi.spyOn(canvas.upperCanvasEl, 'getBoundingClientRect').mockReturnValue(
+    vi.spyOn(canvas.lowerCanvasEl, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, 0, 500, 500),
     );
-    vi.spyOn(canvas.upperCanvasEl, 'width', 'get').mockReturnValue(200);
-    vi.spyOn(canvas.upperCanvasEl, 'height', 'get').mockReturnValue(200);
+    vi.spyOn(canvas.lowerCanvasEl, 'width', 'get').mockReturnValue(200);
+    vi.spyOn(canvas.lowerCanvasEl, 'height', 'get').mockReturnValue(200);
     const ev = new MouseEvent('mousemove', {
       clientX: 50,
       clientY: 50,
@@ -142,6 +142,13 @@ describe('Canvas event data', () => {
     expect(point).toEqual(canvas['_scenePoint']);
     expect(spy).toHaveBeenCalledTimes(2);
     expect(spy).toHaveBeenNthCalledWith(2, ev, true);
+
+    // Direct and cached scene points must also agree with a translated viewportTransform
+    canvas._resetTransformEventData();
+    canvas.setViewportTransform([1, 0, 0, 1, 30, 20]);
+    const translatedPoint = canvas.getScenePoint(ev);
+    canvas._cacheTransformEventData(ev);
+    expect(translatedPoint).toEqual(canvas['_scenePoint']);
   });
 });
 

@@ -1,7 +1,7 @@
 import { getEnv, getFabricDocument } from '../../env';
 import type { TSize } from '../../typedefs';
 import type { CSSDimensions } from './util';
-import { setCSSDimensions, getElementOffset } from './util';
+import { setCSSDimensions, getElementContentBox } from './util';
 import { createCanvasElement, isHTMLCanvas } from '../../util/misc/dom';
 import { setCanvasDimensions } from './util';
 import { FabricError } from '../../util/internals/console';
@@ -66,10 +66,18 @@ export class StaticCanvasDOMManager {
   }
 
   /**
+   * Calculates canvas content-box offset (relative to the document) and visual size
+   */
+  calcContentBox() {
+    return getElementContentBox(this.lower.el);
+  }
+
+  /**
    * Calculates canvas element offset relative to the document
    */
   calcOffset() {
-    return getElementOffset(this.lower.el);
+    const { left, top } = this.calcContentBox();
+    return { left, top };
   }
 
   dispose() {
