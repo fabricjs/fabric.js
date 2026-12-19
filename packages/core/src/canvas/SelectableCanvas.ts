@@ -1060,27 +1060,17 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @return {Point}
    */
   protected _getPointerImpl(e: TPointerEvent, fromViewport = false): Point {
-    const upperCanvasEl = this.upperCanvasEl;
-    const bounds = upperCanvasEl.getBoundingClientRect();
-    let pointer = getPointer(e);
-    let boundsWidth = bounds.width || 0;
-    let boundsHeight = bounds.height || 0;
+    const {
+      left,
+      top,
+      width: boundsWidth,
+      height: boundsHeight,
+    } = this.elements.calcContentBox();
+    this._offset = { left, top };
 
-    if (!boundsWidth || !boundsHeight) {
-      if (TOP in bounds && BOTTOM in bounds) {
-        boundsHeight = Math.abs(bounds.top - bounds.bottom);
-      }
-      if (RIGHT in bounds && LEFT in bounds) {
-        boundsWidth = Math.abs(bounds.right - bounds.left);
-      }
-    }
-
-    this.calcOffset();
-    pointer.x = pointer.x - this._offset.left;
-    pointer.y = pointer.y - this._offset.top;
-    if (!fromViewport) {
-      pointer = sendPointToPlane(pointer, undefined, this.viewportTransform);
-    }
+    const pointer = getPointer(e);
+    pointer.x -= left;
+    pointer.y -= top;
 
     const retinaScaling = this.getRetinaScaling();
     if (retinaScaling !== 1) {
@@ -1088,16 +1078,17 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
       pointer.y /= retinaScaling;
     }
 
-    // If bounds are not available (i.e. not visible), do not apply scale.
-    const cssScale =
-      boundsWidth === 0 || boundsHeight === 0
-        ? new Point(1, 1)
-        : new Point(
-            upperCanvasEl.width / boundsWidth,
-            upperCanvasEl.height / boundsHeight,
-          );
+    // If a dimension is not available (i.e. not visible), do not apply scale on that axis.
+    const { width, height } = this.lowerCanvasEl;
+    const cssScale = new Point(
+      boundsWidth ? width / boundsWidth : 1,
+      boundsHeight ? height / boundsHeight : 1,
+    );
+    const viewportPoint = pointer.multiply(cssScale);
 
-    return pointer.multiply(cssScale);
+    return fromViewport
+      ? viewportPoint
+      : sendPointToPlane(viewportPoint, undefined, this.viewportTransform);
   }
 
   /**

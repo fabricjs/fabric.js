@@ -3,6 +3,7 @@ import { Point } from '../Point';
 import { Canvas } from './Canvas';
 import { Group } from '../shapes/Group';
 import { ActiveSelection } from '../shapes/ActiveSelection';
+import { getFabricDocument } from '../env';
 
 import { describe, expect, it, test, vi } from 'vitest';
 
@@ -584,6 +585,94 @@ describe('Selectable Canvas', () => {
       canvas.discardActiveObject();
       expect(canvas._activeObject).toBe(undefined);
       expect(canvas._hoveredTarget).toBe(undefined);
+    });
+  });
+
+  describe('getViewportPoint / getScenePoint with CSS border and padding', () => {
+    const mockGeometry = (
+      el: HTMLElement,
+      rect: DOMRect,
+      offsetWidth = rect.width,
+      offsetHeight = rect.height,
+    ) => {
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(rect);
+      Object.defineProperty(el, 'offsetWidth', {
+        value: offsetWidth,
+        configurable: true,
+      });
+      Object.defineProperty(el, 'offsetHeight', {
+        value: offsetHeight,
+        configurable: true,
+      });
+    };
+
+    it('excludes border and padding when computing CSS pointer scale (#2279)', async () => {
+      const canvasEl = getFabricDocument().createElement('canvas');
+      canvasEl.width = 300;
+      canvasEl.height = 300;
+      canvasEl.style.border = '40px solid #888';
+      canvasEl.style.padding = '10px';
+      getFabricDocument().body.appendChild(canvasEl);
+
+      const canvas = new Canvas(canvasEl, { enableRetinaScaling: false });
+      try {
+        mockGeometry(canvas.lowerCanvasEl, new DOMRect(20, 30, 400, 400));
+
+        // Content box starts at (20 + 50, 30 + 50) = (70, 80) and is 300x300
+        const event = new MouseEvent('mousedown', {
+          clientX: 70 + 130,
+          clientY: 80 + 140,
+        });
+        expect(canvas.getViewportPoint(event)).toEqual(new Point(130, 140));
+        expect(canvas.getScenePoint(event)).toEqual(new Point(130, 140));
+
+        // CSS-only scaling: 600x600 content box inside 40px border + 10px padding -> 700x700
+        canvas.setDimensions(
+          { width: '600px', height: '600px' },
+          { cssOnly: true },
+        );
+        mockGeometry(canvas.lowerCanvasEl, new DOMRect(20, 30, 700, 700));
+        canvas.setViewportTransform([1, 0, 0, 1, 30, 20]);
+
+        const scaledEvent = new MouseEvent('mousedown', {
+          clientX: 70 + 260,
+          clientY: 80 + 280,
+        });
+        expect(canvas.getViewportPoint(scaledEvent)).toEqual(
+          new Point(130, 140),
+        );
+        expect(canvas.getScenePoint(scaledEvent)).toEqual(new Point(100, 120));
+      } finally {
+        await canvas.dispose();
+        canvasEl.remove();
+      }
+    });
+
+    it('keeps valid axis scaling when only one content dimension collapses under DPR', async () => {
+      const canvasEl = getFabricDocument().createElement('canvas');
+      canvasEl.width = 20;
+      canvasEl.height = 300;
+      canvasEl.style.boxSizing = 'border-box';
+      canvasEl.style.borderLeft = '10px solid #888';
+      canvasEl.style.borderRight = '10px solid #888';
+      getFabricDocument().body.appendChild(canvasEl);
+
+      const canvas = new Canvas(canvasEl, { enableRetinaScaling: true });
+      try {
+        vi.spyOn(canvas, 'getRetinaScaling').mockReturnValue(2);
+        canvas.lowerCanvasEl.width = 40;
+        canvas.lowerCanvasEl.height = 600;
+        mockGeometry(canvas.lowerCanvasEl, new DOMRect(0, 0, 20, 300));
+
+        const event = new MouseEvent('mousedown', {
+          clientX: 10,
+          clientY: 100,
+        });
+        expect(canvas.getViewportPoint(event).y).toBe(100);
+      } finally {
+        await canvas.dispose();
+        canvasEl.remove();
+      }
     });
   });
 });

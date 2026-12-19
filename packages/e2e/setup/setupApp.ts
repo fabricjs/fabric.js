@@ -5,7 +5,7 @@ import path from 'path';
 const packageRoot = process.cwd();
 const repoRoot = path.resolve(packageRoot, '..', '..');
 
-export async function setupApp(page: Page, file: string) {
+export async function setupApp(page: Page, file: string, html?: string) {
   await page.addInitScript(() => {
     globalThis.getAssetName = (name: string) => `/test/visual/assets/${name}`;
     globalThis.getFixtureName = (name: string) => `/test/fixtures/${name}`;
@@ -24,16 +24,20 @@ export async function setupApp(page: Page, file: string) {
     path.resolve(file, '..'),
   );
   const pathToHTML = path.resolve(packageRoot, 'tests', testDir, 'index.html');
-  if (existsSync(pathToHTML)) {
-    await page.evaluate(
-      (html) => {
-        document.body.innerHTML = new DOMParser().parseFromString(
-          html,
-          'text/html',
-        ).body.innerHTML;
-      },
-      readFileSync(pathToHTML, 'utf8'),
-    );
+  const customHTML =
+    html ??
+    (existsSync(pathToHTML) ? readFileSync(pathToHTML, 'utf8') : undefined);
+  if (customHTML !== undefined) {
+    await page.evaluate((markup) => {
+      const doc = new DOMParser().parseFromString(markup, 'text/html');
+      const styles = doc.head.querySelectorAll('style');
+      if (styles.length) {
+        document.head.append(...styles);
+      }
+      if (doc.body.innerHTML.trim()) {
+        document.body.innerHTML = doc.body.innerHTML;
+      }
+    }, customHTML);
   }
   const pathToApp = path.resolve(packageRoot, 'tests', testDir, 'index.ts');
   if (existsSync(pathToApp)) {
