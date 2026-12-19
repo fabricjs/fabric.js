@@ -36,18 +36,32 @@ describe('getCSSRules', () => {
     const loaded = await loadSVGFromString(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20">
         <style>
-          .blue { fill: blue; }
+          circle#Sample.blue { fill: blue; }
         </style>
         <style>
-          .red { fill: red; }
+          circle.ReD-dark.ReD { fill: red; }
+          #tile-1, .tone-1 { fill: purple; }
         </style>
-        <circle class="blue" r="9" cx="10" cy="10"></circle>
-        <circle class="red" r="9" cx="30" cy="10"></circle>
+        <circle id="sample" class="blue" r="9" cx="10" cy="10"></circle>
+        <circle id="tile.1" class="red-dark red tone.1" r="9" cx="30" cy="10"></circle>
       </svg>
     `);
     expect(loaded.objects[0]).toMatchObject({ fill: 'blue' });
     expect(loaded.objects[1]).toMatchObject({ fill: 'red' });
   });
+
+  test.each(['red2', 'red_tone', 'red日本'])(
+    'matches a compound selector with the class %s',
+    async (className) => {
+      const loaded = await loadSVGFromString(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+          <style>.${className}.red { fill: red; }</style>
+          <circle class="${className} red" r="9" cx="10" cy="10"/>
+        </svg>
+      `);
+      expect(loaded.objects[0]).toMatchObject({ fill: 'red' });
+    },
+  );
 
   const loadRedCircle = async (css: string) => {
     const { objects } = await loadSVGFromString(`
