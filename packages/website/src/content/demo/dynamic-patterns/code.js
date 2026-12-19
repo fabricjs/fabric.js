@@ -1,11 +1,13 @@
 const canvas = new fabric.Canvas(canvasEl);
 fabric.FabricObject.ownDefaults.transparentCorners = false;
 const $ = (id) => document.getElementById(id);
-const padding = 0;
+let padding = 0;
 
-fabric.Image.fromURL('../assets/pug.jpg').then((img) => {
+fabric.Image.fromURL('/assets/pug.jpg').then((img) => {
   img.scaleToWidth(20);
-  const patternSourceCanvas = new fabric.StaticCanvas();
+  const patternSourceCanvas = new fabric.StaticCanvas(undefined, {
+    enableRetinaScaling: false,
+  });
   patternSourceCanvas.setDimensions({
     width: img.getScaledWidth() + padding,
     height: img.getScaledHeight() + padding,
