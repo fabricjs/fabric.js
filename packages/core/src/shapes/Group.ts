@@ -670,7 +670,7 @@ export class Group
    * Returns styles-string for svg-export, specific version for group
    * @return {String}
    */
-  getSvgStyles(skipShadow?: boolean): string {
+  getSvgStyles(skipShadow = this.clipPath?.inverted): string {
     const opacity =
       typeof this.opacity !== 'undefined' && this.opacity !== 1
         ? `opacity: ${escapeXml(this.opacity)};`

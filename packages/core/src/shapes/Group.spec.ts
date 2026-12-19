@@ -923,12 +923,49 @@ describe('Group', () => {
     expect(group.toSVG()).toMatchSVGSnapshot();
   });
 
+  it('includes overflowing children and their shadows in an inverted mask', () => {
+    const child = new Rect({
+      width: 80,
+      height: 20,
+      angle: 90,
+      shadow: new Shadow({ offsetX: 30 }),
+    });
+    const group = new Group([child], {
+      width: 20,
+      height: 20,
+      layoutManager: new LayoutManager(new FixedLayout()),
+      clipPath: new Rect({ width: 8, height: 8, inverted: true }),
+    });
+    child.left = 25;
+    const doc = new DOMParser().parseFromString(group.toSVG(), 'image/svg+xml');
+    const mask = doc.querySelector('mask')!;
+    for (const el of [mask, mask.querySelector('rect[fill="white"]')!]) {
+      expect(
+        Number(el.getAttribute('x')) + Number(el.getAttribute('width')),
+      ).toBeGreaterThanOrEqual(25 + 10 + 30);
+      expect(Number(el.getAttribute('y'))).toBeLessThanOrEqual(-40);
+    }
+  });
+
   it('toSVG with a group as a clipPath', () => {
     const group = makeGroupWith2Objects();
     group.clipPath = makeGroupWith2Objects();
     const expectedSVG =
       '<g transform="matrix(1 0 0 1 90 130)" clip-path="url(#CLIPPATH_0)"  >\n<clipPath id="CLIPPATH_0" >\n\t\t<rect transform="matrix(1 0 0 1 115 105)" x="-15" y="-5" width="30" height="10" />\n\t\t<rect transform="matrix(1 0 0 1 55 140)" x="-5" y="-20" width="10" height="40" />\n</clipPath>\n<g style=""   >\n\t\t<g transform="matrix(1 0 0 1 25 -25)"  >\n<rect style="stroke: none; stroke-width: 0; stroke-dasharray: none; stroke-linecap: butt; stroke-dashoffset: 0; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(0,0,0); fill-rule: nonzero; opacity: 1;"  x="-15" y="-5" width="30" height="10" />\n</g>\n\t\t<g transform="matrix(1 0 0 1 -35 10)"  >\n<rect style="stroke: none; stroke-width: 0; stroke-dasharray: none; stroke-linecap: butt; stroke-dashoffset: 0; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(0,0,0); fill-rule: nonzero; opacity: 1;"  x="-5" y="-20" width="10" height="40" />\n</g>\n</g>\n</g>\n';
     expect(group.toSVG()).toEqualSVG(expectedSVG);
+
+    group.clipPath.inverted = true;
+    const svg = group.toSVG();
+    const mask = new DOMParser()
+      .parseFromString(svg, 'image/svg+xml')
+      .querySelector('mask')!;
+    expect(svg).toContain(`mask="url(#${mask.id})"`);
+    expect(mask.getAttribute('fill')).toBe('black');
+    expect(
+      [...mask.querySelectorAll('rect[transform]')].map((rect) =>
+        rect.getAttribute('transform'),
+      ),
+    ).toEqual(['matrix(1 0 0 1 115 105)', 'matrix(1 0 0 1 55 140)']);
   });
 
   it('cloning group with 2 objects', async () => {

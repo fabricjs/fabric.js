@@ -147,6 +147,20 @@ describe('TextSvgExport', () => {
       const rect = new Rect({ width: 200, height: 100, left: 100, top: 50 });
       rect.clipPath = clipPath;
       expect(rect.toSVG()).toMatchSVGSnapshot();
+
+      clipPath.set({ inverted: true, fill: 'white', left: 10 });
+      const doc = new DOMParser().parseFromString(
+        rect.toSVG(),
+        'image/svg+xml',
+      );
+      const filter = doc.querySelector('mask filter')!;
+      expect(filter.querySelector('feColorMatrix')?.getAttribute('in')).toBe(
+        'SourceAlpha',
+      );
+      const group = doc.querySelector('mask g[filter]')!;
+      expect(group.getAttribute('filter')).toBe(`url(#${filter.id})`);
+      expect(group.getAttribute('transform')).toBe('matrix(1 0 0 1 10 0)');
+      expect(group.querySelector('text')?.textContent).toBe(clipPath.text);
     });
   });
 });
