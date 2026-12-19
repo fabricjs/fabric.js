@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(Color): round RGB percentages without losing half-channel values [#11279](https://github.com/fabricjs/fabric.js/pull/11279)
+- fix(collection): find objects in nested canvas groups [#11243](https://github.com/fabricjs/fabric.js/pull/11243)
 - fix(Polyline): preserve vertex position when applying transforms with exactBoundingBox [#11238](https://github.com/fabricjs/fabric.js/pull/11238)
 - test(util): cover repeated matrix assignment with exact polygon bounds [#11293](https://github.com/fabricjs/fabric.js/pull/11293)
 - test(parser): preserve sibling gradients when an SVG image fails to load [#11233](https://github.com/fabricjs/fabric.js/pull/11233)
