@@ -941,6 +941,8 @@ export abstract class ITextBehavior<
     if (copiedStyle) {
       while (quantity--) {
         if (!Object.keys(copiedStyle[quantity]).length) {
+          // clear a slot the shift above may have left with a neighbour's style
+          delete this.styles[lineIndex]?.[charIndex + quantity];
           continue;
         }
         if (!this.styles[lineIndex]) {

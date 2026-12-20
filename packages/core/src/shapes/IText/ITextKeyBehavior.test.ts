@@ -555,6 +555,32 @@ describe('IText move cursor', () => {
     expect(iText.styles).toEqual({});
   });
 
+  test('paste of unstyled text between styled chars does not take the neighbour style', () => {
+    const iText = new IText('abcdXY', { fill: 'black' });
+    iText.setSelectionStyles({ fill: 'red' }, 0, 4);
+    iText.enterEditing();
+    iText.selectionStart = 4;
+    iText.selectionEnd = 6;
+    iText.copy();
+    iText.selectionStart = iText.selectionEnd = 2;
+    iText.paste();
+    iText.hiddenTextarea!.value = 'abXYcdXY';
+    iText.hiddenTextarea!.setSelectionRange(4, 4);
+    iText.hiddenTextarea!.dispatchEvent(
+      new (getFabricWindow().InputEvent)('input', {
+        inputType: 'insertFromPaste',
+        data: 'XY',
+        composed: true,
+      }),
+    );
+    expect(iText.text).toBe('abXYcdXY');
+    expect(
+      Array.from({ length: 8 }, (_, i) =>
+        iText.getValueOfPropertyAt(0, i, 'fill'),
+      ),
+    ).toEqual(['red', 'red', 'black', 'black', 'red', 'red', 'black', 'black']);
+  });
+
   test('copy with fabric.config.disableStyleCopyPaste', () => {
     const { copyPasteData } = getEnv();
     const iText = new IText('test', {
