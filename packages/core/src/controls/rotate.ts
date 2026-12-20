@@ -49,15 +49,15 @@ const rotateObjectWithSnapping: TransformActionHandler = (
     return false;
   }
 
-  const lastAngle = Math.atan2(ey - pivotPoint.y, ex - pivotPoint.x),
-    curAngle = Math.atan2(y - pivotPoint.y, x - pivotPoint.x);
+  const lastAngle = Math.atan2(ey - pivotPoint.y, ex - pivotPoint.x);
+  const curAngle = Math.atan2(y - pivotPoint.y, x - pivotPoint.x);
   let angle = radiansToDegrees(curAngle - lastAngle + theta);
 
   if (target.snapAngle && target.snapAngle > 0) {
-    const snapAngle = target.snapAngle,
-      snapThreshold = target.snapThreshold || snapAngle,
-      rightAngleLocked = Math.ceil(angle / snapAngle) * snapAngle,
-      leftAngleLocked = Math.floor(angle / snapAngle) * snapAngle;
+    const snapAngle = target.snapAngle;
+    const snapThreshold = target.snapThreshold || snapAngle;
+    const rightAngleLocked = Math.ceil(angle / snapAngle) * snapAngle;
+    const leftAngleLocked = Math.floor(angle / snapAngle) * snapAngle;
 
     if (Math.abs(angle - leftAngleLocked) < snapThreshold) {
       angle = leftAngleLocked;

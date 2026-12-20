@@ -1,8 +1,16 @@
 import { config } from '../config';
+import { ALIASING_LIMIT, iMatrix } from '../constants';
+import type { XY } from '../Point';
 import type { Abortable, TCrossOrigin, TMat2D, TSize } from '../typedefs';
-import { Point } from '../Point';
-import { iMatrix } from '../constants';
-import { invertTransform } from '../util/misc/matrix';
+import type { FabricObject } from '../shapes/Object/FabricObject';
+import { isPath } from '../util/typeAssertions';
+import {
+  createTranslateMatrix,
+  invertTransform,
+  multiplyTransformMatrixArray,
+} from '../util/misc/matrix';
+import { sizeAfterTransform } from '../util/misc/objectTransforms';
+import { getSvgPaintId, matrixToSVG } from '../util/misc/svgExport';
 import { uid } from '../util/internals/uid';
 import { loadImage } from '../util/misc/objectEnlive';
 import { pick } from '../util/misc/pick';
@@ -15,6 +23,13 @@ import type {
 } from './types';
 import { log } from '../util/internals/console';
 import { escapeXml } from '../util/lang_string';
+
+const hasSource = (pattern: Pattern) =>
+  pattern.source &&
+  (!pattern.isImageSource() ||
+    (pattern.source.complete &&
+      pattern.source.naturalWidth !== 0 &&
+      pattern.source.naturalHeight !== 0));
 
 /**
  * @see {@link http://fabric5.fabricjs.com/patterns demo}
@@ -126,19 +141,42 @@ export class Pattern {
    * @return {CanvasPattern}
    */
   toLive(ctx: CanvasRenderingContext2D): CanvasPattern | null {
-    if (
-      // if the image failed to load, return, and allow rest to continue loading
-      !this.source ||
-      // if an image
-      (this.isImageSource() &&
-        (!this.source.complete ||
-          this.source.naturalWidth === 0 ||
-          this.source.naturalHeight === 0))
-    ) {
-      return null;
-    }
+    return hasSource(this) ? ctx.createPattern(this.source, this.repeat) : null;
+  }
 
-    return ctx.createPattern(this.source, this.repeat)!;
+  /**
+   * Return undefined for an unavailable source and null when the stroke
+   * needs rasterization to preserve opacity or one-axis repeat.
+   */
+  toLiveTransformed(
+    ctx: CanvasRenderingContext2D,
+    { width, height }: TSize,
+    scale?: XY,
+  ): CanvasPattern | null | undefined {
+    if (
+      ctx.globalAlpha < 1 ||
+      this.repeat === 'repeat-x' ||
+      this.repeat === 'repeat-y'
+    ) {
+      return hasSource(this) ? null : undefined;
+    }
+    const pattern = this.toLive(ctx);
+    if (!pattern) {
+      return;
+    }
+    // Reuse a detached matrix of the type expected by this canvas backend.
+    const matrix = ctx.getTransform();
+    const m = this.patternTransform ?? iMatrix;
+    const sx = scale?.x ?? 1;
+    const sy = scale?.y ?? 1;
+    matrix.a = m[0] * sx;
+    matrix.b = m[1] * sy;
+    matrix.c = m[2] * sx;
+    matrix.d = m[3] * sy;
+    matrix.e = (this.offsetX - width / 2) * sx + m[4] * sx;
+    matrix.f = (this.offsetY - height / 2) * sy + m[5] * sy;
+    pattern.setTransform(matrix);
+    return pattern;
   }
 
   /**
@@ -163,52 +201,61 @@ export class Pattern {
   }
 
   /* _TO_SVG_START_ */
-  /**
-   * Returns SVG representation of a pattern. The optional ID belongs to this
-   * export occurrence, so objects can share a live pattern without sharing cells.
-   */
-  toSVG({ width, height }: TSize, { id = this.id } = {}): string {
-    const { repeat } = this,
-      source = this.source as HTMLImageElement,
-      tileWidth = source.width,
-      tileHeight = source.height,
-      // Canvas first translates to the object's top left plus the offset,
-      // then applies the tile transform. Work on a copy of the live matrix.
-      transform = (this.patternTransform || iMatrix).slice() as TMat2D;
-    transform[4] += -width / 2 + this.offsetX;
-    transform[5] += -height / 2 + this.offsetY;
-
-    let x = 0,
-      y = 0,
-      patternWidth = tileWidth,
-      patternHeight = tileHeight;
-    if (repeat !== 'repeat') {
-      // SVG repeats in both directions. On a disabled axis, enclose both the
-      // tile and the object's inverse-transformed bounds in one cell. Its
-      // neighbouring copies then lie outside the shape, even under skew or
-      // rotation. The viewBox keeps the image at the tile origin even when
-      // the cell starts before it, preserving the empty areas.
-      const inverse = invertTransform(transform),
-        corners = [
-          new Point(-width / 2, -height / 2),
-          new Point(width / 2, -height / 2),
-          new Point(width / 2, height / 2),
-          new Point(-width / 2, height / 2),
-        ].map((point) => point.transform(inverse));
-      if (repeat === 'repeat-y' || repeat === 'no-repeat') {
-        x = Math.min(0, ...corners.map((point) => point.x)) - 1;
-        patternWidth =
-          Math.max(tileWidth, ...corners.map((point) => point.x)) + 1 - x;
+  /** Export the tile in the same centered coordinate system as canvas paint. */
+  toSVG(
+    object: TSize | FabricObject,
+    {
+      viewportTransform,
+      owner,
+    }: { viewportTransform?: TMat2D; owner?: TSize } = {},
+  ): string {
+    const { width, height } = object;
+    const target = 'getObjectScaling' in object ? object : undefined;
+    const id = escapeXml(getSvgPaintId(this, target ?? owner));
+    const { width: tileWidth, height: tileHeight } =
+      this.source as HTMLImageElement;
+    const transform = multiplyTransformMatrixArray([
+      createTranslateMatrix(-width / 2, -height / 2),
+      viewportTransform,
+      createTranslateMatrix(this.offsetX, this.offsetY),
+      this.patternTransform,
+    ]);
+    const [a, b, c, d] = transform;
+    if (!transform.every(Number.isFinite) || a * d === b * c) {
+      return `<pattern id="SVGID_${id}" width="0" height="0"/>\n`;
+    }
+    let patternWidth = tileWidth;
+    let patternHeight = tileHeight;
+    if (this.repeat !== 'repeat') {
+      const inverse = invertTransform(transform);
+      const stroke = target?.stroke === this ? target.strokeWidth : 0;
+      const { x, y } = target?.strokeUniform
+        ? target.getObjectScaling()
+        : { x: 1, y: 1 };
+      const size = sizeAfterTransform(
+        width + stroke / x,
+        height + stroke / y,
+        inverse,
+      );
+      // In tile space the object's center is the inverse translation. Keep
+      // both the previous tile's end and the next tile's start outside it.
+      const period = (tile: number, center: number, span: number) =>
+        Math.max(tile, center + span / 2, tile - (center - span / 2)) +
+        ALIASING_LIMIT;
+      if (this.repeat !== 'repeat-x') {
+        patternWidth = period(tileWidth, inverse[4], size.x);
       }
-      if (repeat === 'repeat-x' || repeat === 'no-repeat') {
-        y = Math.min(0, ...corners.map((point) => point.y)) - 1;
-        patternHeight =
-          Math.max(tileHeight, ...corners.map((point) => point.y)) + 1 - y;
+      if (this.repeat !== 'repeat-y') {
+        patternHeight = period(tileHeight, inverse[5], size.y);
       }
     }
-
+    // Paths retain their original coordinates in SVG.
+    if (isPath(target)) {
+      transform[4] += target.pathOffset.x;
+      transform[5] += target.pathOffset.y;
+    }
     return [
-      `<pattern id="SVGID_${escapeXml(id)}" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="${x}" y="${y}" width="${patternWidth}" height="${patternHeight}" viewBox="${x} ${y} ${patternWidth} ${patternHeight}" patternTransform="matrix(${escapeXml(transform.join(' '))})">`,
+      `<pattern id="SVGID_${id}" patternUnits="userSpaceOnUse" width="${patternWidth}" height="${patternHeight}" patternTransform="${matrixToSVG(transform)}">`,
       `<image x="0" y="0" width="${tileWidth}" height="${tileHeight}" xlink:href="${escapeXml(this.sourceToString())}"></image>`,
       `</pattern>`,
       '',

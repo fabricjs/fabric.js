@@ -51,10 +51,10 @@ export const stylesToArray = (
   styles: TextStyle,
   text: string,
 ): TextStyleArray => {
-  const textLines = text.split(reNewline),
-    stylesArray = [];
-  let charIndex = -1,
-    prevStyle = {};
+  const textLines = text.split(reNewline);
+  const stylesArray: TextStyleArray = [];
+  let charIndex = -1;
+  let range: TextStyleArray[number] | undefined;
   // clone style structure to prevent mutation
   styles = cloneStyles(styles);
 
@@ -62,29 +62,22 @@ export const stylesToArray = (
   for (let i = 0; i < textLines.length; i++) {
     const chars = graphemeSplit(textLines[i]);
     if (!styles[i]) {
-      //no styles exist for this line, so add the line's length to the charIndex total and reset prevStyle
       charIndex += chars.length;
-      prevStyle = {};
+      range = undefined;
       continue;
     }
     //loop through each character of the current line
     for (let c = 0; c < chars.length; c++) {
       charIndex++;
       const thisStyle = styles[i][c];
-      //check if style exists for this character
-      if (thisStyle && Object.keys(thisStyle).length > 0) {
-        if (hasStyleChanged(prevStyle, thisStyle, true)) {
-          stylesArray.push({
-            start: charIndex,
-            end: charIndex + 1,
-            style: thisStyle,
-          });
-        } else {
-          //if style is the same as previous character, increase end index
-          stylesArray[stylesArray.length - 1].end++;
-        }
+      if (!thisStyle || !Object.keys(thisStyle).length) {
+        range = undefined;
+      } else if (range && !hasStyleChanged(range.style, thisStyle, true)) {
+        range.end++;
+      } else {
+        range = { start: charIndex, end: charIndex + 1, style: thisStyle };
+        stylesArray.push(range);
       }
-      prevStyle = thisStyle || {};
     }
   }
   return stylesArray;
@@ -106,10 +99,10 @@ export const stylesFromArray = (
     // clone to prevent mutation
     return cloneStyles(styles);
   }
-  const textLines = text.split(reNewline),
-    stylesObject: TextStyle = {};
-  let charIndex = -1,
-    styleIndex = 0;
+  const textLines = text.split(reNewline);
+  const stylesObject: TextStyle = {};
+  let charIndex = -1;
+  let styleIndex = 0;
   //loop through each textLine
   for (let i = 0; i < textLines.length; i++) {
     const chars = graphemeSplit(textLines[i]);

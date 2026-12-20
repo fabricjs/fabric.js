@@ -28,8 +28,8 @@ export class CircleBrush extends BaseBrush {
    * @param {Point} pointer
    */
   drawDot(pointer: Point) {
-    const point = this.addPoint(pointer),
-      ctx = this.canvas.contextTop;
+    const point = this.addPoint(pointer);
+    const ctx = this.canvas.contextTop;
     this._saveAndTransform(ctx);
     this.dot(ctx, point);
     ctx.restore();
@@ -58,8 +58,8 @@ export class CircleBrush extends BaseBrush {
    * @private
    */
   _render() {
-    const ctx = this.canvas.contextTop,
-      points = this.points;
+    const ctx = this.canvas.contextTop;
+    const points = this.points;
     this._saveAndTransform(ctx);
     for (let i = 0; i < points.length; i++) {
       this.dot(ctx, points[i]);
@@ -94,15 +94,15 @@ export class CircleBrush extends BaseBrush {
     const circles: Circle[] = [];
 
     for (let i = 0; i < this.points.length; i++) {
-      const point = this.points[i],
-        circle = new Circle({
-          radius: point.radius,
-          left: point.x,
-          top: point.y,
-          originX: CENTER,
-          originY: CENTER,
-          fill: point.fill,
-        });
+      const point = this.points[i];
+      const circle = new Circle({
+        radius: point.radius,
+        left: point.x,
+        top: point.y,
+        originX: CENTER,
+        originY: CENTER,
+        fill: point.fill,
+      });
 
       this.shadow && (circle.shadow = new Shadow(this.shadow));
 

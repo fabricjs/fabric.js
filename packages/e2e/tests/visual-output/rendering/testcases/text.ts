@@ -1271,6 +1271,127 @@ const cases: renderTestType[] = [
       return el.toDataURL();
     },
   },
+  {
+    title: 'setSelectionStyles re-renders cached groups and textbox',
+    golden: 'textSelectionStylesInGroup.png',
+    percentage: 0.01,
+    size: [280, 170],
+    async renderFunction(canvas, fabric) {
+      // #10633: selection styles must invalidate cached groups and textbox
+      canvas.backgroundColor = 'white';
+      const style = {
+        fill: 'red',
+        textBackgroundColor: 'yellow',
+        underline: true,
+      };
+
+      const groupedIText = new fabric.IText('Group IText', {
+        left: 20,
+        top: 15,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 28,
+        fill: 'black',
+      });
+      const singleGroup = new fabric.Group([groupedIText], {
+        objectCaching: true,
+      });
+
+      const nestedText = new fabric.FabricText('Nested Group', {
+        left: 20,
+        top: 65,
+        originX: 'left',
+        originY: 'top',
+        fontSize: 28,
+        fill: 'black',
+      });
+      const innerGroup = new fabric.Group([nestedText], {
+        objectCaching: true,
+      });
+      const outerGroup = new fabric.Group([innerGroup], {
+        objectCaching: true,
+      });
+
+      const textbox = new fabric.Textbox('Cached Box', {
+        left: 20,
+        top: 115,
+        originX: 'left',
+        originY: 'top',
+        width: 240,
+        fontSize: 28,
+        fill: 'black',
+        objectCaching: true,
+      });
+
+      canvas.add(singleGroup, outerGroup, textbox);
+      canvas.renderAll();
+
+      groupedIText.selectionStart = 0;
+      groupedIText.selectionEnd = 5;
+      groupedIText.setSelectionStyles(style);
+      nestedText.setSelectionStyles(style, 0, 6);
+      textbox.setSelectionStyles(style, 0, 6);
+
+      canvas.renderAll();
+    },
+  },
+  {
+    title: 'Multi-line text with globalCompositeOperation inside a group',
+    golden: 'textGlobalCompositeOperation.png',
+    percentage: 0.02,
+    size: [400, 260],
+    async renderFunction(canvas, fabric) {
+      if (typeof window !== 'undefined') {
+        const font = new FontFace(
+          'Ubuntu',
+          'url(/test/fixtures/Ubuntu-Bold.ttf)',
+          {
+            weight: 'bold',
+          },
+        );
+        document.fonts.add(await font.load());
+      }
+      // #8679: destination-in must mask the group with all lines at once
+      canvas.backgroundColor = 'white';
+      const rect = new fabric.Rect({
+        left: 0,
+        top: 0,
+        width: 360,
+        height: 220,
+        strokeWidth: 0,
+        fill: new fabric.Gradient({
+          type: 'linear',
+          coords: { x1: 0, y1: 0, x2: 360, y2: 0 },
+          colorStops: [
+            { offset: 0, color: 'red' },
+            { offset: 1, color: 'blue' },
+          ],
+        }),
+      });
+      const text = new fabric.Textbox('Hello\nworld', {
+        left: 0,
+        top: 0,
+        width: 360,
+        fontFamily: 'Ubuntu',
+        fontSize: 90,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        globalCompositeOperation: 'destination-in',
+      });
+      const group = new fabric.Group([rect, text], { objectCaching: true });
+      const frame = new fabric.Rect({
+        width: 360,
+        height: 220,
+        fill: '',
+        stroke: '#999',
+        strokeWidth: 2,
+      });
+      canvas.add(group, frame);
+      canvas.centerObject(group);
+      canvas.centerObject(frame);
+      canvas.renderAll();
+    },
+  },
 ];
 
 export const textRenderingTests: renderTestType[] = cases.map((testCase) => ({

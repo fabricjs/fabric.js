@@ -6,9 +6,12 @@ import type {
   SVGElementName,
   SupportedSVGUnit,
   TFiller,
+  TSize,
 } from '../../typedefs';
 import { isSafeSvgStyleValue } from '../internals/svgExportCheck';
 import { escapeXml } from '../lang_string';
+import { isFiller } from '../typeAssertions';
+import { getSvgPaintId } from './svgExport';
 import { toFixed } from './toFixed';
 
 /**
@@ -53,8 +56,8 @@ export const getSvgAttributes = (type: SVGElementName) => {
  * @return {number}
  */
 export const parseUnit = (value: string, fontSize = DEFAULT_SVG_FONT_SIZE) => {
-  const unit = /\D{0,2}$/.exec(value),
-    number = parseFloat(value);
+  const unit = /\D{0,2}$/.exec(value);
+  const number = parseFloat(value);
   const dpi = config.DPI;
   switch (unit?.[0] as SupportedSVGUnit) {
     case 'mm':
@@ -134,18 +137,19 @@ export const colorPropToSVG = (
   prop: string,
   value?: string | TFiller | null,
   inlineStyle = true,
+  owner?: TSize,
 ) => {
   let colorValue;
   let opacityValue;
   if (!value) {
     colorValue = 'none';
-  } else if ((value as TFiller).toLive) {
-    colorValue = `url(#SVGID_${escapeXml((value as TFiller).id)})`;
+  } else if (isFiller(value)) {
+    colorValue = `url(#SVGID_${escapeXml(getSvgPaintId(value, owner))})`;
   } else {
     const rawValue = String(value);
     if (isSafeSvgStyleValue(rawValue)) {
-      const color = new Color(rawValue),
-        opacity = color.getAlpha();
+      const color = new Color(rawValue);
+      const opacity = color.getAlpha();
 
       colorValue = color.toRgb();
       if (opacity !== 1) {

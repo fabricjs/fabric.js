@@ -10,30 +10,68 @@
   color: var(--info-color-hover);
 }
 
-.ads-placeholder {
-  min-height: 234px;
-  height: fit-content;
+.header-slot {
+  container-type: inline-size;
+  display: grid;
+  align-items: start;
 }
 
-.sl-container .ads-placeholder {
-  min-height: 192px;
+.header-slot > div,
+.header-slot::before {
+  grid-area: 1 / 1;
+}
+
+/* Reserve space before the reminder mounts, including wrapped lines and padding. */
+.header-slot::before {
+  content: '';
+  min-height: calc(8em + 34px);
+}
+
+@container (width < 56em) {
+  .header-slot::before {
+    min-height: calc(10em + 34px);
+  }
+}
+
+@container (width < 29em) {
+  .header-slot::before {
+    min-height: calc(12em + 34px);
+  }
+}
+
+@container (width < 25em) {
+  .header-slot::before {
+    min-height: calc(14em + 34px);
+  }
+}
+
+@container (width < 20em) {
+  .header-slot::before {
+    min-height: calc(16em + 34px);
+  }
+}
+
+@container (width < 16em) {
+  .header-slot::before {
+    min-height: calc(20em + 34px);
+  }
 }
 
 .reminder {
   border: 1px solid transparent;
   transition:
-    height 250ms linear,
     background-color 500ms linear,
-    border 250ms linear 500ms,
-    line-height 350ms linear;
+    border 250ms linear 500ms;
   text-align: center;
-  line-height: 1;
+}
+
+.reminder:not(.show) {
+  visibility: hidden;
 }
 
 .reminder.show {
   padding: 16px;
   line-height: 2;
-  height: calc(auto);
 }
 
 #carbonads span {
@@ -106,13 +144,5 @@
 
   #carbonads .carbon-wrap {
     gap: 16px;
-  }
-
-  .ads-placeholder {
-    min-height: 162px;
-  }
-
-  .sl-container .ads-placeholder {
-    min-height: 122px;
   }
 }
