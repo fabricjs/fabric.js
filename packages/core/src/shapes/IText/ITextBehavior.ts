@@ -79,8 +79,6 @@ export abstract class ITextBehavior<
     lockMovementY: boolean;
     selectable: boolean;
     hoverCursor: CSSStyleDeclaration['cursor'] | null;
-    defaultCursor?: CSSStyleDeclaration['cursor'];
-    moveCursor?: CSSStyleDeclaration['cursor'];
   };
   declare protected _selectionDirection: 'left' | 'right' | null;
 
@@ -471,11 +469,6 @@ export abstract class ITextBehavior<
    */
   _setEditingProps() {
     this.hoverCursor = 'text';
-
-    if (this.canvas) {
-      this.canvas.defaultCursor = this.canvas.moveCursor = 'text';
-    }
-
     this.borderColor = this.editingBorderColor;
     this.hasControls = this.selectable = false;
     this.lockMovementX = this.lockMovementY = true;
@@ -665,8 +658,6 @@ export abstract class ITextBehavior<
       lockMovementY: this.lockMovementY,
       hoverCursor: this.hoverCursor,
       selectable: this.selectable,
-      defaultCursor: this.canvas && this.canvas.defaultCursor,
-      moveCursor: this.canvas && this.canvas.moveCursor,
     };
   }
 
@@ -684,13 +675,6 @@ export abstract class ITextBehavior<
     this.selectable = this._savedProps.selectable;
     this.lockMovementX = this._savedProps.lockMovementX;
     this.lockMovementY = this._savedProps.lockMovementY;
-
-    if (this.canvas) {
-      this.canvas.defaultCursor =
-        this._savedProps.defaultCursor || this.canvas.defaultCursor;
-      this.canvas.moveCursor =
-        this._savedProps.moveCursor || this.canvas.moveCursor;
-    }
 
     delete this._savedProps;
   }
