@@ -9,7 +9,6 @@ import type {
   TSize,
 } from '../../typedefs';
 import { isSafeSvgStyleValue } from '../internals/svgExportCheck';
-import { escapeXml } from '../lang_string';
 import { isFiller } from '../typeAssertions';
 import { getSvgPaintId } from './svgExport';
 import { toFixed } from './toFixed';
@@ -144,7 +143,7 @@ export const colorPropToSVG = (
   if (!value) {
     colorValue = 'none';
   } else if (isFiller(value)) {
-    colorValue = `url(#SVGID_${escapeXml(getSvgPaintId(value, owner))})`;
+    colorValue = `url(#${getSvgPaintId(value, owner)})`;
   } else {
     const rawValue = String(value);
     if (isSafeSvgStyleValue(rawValue)) {

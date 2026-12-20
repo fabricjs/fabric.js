@@ -157,6 +157,8 @@ describe('Pattern', () => {
       'width="227" height="277" patternTransform="matrix(2 0 0 2 -200 -300)"',
     );
     expect(pattern.toObject()).toEqual(before);
+    pattern.patternTransform = [0, 2, -1, 0, 7, 9];
+    expect(rect.toSVG()).toContain('width="277" height="576"');
     pattern.patternTransform = [0, 0, 0, 1, 0, 0];
     expect(rect.toSVG()).toContain('width="0" height="0"/>');
   });
@@ -170,17 +172,17 @@ describe('Pattern', () => {
     });
     const image = new FabricImage(img, { stroke: pattern, strokeWidth: 12 });
     const text = new FabricText('A', { fill: pattern });
-    const ids = new Set<string>();
-    for (const object of [path, image, text]) {
+    const ids = [path, image, text].map((object) => {
       const svg = object.toSVG();
       const id = svg.match(/<pattern id="([^"]+)"/)![1];
       expect(svg.match(/<pattern /g)).toHaveLength(1);
-      expect(svg).toContain(`url(#${id})`);
-      expect(svg.replaceAll(`url(#${id})`, '')).not.toContain('url(#');
+      expect(new Set(svg.match(/url\(#[^)]+\)/g))).toEqual(
+        new Set([`url(#${id})`]),
+      );
       expect(object.toSVG()).toBe(svg);
-      ids.add(id);
-    }
-    expect(ids.size).toBe(3);
+      return id;
+    });
+    expect(new Set(ids).size).toBe(3);
     expect(path.toSVG()).toContain('patternTransform="matrix(1 0 0 1 10 20)"');
     expect(image.toSVG()).toContain('width="158" height="132"');
     expect(pattern.toObject(['id'])).toEqual(before);

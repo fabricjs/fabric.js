@@ -1178,7 +1178,6 @@ export class StaticCanvas<
   }
 
   /**
-   * @TODO this seems to handle patterns but fail at gradients.
    * @private
    */
   _setSVGBgOverlayColor(markup: string[], property: 'background' | 'overlay') {
@@ -1189,10 +1188,8 @@ export class StaticCanvas<
     if (isFiller(filler)) {
       const { width, height } = this;
       const pattern = isPattern(filler);
-      const id = getSvgPaintId(
-        filler,
-        property === 'overlay' ? this : undefined,
-      );
+      const owner = property === 'overlay' ? this : undefined;
+      const id = getSvgPaintId(filler, owner);
       const shouldInvert = pattern
         ? this.svgViewportTransformation
         : this[`${property}Vpt`];
@@ -1205,15 +1202,11 @@ export class StaticCanvas<
       markup.push(
         `<rect transform="${additionalTransform} translate(${width / 2},${
           height / 2
-        })" x="${x}" y="${y}" width="${escapeXml(String(width))}" height="${escapeXml(String(height))}" fill="url(#SVGID_${escapeXml(id)})"></rect>\n`,
+        })" x="${x}" y="${y}" width="${escapeXml(String(width))}" height="${escapeXml(String(height))}" fill="url(#${id})"></rect>\n`,
       );
     } else {
       markup.push(
-        '<rect x="0" y="0" width="100%" height="100%" ',
-        'fill="',
-        escapeXml(filler),
-        '"',
-        '></rect>\n',
+        `<rect x="0" y="0" width="100%" height="100%" fill="${escapeXml(filler)}"></rect>\n`,
       );
     }
   }

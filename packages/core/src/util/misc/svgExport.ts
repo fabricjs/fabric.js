@@ -3,23 +3,21 @@ import { toFixed } from './toFixed';
 import { config } from '../../config';
 import { uid } from '../internals/uid';
 import { isPattern } from '../typeAssertions';
+import { escapeXml } from '../lang_string';
 
-// Tile geometry depends on the owner. Its fill and stroke can share one definition.
-const patternIds = new WeakMap<TFiller, WeakMap<TSize, number>>();
-
-export const getSvgPaintId = (paint: TFiller, owner?: TSize) => {
-  if (!owner || !isPattern(paint)) {
-    return paint.id;
+// A pattern's SVG geometry depends on both the paint and its owner.
+const svgIds = new WeakMap<object, number>();
+const svgId = (value: object) => {
+  if (!svgIds.has(value)) {
+    svgIds.set(value, uid());
   }
-  let ids = patternIds.get(paint);
-  if (!ids) {
-    ids = new WeakMap();
-    patternIds.set(paint, ids);
-  }
-  const id = ids.get(owner) ?? uid();
-  ids.set(owner, id);
-  return id;
+  return svgIds.get(value);
 };
+
+export const getSvgPaintId = (paint: TFiller, owner?: TSize) =>
+  owner && isPattern(paint)
+    ? `SVGID_${svgId(paint)}_${svgId(owner)}`
+    : `SVGID_${escapeXml(paint.id)}`;
 
 /**
  * given an array of 6 number returns something like `"matrix(...numbers)"`
