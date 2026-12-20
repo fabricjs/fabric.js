@@ -271,7 +271,13 @@ export abstract class ITextKeyBehavior<
         insertedText.join('') === copyPasteData.copiedText &&
         !config.disableStyleCopyPaste
       ) {
-        copiedStyle = copyPasteData.copiedTextStyle;
+        copiedStyle = copyPasteData.copiedTextStyle?.map((style) =>
+          Object.fromEntries(
+            Object.entries(style).filter(
+              ([key, value]) => this[key as keyof this] !== value,
+            ),
+          ),
+        );
       }
       this.insertNewStyleBlock(insertedText, _selectionStart, copiedStyle);
     }

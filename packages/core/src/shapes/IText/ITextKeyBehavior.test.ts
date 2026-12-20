@@ -534,6 +534,27 @@ describe('IText move cursor', () => {
     expect(copyPasteData.copiedTextStyle![1].fontSize).toBe(25); // style took fontSize from text element'
   });
 
+  test('paste does not store style identical to the object style', () => {
+    const iText = new IText('test', { fontSize: 25, fontWeight: 'bold' });
+    iText.enterEditing();
+    iText.selectionStart = 0;
+    iText.selectionEnd = 2;
+    iText.copy();
+    iText.selectionStart = iText.selectionEnd = 4;
+    iText.paste();
+    iText.hiddenTextarea!.value = 'testte';
+    iText.hiddenTextarea!.setSelectionRange(6, 6);
+    iText.hiddenTextarea!.dispatchEvent(
+      new (getFabricWindow().InputEvent)('input', {
+        inputType: 'insertFromPaste',
+        data: 'te',
+        composed: true,
+      }),
+    );
+    expect(iText.text).toBe('testte');
+    expect(iText.styles).toEqual({});
+  });
+
   test('copy with fabric.config.disableStyleCopyPaste', () => {
     const { copyPasteData } = getEnv();
     const iText = new IText('test', {
