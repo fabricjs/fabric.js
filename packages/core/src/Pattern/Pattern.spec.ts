@@ -1,4 +1,7 @@
 import { beforeAll, expect, it, describe, vi } from 'vitest';
+import { FabricImage } from '../shapes/Image';
+import { Path } from '../shapes/Path';
+import { FabricText } from '../shapes/Text/Text';
 import { Rect } from '../shapes/Rect';
 import { Pattern } from './Pattern';
 import { getFabricDocument } from '../env';
@@ -127,66 +130,62 @@ describe('Pattern', () => {
     expect(patternDeserialized.repeat).toBe('repeat');
   });
 
-  it('converts to SVG with default repeat', () => {
-    const pattern = createPattern();
-    const rect = new Rect({ width: 500, height: 500 });
-    const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="0.3" height="0.248">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
-      img.src +
-      '"></image>\n</pattern>\n';
-
-    expect(pattern.toSVG).toBeTypeOf('function');
-    expect(pattern.toSVG(rect)).toEqualSVG(expectedSVG);
+  it.each([
+    ['repeat', 150, 124],
+    ['repeat-y', 502, 124],
+    ['repeat-x', 150, 502],
+    ['no-repeat', 502, 502],
+  ] as const)('converts to SVG with %s', (repeat, width, height) => {
+    const pattern = new Pattern({ source: img, repeat });
+    expect(pattern.toSVG({ width: 500, height: 500 })).toEqualSVG(
+      `<pattern id="SVGID_0" patternUnits="userSpaceOnUse" width="${width}" height="${height}" patternTransform="matrix(1 0 0 1 -250 -250)">\n` +
+        `<image x="0" y="0" width="150" height="124" xlink:href="${img.src}"></image>\n</pattern>\n`,
+    );
   });
 
-  it('converts to SVG with repeat-y', () => {
-    const pattern = createPattern();
-    pattern.repeat = 'repeat-y';
-    const rect = new Rect({ width: 500, height: 500 });
-    const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="1" height="0.248">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
-      img.src +
-      '"></image>\n</pattern>\n';
-
-    expect(pattern.toSVG(rect)).toEqualSVG(expectedSVG);
+  it('applies offsets before the tile transform and limits repeats in tile space', () => {
+    const pattern = new Pattern({
+      source: img,
+      repeat: 'no-repeat',
+      offsetX: 43,
+      offsetY: -59,
+      patternTransform: [2, 0, 0, 2, 7, 9],
+    });
+    const rect = new Rect({ width: 500, height: 500, fill: pattern });
+    const before = pattern.toObject();
+    expect(rect.toSVG()).toContain(
+      'width="227" height="277" patternTransform="matrix(2 0 0 2 -200 -300)"',
+    );
+    expect(pattern.toObject()).toEqual(before);
+    pattern.patternTransform = [0, 2, -1, 0, 7, 9];
+    expect(rect.toSVG()).toContain('width="277" height="576"');
+    pattern.patternTransform = [0, 0, 0, 1, 0, 0];
+    expect(rect.toSVG()).toContain('width="0" height="0"/>');
   });
 
-  it('converts to SVG with repeat-x', () => {
-    const pattern = createPattern();
-    pattern.repeat = 'repeat-x';
-    const rect = new Rect({ width: 500, height: 500 });
-    const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="0.3" height="1">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
-      img.src +
-      '"></image>\n</pattern>\n';
-
-    expect(pattern.toSVG(rect)).toEqualSVG(expectedSVG);
-  });
-
-  it('converts to SVG with no-repeat', () => {
-    const pattern = createPattern();
-    pattern.repeat = 'no-repeat';
-    const rect = new Rect({ width: 500, height: 500 });
-    const expectedSVG =
-      '<pattern id="SVGID_0" x="0" y="0" width="1" height="1">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
-      img.src +
-      '"></image>\n</pattern>\n';
-
-    expect(pattern.toSVG(rect)).toEqualSVG(expectedSVG);
-  });
-
-  it('converts to SVG with no-repeat and offset', () => {
-    const pattern = createPattern();
-    pattern.repeat = 'no-repeat';
-    pattern.offsetX = 50;
-    pattern.offsetY = -50;
-    const rect = new Rect({ width: 500, height: 500 });
-    const expectedSVG =
-      '<pattern id="SVGID_0" x="0.1" y="-0.1" width="1.1" height="1.1">\n<image x="0" y="0" width="150" height="124" xlink:href="' +
-      img.src +
-      '"></image>\n</pattern>\n';
-
-    expect(pattern.toSVG(rect)).toEqualSVG(expectedSVG);
+  it('keeps shared pattern references local to each object across exports', () => {
+    const pattern = new Pattern({ source: img, repeat: 'no-repeat' });
+    const before = pattern.toObject(['id']);
+    const path = new Path('M 10 20 h 80 v 60 h -80 z', {
+      fill: pattern,
+      stroke: pattern,
+    });
+    const image = new FabricImage(img, { stroke: pattern, strokeWidth: 12 });
+    const text = new FabricText('A', { fill: pattern });
+    const ids = [path, image, text].map((object) => {
+      const svg = object.toSVG();
+      const id = svg.match(/<pattern id="([^"]+)"/)![1];
+      expect(svg.match(/<pattern /g)).toHaveLength(1);
+      expect(new Set(svg.match(/url\(#[^)]+\)/g))).toEqual(
+        new Set([`url(#${id})`]),
+      );
+      expect(object.toSVG()).toBe(svg);
+      return id;
+    });
+    expect(new Set(ids).size).toBe(3);
+    expect(path.toSVG()).toContain('patternTransform="matrix(1 0 0 1 10 20)"');
+    expect(image.toSVG()).toContain('width="158" height="132"');
+    expect(pattern.toObject(['id'])).toEqual(before);
   });
 
   it('initializes pattern from object correctly', async () => {
@@ -203,18 +202,19 @@ describe('Pattern', () => {
   });
 
   describe('attribute injection', () => {
-    it('escapes correctly the src', () => {
+    it('escapes the source and rejects invalid transforms', () => {
       const source = getFabricDocument().createElement('img');
       source.width = 10;
       source.height = 10;
       vi.spyOn(source, 'src', 'get').mockReturnValue('"><svg onload=alert(1)>');
-      const pattern = new Pattern({
-        source,
-      });
-      const svg = pattern.toSVG({ width: 100, height: 100 });
-      expect(svg).toContain(
+      const pattern = new Pattern({ source });
+      const size = { width: 100, height: 100 };
+      expect(pattern.toSVG(size)).toContain(
         'xlink:href="&quot;&gt;&lt;svg onload=alert(1)&gt;"',
       );
+      const invalid = source.src as unknown as number;
+      pattern.patternTransform = [1, 0, 0, 1, invalid, 0];
+      expect(pattern.toSVG(size)).not.toContain('<svg');
     });
   });
 });
