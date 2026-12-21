@@ -39,11 +39,12 @@ Examples:
 
 ## Required PR Body
 
-PR body must include:
+Write a short, simple PR body in plain technical English that is easy to scan:
 
-- One short description paragraph of what changed and why
-- A compact bullet list of key changes
-- Closing reference exactly `close #<issue-num>` only when an issue number is provided
+- Focus strictly on the problem and solution (what was wrong and how it is fixed).
+- Keep it concise—use a short paragraph and, only if helpful, a couple of brief bullets explaining the fix.
+- Do not list diff-obvious details such as added unit tests or enumerating changed files; reviewers see those in the diff.
+- Include the closing reference `close #<issue-num>` only when an issue number is provided.
 
 ## Changelog
 
@@ -90,7 +91,7 @@ If the user asks to finish or unblock an existing Fabric.js PR:
 Before finishing, verify:
 
 - PR title follows conventional commit style.
-- PR body includes description.
+- PR body is short, in plain technical English, focuses strictly on the problem and solution, and omits diff-obvious items (such as added tests or changed-file lists).
 - If an issue number is provided, PR body includes `close #<issue-num>`.
 - `CHANGELOG.md` was not edited manually.
 - `pnpm run lint` passes.

@@ -4,6 +4,12 @@ import { Rect } from '../shapes/Rect';
 import { Circle } from '../shapes/Circle';
 import { Group } from '../shapes/Group';
 import { ActiveSelection } from '../shapes/ActiveSelection';
+import {
+  ClipPathLayout,
+  FitContentLayout,
+  FixedLayout,
+  LayoutManager,
+} from '../LayoutManager';
 import { Point } from '../Point';
 import { PencilBrush } from '../brushes/PencilBrush';
 import type { FabricObject } from '../shapes/Object/FabricObject';
@@ -687,7 +693,7 @@ describe('Canvas events mixin', () => {
     expect(opt!.target, 'options match model - target').toBe(rect1);
   });
 
-  it('fires object:modified event', () => {
+  it('fires object:modified once even when the listener discards the active object', () => {
     const e = createPointerEvent({
       clientX: 30,
       clientY: 30,
@@ -705,16 +711,80 @@ describe('Canvas events mixin', () => {
     canvas.on('object:modified', function (_opt) {
       count++;
       opt = _opt;
+      canvas.discardActiveObject();
     });
 
     canvas._onMouseDown(e);
     canvas._onMouseMove(e2);
     canvas._onMouseUp(e2);
 
+    expect(canvas.getActiveObject()).toBeUndefined();
     expect(count, 'object:modified fired').toBe(1);
     expect(opt!.e, 'options match model - event').toBe(e2);
     expect(opt!.target, 'options match model - target').toBe(rect);
     expect(opt!.transform.action, 'options match model - target').toBe('drag');
+  });
+
+  for (const Layout of [ClipPathLayout, FixedLayout, FitContentLayout]) {
+    it(`keeps controls aligned after reparenting in object:modified (${Layout.type})`, () => {
+      const size = { width: 200, height: 200 };
+      const group = new Group([new Rect({ width: 40, height: 40 })], {
+        left: 200,
+        top: 200,
+        ...size,
+        interactive: true,
+        subTargetCheck: true,
+        clipPath: Layout === ClipPathLayout ? new Rect(size) : undefined,
+        layoutManager: new LayoutManager(new Layout()),
+      });
+      const rect = new Rect({ left: 50, top: 50, width: 40, height: 40 });
+      canvas.add(group, rect);
+
+      let modifiedCount = 0;
+      let mouseUpTarget;
+      canvas.on('object:modified', () => {
+        modifiedCount++;
+        canvas.remove(rect);
+        group.add(rect);
+      });
+      canvas.on('mouse:up', ({ transform }) => {
+        mouseUpTarget = transform?.target;
+      });
+
+      const drop = createPointerEvent({ clientX: 260, clientY: 260 });
+      canvas._onMouseDown(createPointerEvent({ clientX: 50, clientY: 50 }));
+      canvas._onMouseMove(drop);
+      canvas._onMouseUp(drop);
+
+      expect(modifiedCount).toBe(1);
+      expect(mouseUpTarget).toBe(rect);
+      expect(rect.group).toBe(group);
+      expect(rect.canvas).toBe(canvas);
+      expect(rect.oCoords).toEqual(rect.calcOCoords());
+
+      canvas._onMouseDown(drop);
+      canvas._onMouseUp(drop);
+      expect(canvas.getActiveObject()).toBe(rect);
+      expect(rect.oCoords).toEqual(rect.calcOCoords());
+      expect(rect.findControl(rect.oCoords.tl)?.key).toBe('tl');
+    });
+  }
+
+  it('hits the active child after layout with subTargetCheck disabled', () => {
+    canvas.preserveObjectStacking = false;
+    const rect = new Rect({ left: 300, top: 100, width: 40, height: 40 });
+    const group = new Group([
+      new Rect({ left: 100, top: 100, width: 40, height: 40 }),
+    ]);
+    canvas.add(new Group([rect]), group);
+    canvas.setActiveObject(rect);
+    const coords = rect.getCoords();
+
+    group.add(rect);
+
+    expect(rect.getCoords()).toEqual(coords);
+    const e = createPointerEvent({ clientX: 300, clientY: 100 });
+    expect(canvas.findTarget(e).target).toBe(rect);
   });
 
   it('drags small object when mousemove + drag, not active', () => {
