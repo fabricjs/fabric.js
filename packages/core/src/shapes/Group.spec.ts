@@ -366,6 +366,48 @@ describe('Group', () => {
     expect(eventsSpy).toBeCalledTimes(3);
   });
 
+  for (const Layout of [ClipPathLayout, FixedLayout, FitContentLayout]) {
+    it(`preserves scene and control coordinates in a transformed group (${Layout.type})`, () => {
+      const size = { width: 200, height: 200 };
+      const canvas = new Canvas();
+      canvas.setViewportTransform([2, 0, 0, 2, 30, 20]);
+      const group = new Group([new Rect({ width: 40, height: 40 })], {
+        left: 200,
+        top: 150,
+        ...size,
+        scaleX: 1.5,
+        scaleY: 1.5,
+        angle: 30,
+        subTargetCheck: true,
+        interactive: true,
+        clipPath: Layout === ClipPathLayout ? new Rect(size) : undefined,
+        layoutManager: new LayoutManager(new Layout()),
+      });
+      const removed = new Rect({ left: 220, top: 170, width: 40, height: 30 });
+      const active = new Rect({ left: 240, top: 190, width: 40, height: 30 });
+      canvas.add(group, removed, active);
+      // Leave the cached coordinates stale before removing the object.
+      removed.set({ left: 260, top: 210 });
+      canvas.remove(removed);
+      canvas.setActiveObject(active);
+
+      for (const rect of [removed, active]) {
+        const { tl, tr, br, bl } = rect.calcACoords();
+        const expected = [tl, tr, br, bl];
+        group.add(rect);
+
+        expect(rect.group).toBe(group);
+        expect(rect.canvas).toBe(canvas);
+        expect(rect.oCoords).toEqual(rect.calcOCoords());
+        rect.getCoords().forEach((point, i) => {
+          expect(point.x).toBeCloseTo(expected[i].x, 5);
+          expect(point.y).toBeCloseTo(expected[i].y, 5);
+        });
+      }
+      canvas.destroy();
+    });
+  }
+
   const canvas = new StaticCanvas(undefined, {
     enableRetinaScaling: false,
     width: 600,
