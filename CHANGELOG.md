@@ -3,8 +3,8 @@
 ## [next]
 
 - fix(polyline): refresh bounds when points change [#11288](https://github.com/fabricjs/fabric.js/pull/11288)
+- fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
 - fix(svg): preserve shared pattern transforms and repeat limits [#11252](https://github.com/fabricjs/fabric.js/pull/11252)
-
 - fix(parser): handle at-rules and invalid declarations in SVG style tags [#11251](https://github.com/fabricjs/fabric.js/pull/11251)
 - fix(collection): find objects in nested canvas groups [#11243](https://github.com/fabricjs/fabric.js/pull/11243)
 - fix(Polyline): preserve vertex position when applying transforms with exactBoundingBox [#11238](https://github.com/fabricjs/fabric.js/pull/11238)
