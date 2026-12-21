@@ -1343,11 +1343,9 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
   endCurrentTransform(e?: TPointerEvent) {
     const transform = this._currentTransform;
     this._finalizeCurrentTransform(e);
-    if (transform && transform.target) {
-      // this could probably go inside _finalizeCurrentTransform
+    if (transform) {
       transform.target.isMoving = false;
     }
-    this._currentTransform = null;
   }
 
   /**

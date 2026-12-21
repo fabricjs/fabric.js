@@ -504,13 +504,11 @@ export class Group
    */
   setCoords() {
     super.setCoords();
+    const activeObject = this.canvas?.getActiveObject?.();
     if (this._shouldSetNestedCoords()) {
       this.forEachObject((object) => object.setCoords());
-    } else {
-      const activeObject = this.canvas?.getActiveObject?.();
-      if (activeObject?.group === this) {
-        activeObject.setCoords();
-      }
+    } else if (activeObject?.group === this) {
+      activeObject.setCoords();
     }
   }
 
