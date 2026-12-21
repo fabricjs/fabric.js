@@ -62,4 +62,50 @@ describe('getCSSRules', () => {
       expect(loaded.objects[0]).toMatchObject({ fill: 'red' });
     },
   );
+
+  const loadRedCircle = async (css: string) => {
+    const { objects } = await loadSVGFromString(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+        <style>${css}</style>
+        <circle class="red" r="9" cx="10" cy="10"/>
+      </svg>
+    `);
+    return objects[0];
+  };
+
+  test.each([
+    [
+      '@font-face with an embedded font',
+      `@font-face { font-family: "A"; src: url(data:font/woff2;base64,AAAA); } .red { fill: red; }`,
+    ],
+    [
+      'parentheses in a quoted font URL',
+      `@font-face { font-family: A; src: url("A (1).woff2"); } .red { fill: red; }`,
+    ],
+    [
+      '@import before a rule',
+      `@import url("https://example.com/css2?family=A:wght@400;700"); .red { fill: red; }`,
+    ],
+    [
+      '@import with an unquoted url',
+      `@import url(https://example.com/css2?family=A:wght@400;700); .red { fill: red; }`,
+    ],
+    ['@charset before a rule', `@charset "utf-8"; .red { fill: red; }`],
+    [
+      '@media with many rules',
+      `.red { fill: red; } @media print { .blue { fill: blue; } .red { fill: green; } }`,
+    ],
+    [
+      'a string terminated by a newline',
+      `.other { font-family: "broken\n } .red { fill: red; }`,
+    ],
+    [
+      'a semicolon inside a quoted value',
+      `.red { fill: red; font-family: 'A;fill:green;B'; }`,
+    ],
+    ['invalid declarations', `.red { fill: red; foo; fill: ; }`],
+    ['text after the last rule', `.red { fill: red; } foo`],
+  ])('can load svgs with %s', async (_, css) => {
+    expect(await loadRedCircle(css)).toMatchObject({ fill: 'red' });
+  });
 });
