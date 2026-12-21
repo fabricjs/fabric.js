@@ -8,7 +8,7 @@ import { colorPropToSVG } from '../../util/misc/svgParsing';
 import { FILL, NONE, STROKE } from '../../constants';
 import type { FabricObject } from './FabricObject';
 import { isFiller } from '../../util/typeAssertions';
-import { matrixToSVG } from '../../util/misc/svgExport';
+import { isTranslucentOpacity, matrixToSVG } from '../../util/misc/svgExport';
 import { escapeXml } from '../../util/lang_string';
 
 export class FabricObjectSVGExportMixin {
@@ -203,8 +203,26 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const styleInfo = noStyle ? '' : `style="${this.getSvgStyles()}" `;
-    const shadowInfo = withShadow ? `style="${this.getSvgFilter()}" ` : '';
+    const shadow = this.shadow;
+    const isTranslucent = isTranslucentOpacity(this.opacity);
+    const hasVisibleShadow = Boolean(
+      shadow && (shadow.offsetX || shadow.offsetY || shadow.blur),
+    );
+    const suppressZeroShadow =
+      Boolean(shadow) && isTranslucent && !hasVisibleShadow;
+    // Apply shadow on the wrapper <g> when translucent so SVG filters the
+    // already-translucent element rather than fading the merged result.
+    const skipShadow = Boolean(withShadow || (shadow && isTranslucent));
+    const liftShadow = !withShadow && isTranslucent && hasVisibleShadow;
+    const wrapperShadowStyle =
+      withShadow || liftShadow
+        ? `style="${suppressZeroShadow ? '' : this.getSvgFilter()}" `
+        : '';
+    const styleInfo = noStyle
+      ? ''
+      : `style="${this.getSvgStyles(skipShadow)}" `;
+    const shadowInfo = withShadow ? wrapperShadowStyle : '';
+    const liftedShadowInfo = liftShadow ? wrapperShadowStyle : '';
     const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
     const vectorEffect = this.strokeUniform
       ? 'vector-effect="non-scaling-stroke" '
@@ -212,7 +230,6 @@ export class FabricObjectSVGExportMixin {
     const absoluteClipPath = clipPath && clipPath.absolutePositioned;
     const stroke = this.stroke;
     const fill = this.fill;
-    const shadow = this.shadow;
     const markup = [];
     // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
@@ -229,6 +246,7 @@ export class FabricObjectSVGExportMixin {
     markup.push(
       '<g ',
       this.getSvgTransform(false),
+      liftedShadowInfo,
       absoluteClipPath ? '' : shadowInfo + this.getSvgCommons(),
       ' >\n',
     );
@@ -246,7 +264,7 @@ export class FabricObjectSVGExportMixin {
     if (isFiller(stroke) && stroke !== fill) {
       markup.push(stroke.toSVG(this));
     }
-    if (shadow) {
+    if (shadow && !suppressZeroShadow) {
       markup.push(shadow.toSVG(this));
     }
     if (clipPath) {
