@@ -812,6 +812,27 @@ describe('Canvas events mixin', () => {
     },
   );
 
+  it('keeps the active child hittable after fit-content layout with subTargetCheck disabled', () => {
+    canvas.preserveObjectStacking = false;
+    const rect = new Rect({ left: 300, top: 100, width: 40, height: 40 });
+    const source = new Group([rect], {
+      interactive: true,
+      subTargetCheck: true,
+    });
+    const group = new Group([
+      new Rect({ left: 100, top: 100, width: 40, height: 40 }),
+    ]);
+    canvas.add(source, group);
+    canvas.setActiveObject(rect);
+    const coords = rect.getCoords();
+
+    group.add(rect);
+
+    expect(rect.getCoords()).toEqual(coords);
+    const e = createPointerEvent({ clientX: 300, clientY: 100 });
+    expect(canvas.findTarget(e).target).toBe(rect);
+  });
+
   it('does not re-enter object:modified when discarding active object inside object:modified', () => {
     const rect = new Rect({
       left: 25,
