@@ -6,9 +6,11 @@ import type {
   SVGElementName,
   SupportedSVGUnit,
   TFiller,
+  TSize,
 } from '../../typedefs';
 import { isSafeSvgStyleValue } from '../internals/svgExportCheck';
-import { escapeXml } from '../lang_string';
+import { isFiller } from '../typeAssertions';
+import { getSvgPaintId } from './svgExport';
 import { toFixed } from './toFixed';
 
 /**
@@ -134,13 +136,14 @@ export const colorPropToSVG = (
   prop: string,
   value?: string | TFiller | null,
   inlineStyle = true,
+  owner?: TSize,
 ) => {
   let colorValue;
   let opacityValue;
   if (!value) {
     colorValue = 'none';
-  } else if ((value as TFiller).toLive) {
-    colorValue = `url(#SVGID_${escapeXml((value as TFiller).id)})`;
+  } else if (isFiller(value)) {
+    colorValue = `url(#${getSvgPaintId(value, owner)})`;
   } else {
     const rawValue = String(value);
     if (isSafeSvgStyleValue(rawValue)) {

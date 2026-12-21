@@ -22,28 +22,42 @@ export const getGradientHref = (gradient: Element) =>
   gradient.getAttribute(hrefAttr) || gradient.getAttribute(xlinkAttr);
 
 export function recursivelyParseGradientsXlink(
-  doc: Document,
-  gradient: Element,
+  doc: NonElementParentNode,
+  initialGradient: Element,
 ) {
-  const xLink = getGradientHref(gradient)?.slice(1) || '';
-  const referencedGradient = doc.getElementById(xLink);
-  if (referencedGradient && getGradientHref(referencedGradient)) {
-    recursivelyParseGradientsXlink(doc, referencedGradient);
+  const links = new Map<Element, Element | null>();
+  let current: Element | null = initialGradient;
+  while (current && !links.has(current)) {
+    const href = getGradientHref(current);
+    if (!href) {
+      break;
+    }
+    const next = doc.getElementById(href.slice(1));
+    links.set(current, next);
+    current = next;
   }
-  if (referencedGradient) {
-    gradientsAttrs.forEach((attr) => {
-      const value = referencedGradient.getAttribute(attr);
-      if (!gradient.hasAttribute(attr) && value) {
-        gradient.setAttribute(attr, value);
-      }
-    });
-    if (!gradient.children.length) {
-      const referenceClone = referencedGradient.cloneNode(true);
-      while (referenceClone.firstChild) {
-        gradient.appendChild(referenceClone.firstChild);
+
+  // When walking backward, skip inheritance until all cyclic links are cleared.
+  let inCycle = current !== null && links.has(current);
+  for (const [gradient, referencedGradient] of Array.from(links).reverse()) {
+    if (referencedGradient && !inCycle) {
+      gradientsAttrs.forEach((attr) => {
+        const value = referencedGradient.getAttribute(attr);
+        if (!gradient.hasAttribute(attr) && value) {
+          gradient.setAttribute(attr, value);
+        }
+      });
+      if (!gradient.children.length) {
+        const referenceClone = referencedGradient.cloneNode(true);
+        while (referenceClone.firstChild) {
+          gradient.appendChild(referenceClone.firstChild);
+        }
       }
     }
+    gradient.removeAttribute(xlinkAttr);
+    gradient.removeAttribute(hrefAttr);
+    if (gradient === current) {
+      inCycle = false;
+    }
   }
-  gradient.removeAttribute(xlinkAttr);
-  gradient.removeAttribute(hrefAttr);
 }
