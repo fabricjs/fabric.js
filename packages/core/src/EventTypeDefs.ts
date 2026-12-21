@@ -357,4 +357,5 @@ export interface CanvasEvents
 }
 
 export type TEventsExtraData = Record<PropertyKey, Record<PropertyKey, never>> &
-  Record<'down', { alreadySelected: boolean }>;
+  Record<'down', { alreadySelected: boolean }> &
+  Record<'up', { transform: Transform | null }>;

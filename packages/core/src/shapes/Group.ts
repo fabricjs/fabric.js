@@ -85,7 +85,7 @@ export class Group
 {
   /**
    * Whether to include children under the pointer in the event's `subTargets`.
-   * When `false` (the default), the group skips coordinate updates for its children.
+   * When `false` (the default), the group only updates coordinates for the active child.
    * After enabling `subTargetCheck` at runtime, call `group.setCoords()` to
    * refresh the children's coordinates before the next hit test.
    * @type boolean
@@ -379,20 +379,19 @@ export class Group
     if (removeParentTransform) {
       applyGroupTransform(object, invertTransform(this.calcTransformMatrix()));
     }
-    this._shouldSetNestedCoords() && object.setCoords();
     object._set('group', this);
     object._set('canvas', this.canvas);
     this._watchObject(true, object);
-    const activeObject =
-      this.canvas &&
-      this.canvas.getActiveObject &&
-      this.canvas.getActiveObject();
+    const activeObject = this.canvas?.getActiveObject?.();
     // if we are adding the activeObject in a group
     if (
       activeObject &&
       (activeObject === object || object.isDescendantOf(activeObject))
     ) {
       this._activeObjects.push(object);
+    }
+    if (this._shouldSetNestedCoords() || activeObject === object) {
+      object.setCoords();
     }
   }
 
@@ -537,14 +536,18 @@ export class Group
   }
 
   /**
-   * Updates the group's coordinates and, when `subTargetCheck` is enabled,
-   * the coordinates of its children.
+   * Updates the coordinates of the group and its active child, or all children
+   * when `subTargetCheck` is enabled.
    * @override
    */
   setCoords() {
     super.setCoords();
-    this._shouldSetNestedCoords() &&
+    const activeObject = this.canvas?.getActiveObject?.();
+    if (this._shouldSetNestedCoords()) {
       this.forEachObject((object) => object.setCoords());
+    } else if (activeObject?.group === this) {
+      activeObject.setCoords();
+    }
   }
 
   triggerLayout(options: ImperativeLayoutOptions = {}) {
