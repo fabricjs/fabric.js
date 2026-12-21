@@ -1,4 +1,5 @@
 import { Gradient } from '../gradient/Gradient';
+import { parsePattern } from '../Pattern/parser/parsePattern';
 import { Group } from '../shapes/Group';
 import { FabricImage } from '../shapes/Image';
 import { classRegistry } from '../ClassRegistry';
@@ -12,6 +13,8 @@ import type { FabricObject } from '../shapes/Object/FabricObject';
 import { Point } from '../Point';
 import { CENTER, FILL, STROKE } from '../constants';
 import { getGradientDefs } from './getGradientDefs';
+import { getPatternDefs, resolvePatternTemplate } from './getPatternDefs';
+import { getSvgElements, hasInvalidAncestor } from './hasInvalidAncestor';
 import { getCSSRules } from './getCSSRules';
 import type { LoadImageOptions } from '../util';
 import type { CSSRules, TSvgReviverCallback } from './typedefs';
@@ -23,15 +26,11 @@ import { parseTransformAttribute } from './parseTransformAttribute';
 const findTag = (el: Element) =>
   classRegistry.getSVGClass(getTagName(el).toLowerCase());
 
-type StorageType = {
-  fill: SVGGradientElement;
-  stroke: SVGGradientElement;
-  clipPath: Element[];
-};
-
 type NotParsedFabricObject = FabricObject & {
   clipPath?: string | FabricObject['clipPath'];
   clipRule?: CanvasFillRule;
+  fillOpacity?: number;
+  strokeOpacity?: number;
 };
 
 export class ElementsParser {
@@ -42,6 +41,7 @@ export class ElementsParser {
   declare doc: Document;
   declare clipPaths: Record<string, Element[]>;
   declare gradientDefs: Record<string, SVGGradientElement>;
+  declare patternDefs: Record<string, Element>;
   declare cssRules: CSSRules;
 
   constructor(
@@ -58,28 +58,44 @@ export class ElementsParser {
     this.doc = doc;
     this.clipPaths = clipPaths;
     this.gradientDefs = getGradientDefs(doc);
+    this.patternDefs = getPatternDefs(doc);
     this.cssRules = getCSSRules(doc);
   }
 
-  parse(): Promise<Array<FabricObject | null>> {
+  parse(
+    elements = this.elements,
+    processedPatterns?: Set<string>,
+    options = this.options,
+  ): Promise<Array<FabricObject | null>> {
     return Promise.all(
-      this.elements.map((element) => this.createObject(element)),
+      elements.map((element) =>
+        this.createObject(element, processedPatterns, options),
+      ),
     );
   }
 
-  async createObject(el: Element): Promise<FabricObject | null> {
+  async createObject(
+    el: Element,
+    processedPatterns?: Set<string>,
+    options = this.options,
+  ): Promise<FabricObject | null> {
     const klass = findTag(el);
     if (klass) {
       const obj: NotParsedFabricObject | null = await klass.fromElement(
         el,
-        this.options,
+        options,
         this.cssRules,
       );
       if (!obj) {
         return null;
       }
-      this.resolveGradient(obj, el, FILL);
-      this.resolveGradient(obj, el, STROKE);
+      for (const property of [FILL, STROKE] as const) {
+        this.resolveGradient(obj, el, property, options);
+        const paint = obj[property];
+        if (typeof paint === 'string' && paint.startsWith('url(')) {
+          await this.resolvePattern(obj, property, options, processedPatterns);
+        }
+      }
       if (obj instanceof FabricImage && obj._originalElement) {
         removeTransformMatrixForSvgParsing(
           obj,
@@ -89,27 +105,19 @@ export class ElementsParser {
         removeTransformMatrixForSvgParsing(obj);
       }
       await this.resolveClipPath(obj, el);
-      this.reviver && this.reviver(el, obj);
+      if (!processedPatterns) {
+        this.reviver && this.reviver(el, obj);
+      }
       return obj;
     }
     return null;
   }
 
-  extractPropertyDefinition(
-    obj: NotParsedFabricObject,
-    property: 'fill' | 'stroke',
-    storage: Record<string, SVGGradientElement>,
-  ): { def: SVGGradientElement; id: string } | undefined;
-  extractPropertyDefinition(
-    obj: NotParsedFabricObject,
-    property: 'clipPath',
-    storage: Record<string, Element[]>,
-  ): { def: Element[]; id: string } | undefined;
-  extractPropertyDefinition(
+  extractPropertyDefinition<T>(
     obj: NotParsedFabricObject,
     property: 'fill' | 'stroke' | 'clipPath',
-    storage: Record<string, StorageType[typeof property]>,
-  ): { def: StorageType[typeof property]; id: string } | undefined {
+    storage: Record<string, T>,
+  ): { def: T; id: string } | undefined {
     const value = obj[property];
     if (typeof value !== 'string') {
       return undefined;
@@ -124,13 +132,14 @@ export class ElementsParser {
     const id = regex.exec(value)![1];
     regex.lastIndex = 0;
     // @todo fix this
-    return storage[id] ? { def: storage[id], id } : undefined;
+    return Object.hasOwn(storage, id) ? { def: storage[id], id } : undefined;
   }
 
   resolveGradient(
     obj: NotParsedFabricObject,
     el: Element,
     property: 'fill' | 'stroke',
+    options: ParsedViewboxTransform,
   ) {
     const gradientDefinition = this.extractPropertyDefinition(
       obj,
@@ -140,11 +149,48 @@ export class ElementsParser {
     if (gradientDefinition) {
       const opacityAttr = el.getAttribute(property + '-opacity');
       const gradient = Gradient.fromElement(gradientDefinition.def, obj, {
-        ...this.options,
+        ...options,
         opacity: opacityAttr,
       } as SVGOptions);
       obj.set(property, gradient);
     }
+  }
+
+  async resolvePattern(
+    obj: NotParsedFabricObject,
+    property: 'fill' | 'stroke',
+    options: LoadImageOptions & ParsedViewboxTransform,
+    processedPatterns?: Set<string>,
+  ) {
+    const definition = this.extractPropertyDefinition(
+      obj,
+      property,
+      this.patternDefs,
+    );
+    if (!definition) {
+      return;
+    }
+    const { id, def } = definition;
+    if (processedPatterns?.has(id)) {
+      obj.set(property, null);
+      return;
+    }
+    const ancestors = new Set(processedPatterns).add(id);
+    const pattern = await parsePattern(
+      resolvePatternTemplate(def, this.patternDefs),
+      obj,
+      options,
+      obj[`${property}Opacity`] ?? 1,
+      (root, viewport) =>
+        this.parse(
+          getSvgElements(root).filter(
+            (child) => !hasInvalidAncestor(child, root),
+          ),
+          ancestors,
+          { ...options, ...viewport },
+        ),
+    );
+    obj.set(property, pattern);
   }
 
   // TODO: resolveClipPath could be run once per clippath with minor work per object.
@@ -165,9 +211,18 @@ export class ElementsParser {
       this.clipPaths,
     );
     if (clipPathDefinition && !processedClipPaths.has(clipPathDefinition.id)) {
-      const clipPathElements = clipPathDefinition.def;
+      let clipPathElements = clipPathDefinition.def;
+      if (!clipPathElements.length) {
+        delete obj.clipPath;
+        return;
+      }
       const objTransformInv = invertTransform(obj.calcTransformMatrix());
-      const clipPathTag = clipPathElements[0].parentElement!;
+      let clipPathTag: Element = clipPathElements[0].parentElement!;
+      // A detached pattern tile must not reparent a shared clip definition.
+      if (!usingElement.isConnected) {
+        clipPathTag = clipPathTag.cloneNode(true) as Element;
+        clipPathElements = getSvgElements(clipPathTag);
+      }
       let clipPathOwner = usingElement;
       while (
         !exactOwner &&
