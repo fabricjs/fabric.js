@@ -390,6 +390,83 @@ export const clipPathRenderingTests: renderTestType[] = [
   },
 
   {
+    title: 'ClipPath - Group clipPath ignores child opacity and fill',
+    golden: 'clipping5.png',
+    percentage: 0.01,
+    size: [200, 200],
+    async renderFunction(canvas, fabric) {
+      const clipPath = new fabric.Circle({
+        radius: 20,
+        strokeWidth: 0,
+        top: -10,
+        left: -10,
+        scaleX: 2,
+        skewY: 45,
+        opacity: 0.2,
+      });
+      clipPath.setPositionByOrigin(new Point(-10, -10), 'left', 'top');
+
+      const clipPath1 = new fabric.Circle({
+        radius: 15,
+        strokeWidth: 0,
+        top: -100,
+        left: -50,
+        scaleX: 2,
+        skewY: 45,
+        fill: 'rgba(0, 0, 0, 0.1)',
+      });
+      clipPath1.setPositionByOrigin(new Point(-50, -100), 'left', 'top');
+
+      const clipPath2 = new fabric.Circle({
+        radius: 10,
+        strokeWidth: 0,
+        top: -20,
+        left: -20,
+        scaleY: 2,
+        skewX: 45,
+        fill: 'transparent',
+      });
+      clipPath2.setPositionByOrigin(new Point(-20, -20), 'left', 'top');
+
+      const group = new fabric.Group([clipPath, clipPath1, clipPath2], {
+        backgroundColor: '#00ff00',
+      });
+
+      const obj = new fabric.Rect({
+        top: 100,
+        left: 100,
+        strokeWidth: 0,
+        width: 200,
+        height: 200,
+        fill: 'rgba(0,255,0,0.5)',
+      });
+
+      obj.fill = new fabric.Gradient({
+        type: 'linear',
+        coords: {
+          x1: 0,
+          y1: 0,
+          x2: 200,
+          y2: 200,
+        },
+        colorStops: [
+          {
+            offset: 0,
+            color: 'red',
+          },
+          {
+            offset: 1,
+            color: 'blue',
+          },
+        ],
+      });
+
+      obj.clipPath = group;
+      canvas.add(obj);
+    },
+  },
+
+  {
     title:
       'ClipPath can be inverted, it will clip what is outside the clipPath',
     golden: 'clipping6.png',

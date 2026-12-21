@@ -48,6 +48,19 @@ export const createCanvasElementFor = (
 };
 
 /**
+ * Creates a canvas matching `parentCtx.canvas` and copies its current transform.
+ */
+export const createCanvasContextFor = (
+  parentCtx: CanvasRenderingContext2D,
+): CanvasRenderingContext2D => {
+  const canvas = createCanvasElementFor(parentCtx.canvas);
+  const ctx = canvas.getContext('2d')!;
+  const { a, b, c, d, e, f } = parentCtx.getTransform();
+  ctx.setTransform(a, b, c, d, e, f);
+  return ctx;
+};
+
+/**
  * since 2.6.0 moved from canvas instance to utility.
  * possibly useless
  * @param {CanvasElement} canvasEl to copy size and content of
