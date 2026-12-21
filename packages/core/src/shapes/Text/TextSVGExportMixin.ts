@@ -363,7 +363,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       getSafeSvgStyleNumber(fontWeight) || getSafeSvgStyleToken(fontWeight);
     const safeDecorationColor = getSafeSvgStyleToken(decorationColor);
     return [
-      stroke ? colorPropToSVG(STROKE, stroke) : '',
+      stroke ? colorPropToSVG(STROKE, stroke, true, this) : '',
       safeStrokeWidth ? `stroke-width: ${escapeXml(safeStrokeWidth)}; ` : '',
       safeFontFamily
         ? `font-family: ${
@@ -382,7 +382,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
               : ''
           } `
         : '',
-      fill ? colorPropToSVG(FILL, fill) : '',
+      fill ? colorPropToSVG(FILL, fill, true, this) : '',
       useWhiteSpace ? 'white-space: pre; ' : '',
     ].join('');
   }
