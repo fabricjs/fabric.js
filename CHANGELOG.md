@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(polyline): refresh bounds when points change [#11288](https://github.com/fabricjs/fabric.js/pull/11288)
+- refactor(IText): consolidate cursor tick animation state [#11273](https://github.com/fabricjs/fabric.js/pull/11273)
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
 - fix(svg): preserve shared pattern transforms and repeat limits [#11252](https://github.com/fabricjs/fabric.js/pull/11252)
 - fix(parser): handle at-rules and invalid declarations in SVG style tags [#11251](https://github.com/fabricjs/fabric.js/pull/11251)
