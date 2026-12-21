@@ -4,6 +4,7 @@ import {
   loadSVGFromString,
   parseSVGDocument,
   Pattern,
+  Rect,
 } from '../../../../fabric';
 import { config } from '../config';
 import type { FabricObject } from '../shapes/Object/FabricObject';
@@ -214,11 +215,16 @@ describe('ElementsParser', () => {
 
     it('loads exported image tiles with the SVG resource policy and skips denied images', async () => {
       const source = createCanvasElementFor({ width: 8, height: 6 });
-      source.getContext('2d')!.fillRect(0, 0, 4, 6);
-      const pattern = new Pattern({ source, offsetX: 4, offsetY: -3 });
+      source.getContext('2d')!.fillRect(0, 0, 4, 3);
+      const rect = new Rect({
+        width: 28,
+        height: 20,
+        left: 14,
+        top: 10,
+        fill: new Pattern({ source, offsetX: 4, offsetY: -3 }),
+      });
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-        ${pattern.toSVG({ width: 32, height: 24 })}
-        <rect width="32" height="24" fill="url(#SVGID_${pattern.id})"/>
+        ${rect.toSVG()}
       </svg>`;
       const resourceValidator = vi.fn(async () => true);
       const options = {
@@ -235,7 +241,10 @@ describe('ElementsParser', () => {
       );
       load.mockRestore();
       expect(resourceValidator).toHaveBeenCalledWith(source.toDataURL());
-      expect(objects[0]!.fill).toMatchObject({ offsetX: 4, offsetY: -3 });
+      // SVG export can encode the offsets in patternTransform.
+      const paintedTile = (object: FabricObject) =>
+        render(object).getContext('2d')!.getImageData(0, 0, 8, 6).data;
+      expect(paintedTile(objects[0]!)).toEqual(paintedTile(rect));
       const imported = tile(objects[0]!.fill);
       expect(imported).toMatchObject({ width: 8, height: 6 });
       expect(pixel(imported, 2, 2)[3]).toBe(255);
