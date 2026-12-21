@@ -146,19 +146,16 @@ export abstract class ITextBehavior<
    * Changes the cursor from visible to invisible and back, then repeats.
    * Aborts any running cursor animation first.
    */
-  private _tick(delay?: number) {
-    this._currentTickState?.abort();
+  private _tick(delay = 0, fadeIn = false) {
+    const { _currentTickState: cursorAnimation, cursorDuration } = this;
+    if (cursorAnimation && !cursorAnimation.isDone()) {
+      cursorAnimation.abort();
+    }
     this._currentTickState = this._animateCursor({
-      toValue: 0,
-      duration: this.cursorDuration / 2,
-      delay: Math.max(delay || 0, 100),
-      onComplete: () => {
-        this._currentTickState = this._animateCursor({
-          toValue: 1,
-          duration: this.cursorDuration,
-          onComplete: () => this._tick(),
-        });
-      },
+      toValue: fadeIn ? 1 : 0,
+      duration: fadeIn ? cursorDuration : cursorDuration / 2,
+      delay: fadeIn ? 0 : Math.max(delay, 100),
+      onComplete: () => this._tick(0, !fadeIn),
     });
   }
 
@@ -191,7 +188,8 @@ export abstract class ITextBehavior<
    * or if it never started before
    */
   restartCursorIfNeeded() {
-    if (!this._currentTickState || this._currentTickState.isDone()) {
+    const cursorAnimation = this._currentTickState;
+    if (!cursorAnimation || cursorAnimation.isDone()) {
       this.initDelayedCursor();
     }
   }

@@ -194,7 +194,11 @@ describe('IText cursor animation snapshot', () => {
   test('initDelayedCursor true - with NO delay', () => {
     const iText = new IText('', { canvas });
     iText.initDelayedCursor(true);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(500);
+    const fadeIn = iText['_currentTickState']!;
+    expect(fadeIn.state).toBe('running');
+    vi.advanceTimersByTime(1500);
+    expect(fadeIn.state).toBe('completed');
     expect(currentAnimation).toMatchSnapshot();
     iText.abortCursorAnimation();
   });
@@ -235,6 +239,10 @@ describe('IText cursor animation snapshot', () => {
     vi.advanceTimersByTime(1000);
     iText.restartCursorIfNeeded();
     expect(initDelayedCursor).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(500);
+    const fadeIn = iText['_currentTickState'];
+    iText.restartCursorIfNeeded();
+    expect(iText['_currentTickState']).toBe(fadeIn);
     iText.selectionEnd = 3;
     vi.advanceTimersByTime(1000);
     iText.restartCursorIfNeeded();
