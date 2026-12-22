@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump astro from 7.5.1 to 7.5.2 in the astro group across 1 directory [#11309](https://github.com/fabricjs/fabric.js/pull/11309)
 - chore(deps-dev): bump vite from 8.4.2 to 8.4.4 in the vite group [#11311](https://github.com/fabricjs/fabric.js/pull/11311)
 - refactor(IText): consolidate cursor tick animation state [#11273](https://github.com/fabricjs/fabric.js/pull/11273)
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
