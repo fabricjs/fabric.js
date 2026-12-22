@@ -692,6 +692,24 @@ describe('fabric.ObjectGeometry', () => {
     },
   );
 
+  it('isOnScreen ignores a negative shadow blur', () => {
+    const canvas = new StaticCanvas(undefined, { width: 200, height: 200 });
+    const cObj = new Rect({
+      originX: 'left',
+      originY: 'top',
+      left: -20,
+      top: 20,
+      width: 50,
+      height: 50,
+      strokeWidth: 0,
+      shadow: new Shadow({ blur: -100 }),
+    });
+    // @ts-expect-error -- expects Canvas but we are setting StaticCanvas
+    cObj.canvas = canvas;
+    cObj.setCoords();
+    expect(cObj.isOnScreen()).toBe(true);
+  });
+
   it('calcTransformMatrix with no group', () => {
     const cObj = new FabricObject({ width: 10, height: 15, strokeWidth: 0 });
     expect(cObj.calcTransformMatrix).toBeTypeOf('function');

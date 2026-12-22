@@ -814,10 +814,10 @@ export class FabricObject<
       ? new Point(1, 1)
       : this.getObjectScaling();
     // same blur as _setShadow. The blur is a gaussian with a standard deviation
-    // of blur / 2, that fades out after 3 standard deviations
+    // of blur / 2, that fades out after 3 standard deviations. The canvas ignores a negative blur
     const blur =
       1.5 *
-      shadow.blur *
+      Math.max(0, shadow.blur) *
       config.browserShadowBlurConstant *
       ((scaling.x + scaling.y) / 2);
     const reach = new Point(
