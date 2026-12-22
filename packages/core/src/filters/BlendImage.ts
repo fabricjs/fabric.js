@@ -58,7 +58,7 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
 
   /**
    * alpha value. represent the strength of the blend image operation.
-   * not implemented.
+   * 0 leaves the base image as it is, 1 applies the blend completely.
    **/
   declare alpha: BlendImageOwnProps['alpha'];
 
@@ -66,7 +66,7 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
 
   static defaults = blendImageDefaultValues;
 
-  static uniformLocations = ['uTransformMatrix', 'uImage'];
+  static uniformLocations = ['uTransformMatrix', 'uImage', 'uAlpha'];
 
   getCacheKey() {
     return `${this.type}_${this.mode}`;
@@ -141,6 +141,8 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
     );
     context.drawImage(image.getElement(), 0, 0, width, height);
     const blendData = context.getImageData(0, 0, width, height).data;
+    const alpha = this.alpha;
+    const alpha1 = 1 - alpha;
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i];
       const g = data[i + 1];
@@ -153,14 +155,19 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
       const ta = blendData[i + 3];
 
       switch (this.mode) {
-        case 'multiply':
-          data[i] = (r * tr) / 255;
-          data[i + 1] = (g * tg) / 255;
-          data[i + 2] = (b * tb) / 255;
-          data[i + 3] = (a * ta) / 255;
+        case 'multiply': {
+          // weigh the colors by opacity, or transparent pixels would darken the image
+          const weight = (alpha * ta) / 255;
+          const opacity = alpha1 + weight;
+          const divisor = opacity || 1;
+          data[i] = (r * (alpha1 + (weight * tr) / 255)) / divisor;
+          data[i + 1] = (g * (alpha1 + (weight * tg) / 255)) / divisor;
+          data[i + 2] = (b * (alpha1 + (weight * tb) / 255)) / divisor;
+          data[i + 3] = a * opacity;
           break;
+        }
         case 'mask':
-          data[i + 3] = ta;
+          data[i + 3] = a * alpha1 + ta * alpha;
           break;
       }
     }
@@ -178,6 +185,7 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
   ) {
     const matrix = this.calculateMatrix();
     gl.uniform1i(uniformLocations.uImage, 1); // texture unit 1.
+    gl.uniform1f(uniformLocations.uAlpha, this.alpha);
     gl.uniformMatrix3fv(uniformLocations.uTransformMatrix, false, matrix);
   }
 
