@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump the node-canvas group with 2 updates [#11310](https://github.com/fabricjs/fabric.js/pull/11310)
 - refactor(IText): consolidate cursor tick animation state [#11273](https://github.com/fabricjs/fabric.js/pull/11273)
 - fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
 - fix(svg): preserve shared pattern transforms and repeat limits [#11252](https://github.com/fabricjs/fabric.js/pull/11252)
