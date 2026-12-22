@@ -160,10 +160,16 @@ export class Shadow {
    * @return {String} SVG representation of a shadow
    */
   toSVG(object: FabricObject) {
+    // the filter lives in the object's scaled space, so undo that scale
+    const { x: scaleX, y: scaleY } = this.nonScaling
+      ? object.getObjectScaling()
+      : new Point(1, 1);
     const offset = rotateVector(
       new Point(this.offsetX, this.offsetY),
       degreesToRadians(-object.angle),
-    );
+    ).divide(new Point(scaleX || 1, scaleY || 1));
+    const blurX = this.blur / (scaleX || 1);
+    const blurY = this.blur / (scaleY || 1);
     const BLUR_BOX = 20;
     const NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
     const color = new Color(this.color);
@@ -175,14 +181,14 @@ export class Shadow {
       // we add some extra space to filter box to contain the blur ( 20 )
       fBoxX =
         toFixed(
-          (Math.abs(offset.x) + this.blur) / object.width,
+          (Math.abs(offset.x) + blurX) / object.width,
           NUM_FRACTION_DIGITS,
         ) *
           100 +
         BLUR_BOX;
       fBoxY =
         toFixed(
-          (Math.abs(offset.y) + this.blur) / object.height,
+          (Math.abs(offset.y) + blurY) / object.height,
           NUM_FRACTION_DIGITS,
         ) *
           100 +
@@ -195,14 +201,17 @@ export class Shadow {
       offset.y *= -1;
     }
 
+    const [stdDevX, stdDevY] = [blurX, blurY].map((blur) =>
+      toFixed(blur ? blur / 2 : 0, NUM_FRACTION_DIGITS),
+    );
+    const stdDeviation =
+      stdDevX === stdDevY ? stdDevX : `${stdDevX} ${stdDevY}`;
+
     return `<filter id="SVGID_${escapeXml(this.id)}" y="-${fBoxY}%" height="${
       100 + 2 * fBoxY
     }%" x="-${fBoxX}%" width="${
       100 + 2 * fBoxX
-    }%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="${toFixed(
-      this.blur ? this.blur / 2 : 0,
-      NUM_FRACTION_DIGITS,
-    )}"></feGaussianBlur>\n\t<feOffset dx="${toFixed(
+    }%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="${stdDeviation}"></feGaussianBlur>\n\t<feOffset dx="${toFixed(
       offset.x,
       NUM_FRACTION_DIGITS,
     )}" dy="${toFixed(
