@@ -3,6 +3,7 @@ import { StaticCanvas } from '../../canvas/StaticCanvas';
 import { FabricObject } from './FabricObject';
 import { Point } from '../../Point';
 import { Rect } from '../Rect';
+import { Shadow } from '../../Shadow';
 import { LEFT, TOP } from '../../constants';
 
 describe('fabric.ObjectGeometry', () => {
@@ -641,6 +642,55 @@ describe('fabric.ObjectGeometry', () => {
     cObj.setCoords();
     expect(cObj.isOnScreen()).toBeFalsy();
   });
+
+  it.each([0.5, 1, 2])(
+    'isOnScreen accounts for the shadow, zoom %s',
+    (zoom) => {
+      canvas.viewportTransform = [zoom, 0, 0, zoom, 0, 0];
+      const { tl } = canvas.calcViewportBoundaries();
+      const isOnScreen = (
+        distance: number,
+        shadow: Partial<Shadow> | null,
+        scale = {},
+      ) => {
+        const cObj = new Rect({
+          originX: 'right',
+          originY: 'top',
+          left: tl.x - distance,
+          top: tl.y,
+          width: 10,
+          height: 10,
+          strokeWidth: 0,
+          shadow: shadow && new Shadow(shadow),
+          ...scale,
+        });
+        // @ts-expect-error -- expects Canvas but we are setting StaticCanvas
+        cObj.canvas = canvas;
+        cObj.setCoords();
+        return cObj.isOnScreen();
+      };
+      const scale = { scaleX: 3, scaleY: 5 };
+
+      expect(isOnScreen(90, null), 'no shadow').toBe(false);
+      expect(isOnScreen(90, { offsetX: 100 }), 'offset').toBe(true);
+      expect(isOnScreen(110, { offsetX: 100 }), 'offset too short').toBe(false);
+      expect(isOnScreen(290, { offsetX: 100 }, scale), 'scaled').toBe(true);
+      expect(
+        isOnScreen(310, { offsetX: 100 }, scale),
+        'scaled, too short',
+      ).toBe(false);
+      expect(
+        isOnScreen(110, { offsetX: 100, nonScaling: true }, scale),
+        'nonScaling ignores the object scale',
+      ).toBe(false);
+      // the blur is scaled by the average of scaleX and scaleY
+      expect(isOnScreen(50, { blur: 40 }), 'blur').toBe(true);
+      expect(isOnScreen(200, { blur: 40 }, scale), 'scaled blur').toBe(true);
+      expect(isOnScreen(250, { blur: 40 }, scale), 'blur too short').toBe(
+        false,
+      );
+    },
+  );
 
   it('calcTransformMatrix with no group', () => {
     const cObj = new FabricObject({ width: 10, height: 15, strokeWidth: 0 });
