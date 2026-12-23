@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(svg): accept any whitespace in preserveAspectRatio [#11315](https://github.com/fabricjs/fabric.js/pull/11315)
+- chore(deps): bump postcss-selector-parser from 7.1.7 to 7.2.1 [#11317](https://github.com/fabricjs/fabric.js/pull/11317)
 - chore(deps): bump @types/react from 19.3.3 to 19.3.4 in the react group across 1 directory [#11308](https://github.com/fabricjs/fabric.js/pull/11308)
 - chore(deps): bump astro from 7.5.1 to 7.5.2 in the astro group across 1 directory [#11309](https://github.com/fabricjs/fabric.js/pull/11309)
 - chore(deps-dev): bump vite from 8.4.2 to 8.4.4 in the vite group [#11311](https://github.com/fabricjs/fabric.js/pull/11311)
