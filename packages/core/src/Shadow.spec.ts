@@ -217,6 +217,29 @@ describe('Shadow', () => {
     );
   });
 
+  it('toSVG with nonScaling undoes the object scale', () => {
+    const shadow = new Shadow({
+      offsetX: 20,
+      offsetY: 20,
+      blur: 8,
+      nonScaling: true,
+    });
+    const object = new FabricObject({
+      width: 100,
+      height: 100,
+      scaleX: 2,
+      scaleY: 4,
+    });
+
+    const svg = shadow.toSVG(object);
+    expect(svg).toContain('<feOffset dx="10" dy="5"');
+    expect(svg).toContain('stdDeviation="2 1"');
+    expect(svg).toContain('y="-27%" height="154%" x="-34%" width="168%"');
+
+    object.angle = 90;
+    expect(shadow.toSVG(object)).toContain('<feOffset dx="10" dy="-5"');
+  });
+
   it('toSVG with flipped object', () => {
     const shadow = new Shadow({
       color: '#FF0000',
