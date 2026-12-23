@@ -112,7 +112,7 @@ const parseAlign = (align: string): MinMidMax[] => {
 export const parsePreserveAspectRatioAttribute = (
   attribute: string,
 ): TPreserveArParsed => {
-  const [firstPart, secondPart] = attribute.trim().split(' ') as [
+  const [firstPart, secondPart] = attribute.trim().split(/\s+/) as [
     MinMidMax,
     MeetOrSlice | undefined,
   ];
