@@ -20,6 +20,7 @@ import type {
   TFiller,
   TSize,
   TCacheCanvasDimensions,
+  TCornerPoint,
   Abortable,
   TOptions,
   ImageFormat,
@@ -797,6 +798,33 @@ export class FabricObject<
     return (
       !!this.shadow && (this.shadow.offsetX !== 0 || this.shadow.offsetY !== 0)
     );
+  }
+
+  /**
+   * Grows the viewport by the space the shadow can cover, on all sides.
+   * The viewport zoom scales object and shadow alike, so it has no effect in the scene plane.
+   */
+  protected _getOnScreenRect(vptCoords: TCornerPoint) {
+    const rect = super._getOnScreenRect(vptCoords);
+    const { shadow } = this;
+    if (!shadow) {
+      return rect;
+    }
+    const scaling = shadow.nonScaling
+      ? new Point(1, 1)
+      : this.getObjectScaling();
+    // same blur as _setShadow. The blur is a gaussian with a standard deviation
+    // of blur / 2, that fades out after 3 standard deviations. The canvas ignores a negative blur
+    const blur =
+      1.5 *
+      Math.max(0, shadow.blur) *
+      config.browserShadowBlurConstant *
+      ((scaling.x + scaling.y) / 2);
+    const reach = new Point(
+      Math.abs(shadow.offsetX) * scaling.x + blur,
+      Math.abs(shadow.offsetY) * scaling.y + blur,
+    );
+    return { tl: rect.tl.subtract(reach), br: rect.br.add(reach) };
   }
 
   /**

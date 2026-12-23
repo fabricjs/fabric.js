@@ -286,7 +286,17 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
   }
 
   /**
-   * Checks if object is contained within the canvas with current viewportTransform
+   * The scene rect in which the object has to be to have something drawn on screen.
+   * Override to account for what is drawn outside of the object coords.
+   */
+  protected _getOnScreenRect(
+    vptCoords: TCornerPoint,
+  ): Pick<TCornerPoint, 'tl' | 'br'> {
+    return vptCoords;
+  }
+
+  /**
+   * Checks if object, or its shadow, is contained within the canvas with current viewportTransform
    * the check is done stopping at first point that appears on screen
    * @return {Boolean} true if object is fully or partially contained within canvas
    */
@@ -294,7 +304,7 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
     if (!this.canvas) {
       return false;
     }
-    const { tl, br } = this.canvas.vptCoords;
+    const { tl, br } = this._getOnScreenRect(this.canvas.vptCoords);
     const points = this.getCoords();
     // if some point is on screen, the object is on screen.
     if (
