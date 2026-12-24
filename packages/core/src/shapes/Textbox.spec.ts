@@ -279,6 +279,19 @@ describe('Textbox', () => {
     expect(textbox.isEmptyStyles(6), 'style is empty at line 6').toBe(false);
   });
 
+  it('exports the background of styled chars on wrapped lines only', () => {
+    const textbox = new Textbox('xa xb', {
+      width: 5,
+      styles: { 0: { 3: { textBackgroundColor: 'blue' } } },
+    });
+
+    expect(textbox._textLines.length, 'lines are wrapped').toBe(2);
+    expect(textbox.toSVG().match(/<rect /g)).toHaveLength(1);
+
+    textbox.styles = { 0: { 3: { fill: 'blue' } } };
+    expect(textbox.toSVG()).not.toContain('<rect ');
+  });
+
   it('wrapping with charspacing', () => {
     const textbox = new Textbox('xa xb xc xd xe ya yb id', {
       width: 190,
