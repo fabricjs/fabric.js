@@ -58,8 +58,8 @@ export class FabricObjectSVGExportMixin {
       this.opacity == null ? '1' : getSafeSvgStyleNumber(this.opacity);
     const visibility = this.visible ? '' : ' visibility: hidden;';
     const filter = skipShadow ? '' : this.getSvgFilter();
-    const fill = colorPropToSVG(FILL, this.fill);
-    const stroke = colorPropToSVG(STROKE, this.stroke);
+    const fill = colorPropToSVG(FILL, this.fill, true, this);
+    const stroke = colorPropToSVG(STROKE, this.stroke, true, this);
 
     return [
       stroke,
@@ -243,7 +243,7 @@ export class FabricObjectSVGExportMixin {
     if (isFiller(fill)) {
       markup.push(fill.toSVG(this));
     }
-    if (isFiller(stroke)) {
+    if (isFiller(stroke) && stroke !== fill) {
       markup.push(stroke.toSVG(this));
     }
     if (shadow) {

@@ -194,7 +194,11 @@ describe('IText cursor animation snapshot', () => {
   test('initDelayedCursor true - with NO delay', () => {
     const iText = new IText('', { canvas });
     iText.initDelayedCursor(true);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(500);
+    const fadeIn = iText['_currentTickState']!;
+    expect(fadeIn.state).toBe('running');
+    vi.advanceTimersByTime(1500);
+    expect(fadeIn.state).toBe('completed');
     expect(currentAnimation).toMatchSnapshot();
     iText.abortCursorAnimation();
   });
@@ -215,6 +219,34 @@ describe('IText cursor animation snapshot', () => {
     iText.canvas = undefined;
     vi.advanceTimersByTime(2000);
     expect(currentAnimation).toMatchSnapshot();
+    iText.abortCursorAnimation();
+  });
+  test('a new tick aborts the running cursor animation', () => {
+    const iText = new IText('', { canvas });
+    iText.initDelayedCursor(true);
+    vi.advanceTimersByTime(160);
+    const running = iText['_currentTickState']!;
+    expect(running.isDone()).toBe(false);
+    iText['_tick']();
+    expect(running.isDone()).toBe(true);
+    iText.abortCursorAnimation();
+  });
+  test('restartCursorIfNeeded restarts only a stopped animation', () => {
+    const iText = new IText('asd', { canvas });
+    const initDelayedCursor = vi.spyOn(iText, 'initDelayedCursor');
+    iText.restartCursorIfNeeded();
+    expect(initDelayedCursor).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    iText.restartCursorIfNeeded();
+    expect(initDelayedCursor).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(500);
+    const fadeIn = iText['_currentTickState'];
+    iText.restartCursorIfNeeded();
+    expect(iText['_currentTickState']).toBe(fadeIn);
+    iText.selectionEnd = 3;
+    vi.advanceTimersByTime(1000);
+    iText.restartCursorIfNeeded();
+    expect(initDelayedCursor).toHaveBeenCalledTimes(2);
     iText.abortCursorAnimation();
   });
   test('Animation is configurable - fast cursor with delay', () => {
