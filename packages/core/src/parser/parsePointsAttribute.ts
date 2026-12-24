@@ -1,4 +1,5 @@
 import type { XY } from '../Point';
+import { cleanupSvgAttribute } from '../util/internals/cleanupSvgAttribute';
 
 /**
  * Parses "points" attribute, returning an array of values
@@ -11,8 +12,8 @@ export function parsePointsAttribute(points: string | null): XY[] {
     return [];
   }
 
-  // replace commas with whitespace and remove bookending whitespace
-  const pointsSplit: string[] = points.replace(/,/g, ' ').trim().split(/\s+/);
+  // numbers can also be separated by just a sign or a decimal point
+  const pointsSplit = cleanupSvgAttribute(points).trim().split(' ');
 
   const parsedPoints = [];
 
