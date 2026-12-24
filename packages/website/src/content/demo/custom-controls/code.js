@@ -30,7 +30,8 @@ function Add() {
     cursorStyle: 'pointer',
     mouseUpHandler: deleteObject,
     render: renderIcon,
-    cornerSize: 24,
+    sizeX: 24,
+    sizeY: 24,
   });
 
   canvas.add(rect);
@@ -48,10 +49,10 @@ function deleteObject(_eventData, transform) {
 }
 
 function renderIcon(ctx, left, top, _styleOverride, fabricObject) {
-  const size = this.cornerSize;
+  const { sizeX, sizeY } = this;
   ctx.save();
   ctx.translate(left, top);
   ctx.rotate(fabric.util.degreesToRadians(fabricObject.angle));
-  ctx.drawImage(deleteImg, -size / 2, -size / 2, size, size);
+  ctx.drawImage(deleteImg, -sizeX / 2, -sizeY / 2, sizeX, sizeY);
   ctx.restore();
 }
