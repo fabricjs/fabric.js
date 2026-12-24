@@ -384,6 +384,15 @@ describe('Path', () => {
       rotatedPath.get('transformMatrix'),
       'transform matrix should match expected',
     ).toEqual([0, 1, -1, 0, 0, 0]);
+
+    elPath.setAttribute('style', 'd: path("M 0 0 L 10 0 L 10 20 Z")');
+
+    const styledPath = await Path.fromElement(elPath);
+
+    expect(
+      styledPath.path,
+      'path data from the style should override the attribute',
+    ).toEqual([['M', 0, 0], ['L', 10, 0], ['L', 10, 20], ['Z']]);
   });
 
   it('numbers with leading decimal point', async () => {

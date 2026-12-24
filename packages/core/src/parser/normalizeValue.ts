@@ -64,6 +64,9 @@ export function normalizeValue(
     attr === 'id'
   ) {
     return value;
+  } else if (attr === 'd') {
+    // in css the path data is wrapped, as in `d: path("M 0 0 L 10 10")`
+    return value.replace(/^path\(\s*["']([^"']*)["']\s*\)$/i, '$1');
   } else if (attr === 'imageSmoothing') {
     return value === 'optimizeQuality';
   } else {
