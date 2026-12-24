@@ -922,6 +922,10 @@ export abstract class ITextBehavior<
     if (copiedStyle) {
       while (quantity--) {
         if (!Object.keys(copiedStyle[quantity]).length) {
+          // the character that was here moved forward, its style must not stay
+          if (currentLineStyles) {
+            delete currentLineStyles[charIndex + quantity];
+          }
           continue;
         }
         if (!this.styles[lineIndex]) {
@@ -993,10 +997,11 @@ export abstract class ITextBehavior<
       } else if (copiedStyle) {
         // this test is required in order to close #6841
         // when a pasted buffer begins with a newline then
-        // this.styles[cursorLoc.lineIndex + i] and copiedStyle[0]
-        // may be undefined for some reason
-        if (this.styles[cursorLoc.lineIndex + i] && copiedStyle[0]) {
-          this.styles[cursorLoc.lineIndex + i][0] = copiedStyle[0];
+        // copiedStyle[0] may be undefined for some reason
+        if (copiedStyle[0] && Object.keys(copiedStyle[0]).length) {
+          this.styles[cursorLoc.lineIndex + i] = { 0: copiedStyle[0] };
+        } else {
+          delete this.styles[cursorLoc.lineIndex + i];
         }
       }
       copiedStyle = copiedStyle && copiedStyle.slice(addedLines[i] + 1);
