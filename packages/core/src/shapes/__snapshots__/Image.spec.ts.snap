@@ -2,7 +2,7 @@
 
 exports[`FabricImage > Svg export > It exports an svg with styles for an image with stroke 1`] = `
 "<g transform="matrix(1 0 0 1 83.5 83.5)"  >
-<filter id="SVGID" y="-45.33%" height="190.66%" x="-36%" width="172%" >
+<filter id="SVGID" y="-52.67%" height="205.34%" x="-43.33%" width="186.66%" >
 	<feGaussianBlur in="SourceAlpha" stdDeviation="12"></feGaussianBlur>
 	<feOffset dx="0" dy="14" result="oBlur" ></feOffset>
 	<feFlood flood-color="rgb(0,0,0)" flood-opacity="0.5"/>
