@@ -95,6 +95,17 @@ describe('Path', () => {
     expect(path.top, 'top should be 0').toBe(0);
   });
 
+  it('fits quadratic curves tightly', () => {
+    const path = new Path('M 0 0 Q 50 100 100 0 T 200 0', { strokeWidth: 0 });
+
+    expect(path.width).toBeCloseTo(200);
+    expect(path.height, 'the curve reaches y = 50 and y = -50').toBeCloseTo(
+      100,
+    );
+    expect(path.pathOffset.x).toBeCloseTo(100);
+    expect(path.pathOffset.y).toBeCloseTo(0);
+  });
+
   it('initialize with strokeWidth', () => {
     const path = new Path('M 100 100 L 200 100 L 170 200 z', {
       strokeWidth: 50,
