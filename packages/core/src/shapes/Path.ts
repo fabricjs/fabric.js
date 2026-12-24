@@ -324,14 +324,16 @@ export class Path<
           break;
 
         case 'Q': // quadraticCurveTo, absolute
+          // the cubic control points of the same curve are at 2/3 of the way
+          // from each end to the quadratic control point
           bounds.push(
             ...getBoundsOfCurve(
               x,
               y,
-              command[1],
-              command[2],
-              command[1],
-              command[2],
+              x + (2 / 3) * (command[1] - x),
+              y + (2 / 3) * (command[2] - y),
+              command[3] + (2 / 3) * (command[1] - command[3]),
+              command[4] + (2 / 3) * (command[2] - command[4]),
               command[3],
               command[4],
             ),
