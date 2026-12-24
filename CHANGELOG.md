@@ -3,6 +3,14 @@
 ## [next]
 
 - fix(Observable): dispose once handler before invoking it [#11295](https://github.com/fabricjs/fabric.js/pull/11295)
+- chore(deps): bump postcss-selector-parser from 7.1.7 to 7.2.1 [#11317](https://github.com/fabricjs/fabric.js/pull/11317)
+- chore(deps): bump @types/react from 19.3.3 to 19.3.4 in the react group across 1 directory [#11308](https://github.com/fabricjs/fabric.js/pull/11308)
+- chore(deps): bump astro from 7.5.1 to 7.5.2 in the astro group across 1 directory [#11309](https://github.com/fabricjs/fabric.js/pull/11309)
+- chore(deps-dev): bump vite from 8.4.2 to 8.4.4 in the vite group [#11311](https://github.com/fabricjs/fabric.js/pull/11311)
+- refactor(IText): consolidate cursor tick animation state [#11273](https://github.com/fabricjs/fabric.js/pull/11273)
+- fix(group): keep control coords accurate when adding objects to groups [#11261](https://github.com/fabricjs/fabric.js/pull/11261)
+- fix(svg): preserve shared pattern transforms and repeat limits [#11252](https://github.com/fabricjs/fabric.js/pull/11252)
+- fix(parser): handle at-rules and invalid declarations in SVG style tags [#11251](https://github.com/fabricjs/fabric.js/pull/11251)
 - fix(collection): find objects in nested canvas groups [#11243](https://github.com/fabricjs/fabric.js/pull/11243)
 - fix(Polyline): preserve vertex position when applying transforms with exactBoundingBox [#11238](https://github.com/fabricjs/fabric.js/pull/11238)
 - test(util): cover repeated matrix assignment with exact polygon bounds [#11293](https://github.com/fabricjs/fabric.js/pull/11293)
