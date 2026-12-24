@@ -180,11 +180,18 @@ function scaleObject(
     // This ternary here should be ok to filter out X scaling when we want Y only and vice versa.
     signX = by === 'y' ? 1 : Math.sign(newPoint.x || transform.signX || 1);
     signY = by === 'x' ? 1 : Math.sign(newPoint.y || transform.signY || 1);
-    if (!transform.signX) {
-      transform.signX = signX;
-    }
-    if (!transform.signY) {
-      transform.signY = signY;
+    if (!transform.signX || !transform.signY) {
+      // the first move can already be past the origin, so the initial sign has to
+      // come from the point where the drag started
+      const startPoint = getLocalPoint(
+        transform,
+        transform.originX,
+        transform.originY,
+        transform.ex,
+        transform.ey,
+      );
+      transform.signX = by === 'y' ? 1 : Math.sign(startPoint.x || signX);
+      transform.signY = by === 'x' ? 1 : Math.sign(startPoint.y || signY);
     }
 
     if (
