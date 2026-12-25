@@ -521,6 +521,19 @@ describe('FabricText', () => {
     ).toEqual(expectedObject);
   });
 
+  it('fromElement converts lengths with the default font size', async () => {
+    const element = createSVGElement('text', {
+      'letter-spacing': '0.25em',
+      'text-decoration-thickness': 4,
+    });
+    element.textContent = 'xx';
+    const text = await FabricText.fromElement(element);
+
+    expect(text.fontSize).toBe(16);
+    expect(text.charSpacing).toBe(250);
+    expect(text.textDecorationThickness).toBe(250);
+  });
+
   it('dimensions after text change', () => {
     const text = new FabricText('x');
 

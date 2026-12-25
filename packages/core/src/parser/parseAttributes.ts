@@ -26,7 +26,7 @@ export function parseAttributes(
   }
 
   let parentAttributes: Record<string, string> = {};
-  let fontSize: number;
+  let fontSize = DEFAULT_SVG_FONT_SIZE;
   let parentFontSize = DEFAULT_SVG_FONT_SIZE;
 
   // if there's a parent container (`g` or `a` or `symbol` node), parse its attributes recursively upwards
@@ -78,7 +78,7 @@ export function parseAttributes(
       normalizedAttr,
       ownAttributes[attr],
       parentAttributes,
-      fontSize!,
+      fontSize,
     );
     normalizedStyle[normalizedAttr] = normalizedValue;
   }
