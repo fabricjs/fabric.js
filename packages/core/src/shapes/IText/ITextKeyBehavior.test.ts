@@ -534,6 +534,53 @@ describe('IText move cursor', () => {
     expect(copyPasteData.copiedTextStyle![1].fontSize).toBe(25); // style took fontSize from text element'
   });
 
+  test('paste does not store style identical to the object style', () => {
+    const iText = new IText('test', { fontSize: 25, fontWeight: 'bold' });
+    iText.enterEditing();
+    iText.selectionStart = 0;
+    iText.selectionEnd = 2;
+    iText.copy();
+    iText.selectionStart = iText.selectionEnd = 4;
+    iText.paste();
+    iText.hiddenTextarea!.value = 'testte';
+    iText.hiddenTextarea!.setSelectionRange(6, 6);
+    iText.hiddenTextarea!.dispatchEvent(
+      new (getFabricWindow().InputEvent)('input', {
+        inputType: 'insertFromPaste',
+        data: 'te',
+        composed: true,
+      }),
+    );
+    expect(iText.text).toBe('testte');
+    expect(iText.styles).toEqual({});
+  });
+
+  test('paste of unstyled text between styled chars does not take the neighbour style', () => {
+    const iText = new IText('abcdXY', { fill: 'black' });
+    iText.setSelectionStyles({ fill: 'red' }, 0, 4);
+    iText.enterEditing();
+    iText.selectionStart = 4;
+    iText.selectionEnd = 6;
+    iText.copy();
+    iText.selectionStart = iText.selectionEnd = 2;
+    iText.paste();
+    iText.hiddenTextarea!.value = 'abXYcdXY';
+    iText.hiddenTextarea!.setSelectionRange(4, 4);
+    iText.hiddenTextarea!.dispatchEvent(
+      new (getFabricWindow().InputEvent)('input', {
+        inputType: 'insertFromPaste',
+        data: 'XY',
+        composed: true,
+      }),
+    );
+    expect(iText.text).toBe('abXYcdXY');
+    expect(
+      Array.from({ length: 8 }, (_, i) =>
+        iText.getValueOfPropertyAt(0, i, 'fill'),
+      ),
+    ).toEqual(['red', 'red', 'black', 'black', 'red', 'red', 'black', 'black']);
+  });
+
   test('copy with fabric.config.disableStyleCopyPaste', () => {
     const { copyPasteData } = getEnv();
     const iText = new IText('test', {
