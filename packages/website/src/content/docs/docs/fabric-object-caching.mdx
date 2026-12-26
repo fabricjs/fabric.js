@@ -293,6 +293,10 @@ When caching the group we start with the same `shouldCache` check. If it returns
  recursively for a **shadow with offset**. If a shadow with offset is found, we can't cache. A shadow without offset
  can still be cached since the rotation won't affect the shadow cast.
 
+A group also needs its own cache when one of its children has a `globalCompositeOperation` different from `source-over`.
+Without a cache the child would blend with everything that is already on the canvas and not only with the objects of the group.
+The check for shadows with offset still wins over this one.
+
 Running `shouldCache` will flag the group property `ownCache` that will tell us if the group is caching, when later on we are checking
 each object for its own caching strategy it will be useful to determine if they are being cached already in the group.
 

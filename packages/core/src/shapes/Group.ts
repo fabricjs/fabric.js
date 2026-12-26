@@ -429,6 +429,22 @@ export class Group
   }
 
   /**
+   * A child with a composite operation different from the default has to blend
+   * with the other objects of the group and not with what is behind the group.
+   * @return {Boolean}
+   */
+  needsItsOwnCache() {
+    return (
+      super.needsItsOwnCache() ||
+      this._objects.some(
+        ({ globalCompositeOperation }) =>
+          !!globalCompositeOperation &&
+          globalCompositeOperation !== 'source-over',
+      )
+    );
+  }
+
+  /**
    * Decide if the group should cache or not. Create its own cache level
    * needsItsOwnCache should be used when the object drawing method requires
    * a cache step.
