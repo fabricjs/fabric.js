@@ -8,10 +8,8 @@ import type {
   TPointerEvent,
   Transform,
 } from '../EventTypeDefs';
-import {
-  addTransformToObject,
-  saveObjectTransform,
-} from '../util/misc/objectTransforms';
+import { applyGroupTransform } from '../util/misc/applyGroupTransform';
+import { saveObjectTransform } from '../util/misc/objectTransforms';
 import type { TCanvasSizeOptions } from './StaticCanvas';
 import { StaticCanvas } from './StaticCanvas';
 import { isCollection } from '../Collection';
@@ -383,7 +381,8 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    */
   _chooseObjectsToRender(): FabricObject[] {
     const activeObject = this._activeObject;
-    return !this.preserveObjectStacking && activeObject
+    // a group child is drawn by its group, lifting it would paint it twice
+    return !this.preserveObjectStacking && activeObject && !activeObject.group
       ? this._objects
           .filter((object) => !object.group && object !== activeObject)
           .concat(activeObject)
@@ -1185,27 +1184,33 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
     const added: FabricObject[] = [];
     const removed: FabricObject[] = [];
 
-    oldObjects.forEach((target) => {
-      if (!objects.includes(target)) {
-        somethingChanged = true;
-        target.fire('deselected', {
-          e,
-          target,
-        });
-        removed.push(target);
-      }
-    });
+    if (oldObjects.length) {
+      const objectsSet = new Set(objects);
+      oldObjects.forEach((target) => {
+        if (!objectsSet.has(target)) {
+          somethingChanged = true;
+          target.fire('deselected', {
+            e,
+            target,
+          });
+          removed.push(target);
+        }
+      });
+    }
 
-    objects.forEach((target) => {
-      if (!oldObjects.includes(target)) {
-        somethingChanged = true;
-        target.fire('selected', {
-          e,
-          target,
-        });
-        added.push(target);
-      }
-    });
+    if (objects.length) {
+      const oldObjectsSet = new Set(oldObjects);
+      objects.forEach((target) => {
+        if (!oldObjectsSet.has(target)) {
+          somethingChanged = true;
+          target.fire('selected', {
+            e,
+            target,
+          });
+          added.push(target);
+        }
+      });
+    }
 
     if (oldObjects.length > 0 && objects.length > 0) {
       invalidate = true;
@@ -1338,11 +1343,9 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
   endCurrentTransform(e?: TPointerEvent) {
     const transform = this._currentTransform;
     this._finalizeCurrentTransform(e);
-    if (transform && transform.target) {
-      // this could probably go inside _finalizeCurrentTransform
+    if (transform) {
       transform.target.isMoving = false;
     }
-    this._currentTransform = null;
   }
 
   /**
@@ -1350,7 +1353,11 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @param {Event} e send the mouse event that generate the finalize down, so it can be used in the event
    */
   _finalizeCurrentTransform(e?: TPointerEvent) {
-    const transform = this._currentTransform!;
+    const transform = this._currentTransform;
+    if (!transform) {
+      return;
+    }
+    this._currentTransform = null;
     const target = transform.target;
     const options = {
       e,
@@ -1473,7 +1480,7 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
         TOP,
       ] as (keyof typeof instance)[];
       const originalValues = pick(instance, layoutProps);
-      addTransformToObject(instance, group.calcOwnMatrix());
+      applyGroupTransform(instance, group.calcOwnMatrix());
       return originalValues;
     } else {
       return {};

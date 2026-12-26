@@ -370,6 +370,19 @@ describe('Canvas', () => {
     expect(objs[0]).toBe(rect);
     expect(objs[1]).toBe(rect2);
     expect(objs[2]).toBe(rect3);
+
+    // #9749: a group child is drawn by its group, lifting it paints it twice
+    const child = makeRect();
+    const group = new Group([child], { interactive: true });
+    canvas.add(group);
+    canvas.preserveObjectStacking = false;
+    canvas.setActiveObject(child);
+    expect(canvas._chooseObjectsToRender()).toEqual([
+      rect,
+      rect2,
+      rect3,
+      group,
+    ]);
   });
 
   it('implements calcOffset method', () => {
@@ -1065,6 +1078,9 @@ describe('Canvas', () => {
   it('fires multiple events from _fireSelectionEvents', () => {
     let rect1Deselected = false;
     let rect3Selected = false;
+    const rect2Selected = vi.fn();
+    const rect2Deselected = vi.fn();
+    const selectionUpdated = vi.fn();
     const rect1 = new Rect();
     const rect2 = new Rect();
     const rect3 = new Rect();
@@ -1074,15 +1090,32 @@ describe('Canvas', () => {
     rect1.on('deselected', () => {
       rect1Deselected = true;
     });
+    rect2.on('selected', rect2Selected);
+    rect2.on('deselected', rect2Deselected);
     rect3.on('selected', () => {
       rect3Selected = true;
     });
+    canvas.on('selection:updated', selectionUpdated);
     const currentObjects = canvas.getActiveObjects();
     activeSelection.remove(rect1);
     activeSelection.add(rect3);
-    canvas._fireSelectionEvents(currentObjects, {} as TPointerEvent);
+    const e = {} as TPointerEvent;
+    canvas._fireSelectionEvents(currentObjects, e);
     expect(rect3Selected, 'rect 3 selected').toBeTruthy();
     expect(rect1Deselected, 'rect 1 deselected').toBeTruthy();
+    expect(rect2Selected, 'rect 2 not re-selected').not.toHaveBeenCalled();
+    expect(rect2Deselected, 'rect 2 not deselected').not.toHaveBeenCalled();
+    expect(selectionUpdated, 'selection:updated payload').toHaveBeenCalledWith({
+      e,
+      selected: [rect3],
+      deselected: [rect1],
+    });
+    selectionUpdated.mockClear();
+    canvas._fireSelectionEvents(canvas.getActiveObjects(), e);
+    expect(
+      selectionUpdated,
+      'selection:updated not fired when selection is unchanged',
+    ).not.toHaveBeenCalled();
   });
 
   it('implements getContext method', () => {

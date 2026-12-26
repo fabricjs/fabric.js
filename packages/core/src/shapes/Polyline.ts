@@ -25,7 +25,6 @@ import {
   TOP,
 } from '../constants';
 import type { CSSRules } from '../parser/typedefs';
-import { escapeXml } from '../util/lang_string';
 
 export const polylineDefaultValues: Partial<TClassProperties<Polyline>> = {
   /**
@@ -286,28 +285,24 @@ export class Polyline<
     }
   }
 
-  /**
-   * Recalculates dimensions when changing skew and scale
-   * @private
-   */
-  _set(key: string, value: any) {
-    const changed = this.initialized && this[key as keyof this] !== value;
-    const output = super._set(key, value);
-    if (
-      this.exactBoundingBox &&
-      changed &&
-      (((key === SCALE_X || key === SCALE_Y) &&
-        this.strokeUniform &&
-        (this.constructor as typeof Polyline).layoutProperties.includes(
-          'strokeUniform',
-        )) ||
-        (this.constructor as typeof Polyline).layoutProperties.includes(
-          key as keyof Polyline,
-        ))
-    ) {
+  set(key: string | Record<string, any>, value?: unknown) {
+    const { layoutProperties } = this.constructor as typeof Polyline;
+    const options = typeof key === 'string' ? { [key]: value } : key;
+    const changed = (prop: string) =>
+      prop in options && this.get(prop) !== options[prop];
+
+    const needsDims =
+      this.initialized &&
+      (layoutProperties.some(changed) ||
+        (this.strokeUniform &&
+          layoutProperties.includes('strokeUniform') &&
+          (changed(SCALE_X) || changed(SCALE_Y))));
+
+    super.set(key, value);
+    if (this.exactBoundingBox && needsDims) {
       this.setDimensions();
     }
-    return output;
+    return this;
   }
 
   /**
@@ -342,15 +337,8 @@ export class Polyline<
       )
       .join(' ');
 
-    return [
-      `<${
-        escapeXml((this.constructor as typeof Polyline).type).toLowerCase() as
-          | 'polyline'
-          | 'polygon'
-      } `,
-      'COMMON_PARTS',
-      `points="${points}" />\n`,
-    ];
+    const tagName = this.isOpen() ? 'polyline' : 'polygon';
+    return [`<${tagName} `, 'COMMON_PARTS', `points="${points}" />\n`];
   }
 
   /**

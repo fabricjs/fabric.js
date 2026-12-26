@@ -1,8 +1,35 @@
 import { describe, expect, it } from 'vitest';
+import { Polygon } from '../../shapes/Polygon';
 import { Rect } from '../../shapes/Rect';
-import { resetObjectTransform, saveObjectTransform } from './objectTransforms';
+import type { TMat2D } from '../../typedefs';
+import {
+  applyTransformToObject,
+  resetObjectTransform,
+  saveObjectTransform,
+} from './objectTransforms';
 
 describe('objectTransforms', () => {
+  describe('applyTransformToObject', () => {
+    it('applies the same matrix consistently when the exact bounds change', () => {
+      const polygon = new Polygon(
+        [
+          { x: 0, y: 100 },
+          { x: 50, y: 0 },
+          { x: 100, y: 100 },
+        ],
+        { exactBoundingBox: true, strokeUniform: true, strokeWidth: 40 },
+      );
+      const matrix: TMat2D = [2, 0, 0, 1, 100, 200];
+
+      applyTransformToObject(polygon, matrix);
+      const first = polygon.calcOwnMatrix();
+      applyTransformToObject(polygon, matrix);
+
+      expect(polygon.calcOwnMatrix()).toEqualRoundedMatrix(first);
+      expect(first).toEqualRoundedMatrix(matrix);
+    });
+  });
+
   describe('saveObjectTransform', () => {
     it('it extracts object transform values', () => {
       const rect = new Rect({

@@ -239,11 +239,15 @@ export abstract class StyledText<
    * @param {Number} [endIndex] End index to get styles at, if not specified startIndex + 1
    */
   setSelectionStyles(styles: object, startIndex: number, endIndex?: number) {
-    for (let i = startIndex; i < (endIndex || startIndex); i++) {
-      this._extendStyles(i, styles);
+    const end = endIndex || startIndex;
+    if (startIndex < end) {
+      for (let i = startIndex; i < end; i++) {
+        this._extendStyles(i, styles);
+      }
+      /* not included in _extendStyles to avoid clearing cache more than once */
+      this._forceClearCache = true;
+      this.set('dirty', true);
     }
-    /* not included in _extendStyles to avoid clearing cache more than once */
-    this._forceClearCache = true;
   }
 
   /**
