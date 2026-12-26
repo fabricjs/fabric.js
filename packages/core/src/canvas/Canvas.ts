@@ -689,6 +689,14 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     }
     const canvasElement = this.upperCanvasEl;
     const eventTypePrefix = this._getEventPrefix();
+    // Let mouse down handlers opt into native dragging before the browser
+    // prepares a drag image for the entire upper canvas.
+    if (this._isMainEvent(e) && !(e as MouseEvent).button) {
+      canvasElement.setAttribute(
+        'draggable',
+        String(!!this.getActiveObject()?.shouldStartDragging(e)),
+      );
+    }
     // switch from moving on the canvas element to moving on the document
     removeListener(
       canvasElement,
@@ -763,7 +771,11 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     }
     const canvasElement = this.upperCanvasEl;
     const eventTypePrefix = this._getEventPrefix();
-    if (this._isMainEvent(e)) {
+    // keep document listeners attached while other mouse buttons remain pressed
+    if (this._isMainEvent(e) && !(e as MouseEvent).buttons) {
+      if (canvasElement.draggable) {
+        canvasElement.setAttribute('draggable', 'false');
+      }
       const doc = getDocumentFromElement(this.upperCanvasEl);
       removeListener(
         doc,
@@ -791,6 +803,22 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event object fired on mousemove
    */
   _onMouseMove(e: TPointerEvent) {
+    const pointer = e as PointerEvent;
+    if (
+      this.enablePointerEvents &&
+      pointer.pointerType === 'mouse' &&
+      pointer.isPrimary &&
+      pointer.button === 0 &&
+      (pointer.buttons & 1) === 0 &&
+      (this._currentTransform ||
+        this._groupSelector ||
+        this._isCurrentlyDrawing)
+    ) {
+      // A mouse pointer stays active until its last button is released.
+      this._onMouseUp(e);
+      return;
+    }
+
     this._cacheTransformEventData(e);
 
     const activeObject = this.getActiveObject();
@@ -922,9 +950,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
         );
     }
     this._setCursorFromEvent(e, target);
-    this._handleEvent(e, 'up');
+    this._handleEvent(e, 'up', { transform });
     this._groupSelector = null;
-    this._currentTransform = null;
     // reset the target information about which corner is selected
     target && (target.__corner = undefined);
     if (shouldRender) {
@@ -968,7 +995,7 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
       subTargets,
       ...getEventPoints(this, e),
       transform: this._currentTransform,
-      ...(eventType === 'down:before' || eventType === 'down' ? extraData : {}),
+      ...extraData,
     } as CanvasEvents[`mouse:${T}`];
     if (eventType === 'up:before' || eventType === 'up') {
       (options as CanvasEvents[`mouse:up`]).isClick = this._isClick;
@@ -1045,7 +1072,13 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event object fired on mousedown
    */
   __onMouseDown(e: TPointerEvent) {
-    this._isClick = true;
+    if (
+      !this._currentTransform &&
+      !this._groupSelector &&
+      !this._isCurrentlyDrawing
+    ) {
+      this._isClick = true;
+    }
     this._handleEvent(e, 'down:before');
 
     let { target } = this.findTarget(e);

@@ -130,7 +130,35 @@ function printPlan(plan, tags) {
   );
 }
 
-function applyVersionBump(version) {
+function prepareChangelog(changelog, version) {
+  const releaseHeading = `## [${version}]`;
+  if (changelog.split(/\r?\n/).includes(releaseHeading)) {
+    return changelog;
+  }
+  const nextHeading = /^## \[next\](\r?\n)/m;
+  if (!nextHeading.test(changelog)) {
+    throw new Error('CHANGELOG.md is missing the ## [next] heading.');
+  }
+  return changelog.replace(
+    nextHeading,
+    (heading, newline) => `${heading}${newline}${releaseHeading}${newline}`,
+  );
+}
+
+function runReleaseCommand(command, args) {
+  const result = cp.spawnSync(command, args, { cwd: wd, stdio: 'inherit' });
+  if (result.error) {
+    throw result.error;
+  }
+  return result.status ?? 1;
+}
+
+export function bumpAndBuild(
+  version,
+  changelogPath = path.join(wd, 'CHANGELOG.md'),
+) {
+  const changelog = fs.readFileSync(changelogPath, 'utf8');
+  const updatedChangelog = prepareChangelog(changelog, version);
   const args = [
     '-r',
     ...publishablePackages.flatMap(({ importName }) => [
@@ -142,13 +170,14 @@ function applyVersionBump(version) {
     '--no-git-tag-version',
     '--no-git-checks',
   ];
-  const result = cp.spawnSync('pnpm', args, { cwd: wd, stdio: 'inherit' });
-  if (result.error) {
-    throw result.error;
+  const bumpStatus = runReleaseCommand('pnpm', args);
+  if (bumpStatus !== 0) {
+    return bumpStatus;
   }
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1;
+  if (updatedChangelog !== changelog) {
+    fs.writeFileSync(changelogPath, updatedChangelog);
   }
+  return runReleaseCommand('npm', ['run', 'build']);
 }
 
 if (import.meta.main) {
@@ -164,7 +193,7 @@ if (import.meta.main) {
     const tags = findExistingReleaseTags(version);
     printPlan(plan, tags);
     if (!options.includes('--dry-run')) {
-      applyVersionBump(version);
+      process.exitCode = bumpAndBuild(version);
     }
   } catch (error) {
     console.error(error.message);

@@ -119,6 +119,29 @@ describe('FabricText', () => {
     });
   });
 
+  it.each([
+    ['source-over', false],
+    ['source-atop', false],
+    ['destination-out', false],
+    ['destination-in', true],
+    ['darken', true],
+  ] as const)(
+    'checks whether %s requires its own cache',
+    (globalCompositeOperation, expected) => {
+      const text = new FabricText('Hello\nworld', {
+        objectCaching: false,
+        globalCompositeOperation,
+      });
+      expect(text.needsItsOwnCache()).toBe(expected);
+      expect(text.shouldCache()).toBe(expected);
+
+      // @ts-expect-error -- Mock group
+      text.parent = { isOnACache: () => true };
+      text.objectCaching = true;
+      expect(text.shouldCache()).toBe(expected);
+    },
+  );
+
   describe('measuring, splitting', () => {
     it('measuring', () => {
       cache.clearFontCache();
@@ -754,6 +777,17 @@ describe('FabricText', () => {
     const obj = text.toObject();
 
     expect(obj.styles, 'empty style object has been removed').toEqual([]);
+  });
+
+  it('text toObject starts a new range for custom styles after a gap', () => {
+    const text = new FabricText('xxx');
+    text.setSelectionStyles({ custom: 'a' }, 0, 1);
+    text.setSelectionStyles({ custom: 'b' }, 2, 3);
+
+    expect(text.toObject().styles).toEqual([
+      { start: 0, end: 1, style: { custom: 'a' } },
+      { start: 2, end: 3, style: { custom: 'b' } },
+    ]);
   });
 
   it('text toObject can handle style objects with only a textBackgroundColor property', () => {
