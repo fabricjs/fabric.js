@@ -48,6 +48,10 @@ export function normalizeValue(
   } else if (attr === 'charSpacing' || attr === TEXT_DECORATION_THICKNESS) {
     // parseUnit returns px and we convert it to em
     parsed = (parseUnit(value, fontSize) / fontSize) * 1000;
+    if (attr === 'charSpacing') {
+      // 'normal' and zero-sized fonts have no extra letter spacing.
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
   } else if (attr === 'paintFirst') {
     const fillIndex = value.indexOf(FILL);
     const strokeIndex = value.indexOf(STROKE);
