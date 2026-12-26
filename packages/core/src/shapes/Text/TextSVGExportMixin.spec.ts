@@ -141,6 +141,50 @@ describe('TextSvgExport', () => {
       expect(text.toSVG()).toMatchSVGSnapshot();
     });
 
+    const getLetterSpacings = (svg: string) =>
+      (svg.match(/<tspan[^>]*>/g) || []).map(
+        (span) => span.match(/letter-spacing: ([^;]*);/)?.[1],
+      );
+
+    it.each(['underline', 'overline', 'linethrough'] as const)(
+      'toSVG spans the gaps between chars with the %s when there is charSpacing',
+      (decoration) => {
+        const text = new FabricText('abc\nde', {
+          fontSize: 40,
+          charSpacing: 400,
+          [decoration]: true,
+        });
+        expect(getLetterSpacings(text.toSVG())).toEqual([
+          '16px',
+          '16px',
+          undefined,
+          '16px',
+          undefined,
+        ]);
+      },
+    );
+
+    it('toSVG adds letter-spacing only to the decorated chars', () => {
+      const text = new FabricText('abcd', {
+        fontSize: 40,
+        charSpacing: 400,
+        styles: { 0: { 1: { underline: true }, 2: { underline: true } } },
+      });
+      expect(getLetterSpacings(text.toSVG())).toEqual([
+        undefined,
+        '16px',
+        '16px',
+        undefined,
+      ]);
+      text.set({ underline: true, styles: { 0: { 1: { underline: false } } } });
+      expect(getLetterSpacings(text.toSVG())).toEqual([
+        '16px',
+        undefined,
+        '16px',
+        undefined,
+      ]);
+    });
+
     it('toSVG with text as a clipPath', () => {
       config.configure({ NUM_FRACTION_DIGITS: 0 });
       const clipPath = new FabricText('text as clipPath');
