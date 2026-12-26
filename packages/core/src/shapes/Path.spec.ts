@@ -271,6 +271,25 @@ describe('Path', () => {
     );
   });
 
+  it('keeps an inverted absolute clip path fixed when the object transforms', async () => {
+    const path = await makePathObject();
+    path.set({ angle: 90, scaleX: 2 });
+    path.clipPath = (await makePathObject()).set({
+      inverted: true,
+      absolutePositioned: true,
+    });
+
+    const svg = path.toSVG();
+    expect(svg).toContain('transform="matrix(0 2 -1 0 200 200)" mask="url(#');
+    expect(svg).toContain(
+      '<g transform="matrix(0 -1 0.5 0 -100 200)">\n\t<path transform="matrix(1 0 0 1 200 200) translate(-200, -200)"',
+    );
+
+    // Assignment bypasses the minimum scale enforced by set().
+    path.scaleX = 0;
+    expect(path.toSVG()).not.toMatch(/NaN|Infinity/);
+  });
+
   it('path array not shared when cloned', async () => {
     const originalPath = await makePathObject();
     const clonedPath = await originalPath.clone();

@@ -3,6 +3,8 @@ import { Canvas } from '../../canvas/Canvas';
 import { Rect } from '../Rect';
 import { Color } from '../../color/Color';
 import { Circle } from '../Circle';
+import { Path } from '../Path';
+import { Shadow } from '../../Shadow';
 import { FabricText, Object, version } from '../../../../../fabric';
 
 describe('Object - clipPath', () => {
@@ -13,6 +15,58 @@ describe('Object - clipPath', () => {
       cObj.clipPath,
       'clipPath should not be defined out of the box',
     ).toBeUndefined();
+  });
+
+  test('toSVG keeps non-scaling miter joins inside an inverted mask', () => {
+    const path = new Path('M -60 -10 L 60 0 L -60 10 Z', {
+      scaleX: 0.5,
+      stroke: 'blue',
+      strokeWidth: 20,
+      strokeMiterLimit: 8,
+      strokeUniform: true,
+      clipPath: new Circle({ radius: 12, fill: 'white', inverted: true }),
+    });
+    const svg = path.toSVG((markup) =>
+      markup.replace(/^<circle /, '<circle data-clip="true" '),
+    );
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const mask = doc.querySelector('mask')!;
+    expect(doc.documentElement.getAttribute('mask')).toBe(`url(#${mask.id})`);
+    expect(doc.querySelector('clipPath')).toBeNull();
+    expect(mask.getAttribute('maskUnits')).toBe('userSpaceOnUse');
+    expect(mask.getAttribute('maskContentUnits')).toBe('userSpaceOnUse');
+    expect(mask.getAttribute('fill')).toBe('black');
+    expect(mask.querySelector('filter')).toBeNull();
+    expect(mask.querySelector('circle[data-clip]')?.hasAttribute('style')).toBe(
+      false,
+    );
+    const backdrop = mask.querySelector('rect[fill="white"]')!;
+    for (const el of [mask, backdrop]) {
+      const x = Number(el.getAttribute('x'));
+      const y = Number(el.getAttribute('y'));
+      // The scaled edges rise 10px over 60px, so the join projects
+      // more than 60px (120 local units) past the tip at x = 60.
+      expect(x).toBeLessThanOrEqual(-80);
+      expect(y).toBeLessThanOrEqual(-20);
+      expect(x + Number(el.getAttribute('width'))).toBeGreaterThanOrEqual(180);
+      expect(y + Number(el.getAttribute('height'))).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  test('toSVG casts the shadow from the masked silhouette', () => {
+    const rect = new Rect({
+      width: 100,
+      height: 60,
+      shadow: new Shadow({ offsetX: 30, offsetY: 30, blur: 10 }),
+      clipPath: new Circle({ radius: 12, inverted: true }),
+    });
+    const doc = new DOMParser().parseFromString(rect.toSVG(), 'image/svg+xml');
+    const filter = doc.querySelector('filter')!;
+    expect(doc.documentElement.getAttribute('style')).toContain(
+      `filter: url(#${filter.id})`,
+    );
+    const shape = doc.querySelector('g[style] > g[mask] > rect[style]')!;
+    expect(shape.getAttribute('style')).not.toContain('filter:');
   });
 
   test('toObject with clipPath', () => {
