@@ -1284,10 +1284,7 @@ export class FabricObject<
    * @return {Point} center point from element coordinates
    */
   _findCenterFromElement() {
-    return new Point(
-      this.left + (this.width * this.scaleX) / 2,
-      this.top + (this.height * this.scaleY) / 2,
-    );
+    return new Point(this.left + this.width / 2, this.top + this.height / 2);
   }
 
   /**

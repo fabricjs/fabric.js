@@ -574,13 +574,15 @@ describe('FabricText', () => {
     expect(scaled!.get('lengthAdjust')).toBeUndefined();
 
     const {
-      objects: [compressed],
+      objects: [compressed, anchored],
     } = await loadSVGFromString(`
       <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">
         <text font-size="40" textLength="5%">hello</text>
+        <text x="250" text-anchor="end" textLength="50%" lengthAdjust="spacingAndGlyphs">hello</text>
       </svg>`);
     expect(compressed!.width).toBeCloseTo(20);
     expect(compressed!.get('charSpacing')).toBeLessThan(0);
+    expect(anchored!.left).toBeCloseTo(150);
   });
 
   it('dimensions after text change', () => {
