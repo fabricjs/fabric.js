@@ -179,6 +179,24 @@ const textpath7: renderTestType = {
   },
 };
 
+async function renderSVGExport(canvas: Canvas, fabric: FabricNamespace) {
+  const el = fabric.util.createCanvasElement();
+  el.width = canvas.width;
+  el.height = canvas.height;
+  const ctx = el.getContext('2d')!;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, el.width, el.height);
+  try {
+    const image = await fabric.util.loadImage(
+      `data:image/svg+xml,${encodeURIComponent(canvas.toSVG())}`,
+    );
+    ctx.drawImage(image, 0, 0);
+  } catch {
+    // an invalid SVG doesn't load, leaving the canvas blank
+  }
+  return el.toDataURL();
+}
+
 const textpath7SVG: renderTestType = {
   title: 'textpath with spaces exported to SVG',
   golden: 'textpath7.png',
@@ -187,21 +205,44 @@ const textpath7SVG: renderTestType = {
   disabled: 'node',
   async renderFunction(canvas, fabric) {
     addCurvedTextPath(canvas, fabric);
-    const el = fabric.util.createCanvasElement();
-    el.width = canvas.width;
-    el.height = canvas.height;
-    const ctx = el.getContext('2d')!;
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, el.width, el.height);
-    try {
-      const image = await fabric.util.loadImage(
-        `data:image/svg+xml,${encodeURIComponent(canvas.toSVG())}`,
-      );
-      ctx.drawImage(image, 0, 0);
-    } catch {
-      // an invalid SVG doesn't load, leaving the canvas blank
-    }
-    return el.toDataURL();
+    return renderSVGExport(canvas, fabric);
+  },
+};
+
+/** #10382: rtl text has to start from the right */
+function addRtlTextPath(canvas: Canvas, fabric: FabricNamespace) {
+  const text = new fabric.FabricText('שלום (עולם)!', {
+    direction: 'rtl',
+    fontFamily: 'Arial',
+    fontSize: 40,
+    charSpacing: 100,
+    path: new fabric.Path('M 0 130 Q 160 -50 320 130', { visible: false }),
+  });
+  canvas.add(text);
+  canvas.centerObject(text);
+}
+
+const textpath8: renderTestType = {
+  title: 'textpath with direction rtl',
+  golden: 'textpath8.png',
+  percentage: 0.02,
+  size: [360, 200],
+  disabled: 'node',
+  async renderFunction(canvas, fabric) {
+    addRtlTextPath(canvas, fabric);
+    canvas.renderAll();
+  },
+};
+
+const textpath8SVG: renderTestType = {
+  title: 'textpath with direction rtl exported to SVG',
+  golden: 'textpath8.png',
+  percentage: 0.02,
+  size: [360, 200],
+  disabled: 'node',
+  async renderFunction(canvas, fabric) {
+    addRtlTextPath(canvas, fabric);
+    return renderSVGExport(canvas, fabric);
   },
 };
 
@@ -214,4 +255,6 @@ export const textPathTests = [
   textpath6,
   textpath7,
   textpath7SVG,
+  textpath8,
+  textpath8SVG,
 ];

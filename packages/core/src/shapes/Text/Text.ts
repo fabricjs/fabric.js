@@ -997,10 +997,12 @@ export class FabricText<
         //todo - add support for justify
       }
       positionInPath += this.pathStartOffset * (reverse ? -1 : 1);
+      // rtl text runs against the path, text on the right side does as well
+      const fromLastChar = reverse !== (this.direction === RTL);
       for (
-        let i = reverse ? llength - 1 : 0;
-        reverse ? i >= 0 : i < llength;
-        reverse ? i-- : i++
+        let i = fromLastChar ? llength - 1 : 0;
+        fromLastChar ? i >= 0 : i < llength;
+        fromLastChar ? i-- : i++
       ) {
         graphemeInfo = lineBounds[i];
         if (positionInPath > totalPathLength) {
@@ -1286,7 +1288,7 @@ export class FabricText<
             lineIndex,
             i,
             charsToRender,
-            -boxWidth / 2,
+            (-sign * boxWidth) / 2,
             0,
           );
           ctx.restore();

@@ -221,6 +221,46 @@ describe('FabricText', () => {
     expect(svg.includes(plainSvg)).toBe(false);
   });
 
+  it.each(['left', 'right'] as const)(
+    'direction rtl with a path, pathSide %s',
+    (pathSide) => {
+      const text = new FabricText('שלום', {
+        path: new Path('M 0 0 H 400'),
+        direction: 'rtl',
+        charSpacing: 100,
+        pathSide,
+      });
+      // measure the line
+      text.getLineWidth(0);
+      const chars = text.__charBounds[0].slice(0, 4);
+      const lefts = chars.map(({ renderLeft }) => renderLeft!);
+      // on the right side of the path the text is upside down
+      const order = pathSide === 'right' ? 1 : -1;
+      expect(lefts, 'chars go from right to left').toEqual(
+        [...lefts].sort((a, b) => order * (a - b)),
+      );
+
+      const renderChar = vi.spyOn(text, '_renderChar').mockReturnValue();
+      const ctx = getFabricDocument().createElement('canvas').getContext('2d')!;
+      text._renderTextCommon(ctx, 'fillText');
+      expect(
+        renderChar.mock.calls.map(([, , , , , left]) => left),
+        'chars are drawn from the right edge of their box',
+      ).toEqual(chars.map(({ width }) => width / 2));
+
+      const svg = text.toSVG();
+      expect(svg).toContain('direction="rtl" text-anchor="end"');
+      const spacing = text._getWidthOfCharSpacing();
+      const xs = [...svg.matchAll(/<tspan x="([^"]+)"/g)].map(([, x]) => +x);
+      chars.forEach(({ width }, i) =>
+        expect(
+          xs[i],
+          'tspans start from the left edge of the char',
+        ).toBeCloseTo(lefts[i] + order * (width / 2 - spacing), 1),
+      );
+    },
+  );
+
   it('subscript/superscript', async () => {
     const text = await FabricText.fromObject({
       text: 'xxxxxx',
