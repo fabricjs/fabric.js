@@ -72,6 +72,20 @@ describe('StaticCanvas', () => {
     config.configure({ devicePixelRatio: 1 });
   });
 
+  it('finds objects inside groups only when searching deeply', () => {
+    const child = new Rect();
+    const grandchild = new Rect();
+    const group = new Group([child, new Group([grandchild])]);
+    canvas.add(group);
+
+    expect(canvas.contains(group)).toBe(true);
+    expect(canvas.contains(child)).toBe(false);
+    expect(canvas.contains(grandchild)).toBe(false);
+    expect(canvas.contains(child, true)).toBe(true);
+    expect(canvas.contains(grandchild, true)).toBe(true);
+    expect(canvas.contains(new Rect(), true)).toBe(false);
+  });
+
   it.each([{}, { multiplier: 3 }])(
     'toBlob with options %o',
     async (options) => {
@@ -2368,24 +2382,25 @@ describe('StaticCanvas', () => {
     expect(svg).toEqualSVG(expectedSVG);
   });
 
-  it('exports SVG with background pattern', () => {
-    const canvas2 = new StaticCanvas();
-
-    const img = getFabricDocument().createElement('img');
-    img.src = 'a.jpg';
-    const patternOptions = { source: img, id: 'pattern&fill' };
-    canvas2.backgroundColor = new Pattern(patternOptions);
-
-    const svg = canvas2.toSVG();
-
-    const expectedSVG =
-      '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="300" height="150" viewBox="0 0 300 150" xml:space="preserve">\n<desc>Created with Fabric.js ' +
-      version +
-      '</desc>\n<defs>\n<pattern id="SVGID_pattern&amp;fill" x="0" y="0" width="0" height="0">\n<image x="0" y="0" width="0" height="0" xlink:href="' +
-      img.src +
-      '"></image>\n</pattern>\n</defs>\n<rect transform="matrix(1 0 0 1 0 0) translate(150,75)" x="-150" y="-75" width="300" height="150" fill="url(#SVGID_pattern&amp;fill)"></rect>\n</svg>';
-
-    expect(svg).toEqualSVG(expectedSVG);
+  it('exports a shared background and overlay pattern in their respective viewports', () => {
+    const source = getFabricDocument().createElement('canvas');
+    source.width = source.height = 10;
+    const options = { source, id: 'pattern&fill' };
+    const pattern = new Pattern(options);
+    pattern.repeat = 'no-repeat';
+    pattern.patternTransform = [2, 0, 0, 2, 5, 0];
+    const scene = new StaticCanvas(undefined, {
+      backgroundColor: pattern,
+      overlayColor: pattern,
+      overlayVpt: false,
+    });
+    scene.setZoom(2);
+    const svg = scene.toSVG();
+    expect(svg).toContain('patternTransform="matrix(4 0 0 4 -140 -75)"');
+    expect(svg).toContain('patternTransform="matrix(2 0 0 2 -145 -75)"');
+    expect(svg).toContain('fill="url(#SVGID_pattern&amp;fill)"');
+    expect(svg.match(/id="SVGID_pattern&amp;fill"/g)).toHaveLength(1);
+    expect(svg.match(/width="300" height="150" fill="url/g)).toHaveLength(2);
   });
 
   it('handles requestRenderAll and cancelRequestedRender correctly', () => {
