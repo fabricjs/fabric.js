@@ -643,9 +643,17 @@ export class FabricText<
    */
   _getCacheCanvasDimensions(): TCacheCanvasDimensions {
     const dims = super._getCacheCanvasDimensions();
-    const fontSize = this.fontSize;
-    dims.width += fontSize * dims.zoomX;
-    dims.height += fontSize * dims.zoomY;
+    let margin = this.fontSize;
+    if (this.path) {
+      // the object is as big as its path, but the glyphs are drawn next to the path.
+      // leave space for the tallest line on every side.
+      margin +=
+        2 *
+        Math.max(...this._textLines.map((_, i) => this.getHeightOfLineImpl(i)));
+    }
+    // a canvas has whole pixels, with a fraction the cache would be redrawn every time
+    dims.width = Math.ceil(dims.width + margin * dims.zoomX);
+    dims.height = Math.ceil(dims.height + margin * dims.zoomY);
     return dims;
   }
 
