@@ -1610,6 +1610,44 @@ describe('Group', () => {
     ).toBe(false);
   });
 
+  it('limits the composite operation of its children to the group', () => {
+    const canvas = new StaticCanvas(undefined, {
+      width: 100,
+      height: 100,
+      backgroundColor: 'blue',
+      enableRetinaScaling: false,
+    });
+    const size = { strokeWidth: 0, objectCaching: false };
+    const rect = new Rect({ ...size, width: 80, height: 80, fill: 'red' });
+    const hole = new Rect({ ...size, width: 40, height: 40 });
+    const group = new Group([rect, hole], {
+      left: 50,
+      top: 50,
+      objectCaching: false,
+    });
+    canvas.add(group);
+    const colorAt = (x: number, y: number) => [
+      ...canvas.getContext().getImageData(x, y, 1, 1).data,
+    ];
+
+    expect(group.shouldCache()).toBe(false);
+
+    hole.set({ globalCompositeOperation: 'destination-out' });
+    canvas.renderAll();
+    expect(colorAt(50, 50), 'the background is not erased').toEqual([
+      0, 0, 255, 255,
+    ]);
+    expect(colorAt(15, 15), 'the rest of the group is painted').toEqual([
+      255, 0, 0, 255,
+    ]);
+    expect(group.shouldCache()).toBe(true);
+
+    hole.set({ globalCompositeOperation: 'source-over' });
+    canvas.renderAll();
+    expect(group.shouldCache()).toBe(false);
+    expect(colorAt(50, 50)).toEqual([0, 0, 0, 255]);
+  });
+
   it('renders a clipped group with child shadow offsets', () => {
     const canvas = new StaticCanvas(undefined, {
       width: 100,
