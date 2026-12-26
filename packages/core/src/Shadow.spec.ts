@@ -1,5 +1,7 @@
 import { Shadow } from './Shadow';
 import { FabricObject } from './shapes/Object/FabricObject';
+import { Path } from './shapes/Path';
+import { Rect } from './shapes/Rect';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { config } from './config';
 
@@ -203,17 +205,17 @@ describe('Shadow', () => {
     const object = new FabricObject({ fill: '#FF0000' });
 
     expect(shadow.toSVG(object)).toEqualSVG(
-      '<filter id="SVGID_0" y="-40%" height="180%" x="-40%" width="180%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="10" dy="-10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+      '<filter id="SVGID_0" filterUnits="userSpaceOnUse" y="-14" height="28" x="-14" width="28" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="10" dy="-10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
     );
 
     shadow.color = 'rgba(255,0,0,0.5)';
     expect(shadow.toSVG(object)).toEqualSVG(
-      '<filter id="SVGID_0" y="-40%" height="180%" x="-40%" width="180%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="10" dy="-10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="0.5"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+      '<filter id="SVGID_0" filterUnits="userSpaceOnUse" y="-14" height="28" x="-14" width="28" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="10" dy="-10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="0.5"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
     );
 
     shadow.color = '#000000';
     expect(shadow.toSVG(object)).toEqualSVG(
-      '<filter id="SVGID_0" y="-40%" height="180%" x="-40%" width="180%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="10" dy="-10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(0,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+      '<filter id="SVGID_0" filterUnits="userSpaceOnUse" y="-14" height="28" x="-14" width="28" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="10" dy="-10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(0,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
     );
   });
 
@@ -231,7 +233,7 @@ describe('Shadow', () => {
     });
 
     expect(shadow.toSVG(object)).toEqualSVG(
-      '<filter id="SVGID_0" y="-40%" height="180%" x="-40%" width="180%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="-10" dy="10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+      '<filter id="SVGID_0" filterUnits="userSpaceOnUse" y="-14" height="28" x="-14" width="28" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="-10" dy="10" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
     );
   });
 
@@ -245,7 +247,7 @@ describe('Shadow', () => {
     const object = new FabricObject({ fill: '#FF0000', angle: 45 });
 
     expect(shadow.toSVG(object)).toEqualSVG(
-      '<filter id="SVGID_0" y="-40%" height="180%" x="-40%" width="180%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="14.14" dy="0" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+      '<filter id="SVGID_0" filterUnits="userSpaceOnUse" y="-4" height="8" x="-18.14" width="36.28" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="14.14" dy="0" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
     );
   });
 
@@ -263,7 +265,24 @@ describe('Shadow', () => {
     });
 
     expect(shadow.toSVG(object)).toEqualSVG(
-      '<filter id="SVGID_0" y="-40%" height="180%" x="-40%" width="180%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="-14.14" dy="0" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+      '<filter id="SVGID_0" filterUnits="userSpaceOnUse" y="-4" height="8" x="-18.14" width="36.28" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>\n\t<feOffset dx="-14.14" dy="0" result="oBlur" ></feOffset>\n\t<feFlood flood-color="rgb(255,0,0)" flood-opacity="1"/>\n\t<feComposite in2="oBlur" operator="in" />\n\t<feMerge>\n\t\t<feMergeNode></feMergeNode>\n\t\t<feMergeNode in="SourceGraphic"></feMergeNode>\n\t</feMerge>\n</filter>\n',
+    );
+  });
+
+  it('toSVG filter region contains the stroke and is not empty for flat objects', () => {
+    const shadow = new Shadow({ offsetX: 5, offsetY: 5, blur: 10 });
+    const options = { fill: '', stroke: 'red', strokeWidth: 20, shadow };
+
+    // thin object: (5 + 10 + 20) / 10 and (5 + 10 + 20) / 100, plus 20%
+    const rect = new Rect({ width: 100, height: 10, ...options });
+    expect(shadow.toSVG(rect)).toContain(
+      'y="-370%" height="840%" x="-55%" width="210%"',
+    );
+
+    // an empty bounding box can't be used for percentages
+    const line = new Path('M 100 50 L 200 50', options);
+    expect(shadow.toSVG(line)).toContain(
+      'filterUnits="userSpaceOnUse" y="5" height="90" x="55" width="190"',
     );
   });
 

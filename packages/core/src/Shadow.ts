@@ -11,6 +11,7 @@ import { pickBy } from './util/misc/pick';
 import { degreesToRadians } from './util/misc/radiansDegreesConversion';
 import { toFixed } from './util/misc/toFixed';
 import { rotateVector } from './util/misc/vectors';
+import { isPath } from './util/typeAssertions';
 
 /**
    * Regex matching shadow offsetX, offsetY and blur (ex: "2px 2px 10px rgba(0,0,0,0.2)", "rgb(0,255,0) 2px 2px")
@@ -167,26 +168,31 @@ export class Shadow {
     const BLUR_BOX = 20;
     const NUM_FRACTION_DIGITS = config.NUM_FRACTION_DIGITS;
     const color = new Color(this.color);
-    let fBoxX = 40;
-    let fBoxY = 40;
+    const { width, height } = object;
+    const strokeWidth = object.stroke ? object.strokeWidth : 0;
+    const extentX = Math.abs(offset.x) + this.blur + strokeWidth;
+    const extentY = Math.abs(offset.y) + this.blur + strokeWidth;
+    let filterRegion;
 
-    if (object.width && object.height) {
+    if (width && height) {
       //http://www.w3.org/TR/SVG/filters.html#FilterEffectsRegion
       // we add some extra space to filter box to contain the blur ( 20 )
-      fBoxX =
-        toFixed(
-          (Math.abs(offset.x) + this.blur) / object.width,
-          NUM_FRACTION_DIGITS,
-        ) *
-          100 +
-        BLUR_BOX;
-      fBoxY =
-        toFixed(
-          (Math.abs(offset.y) + this.blur) / object.height,
-          NUM_FRACTION_DIGITS,
-        ) *
-          100 +
-        BLUR_BOX;
+      const fBoxX =
+        toFixed(extentX / width, NUM_FRACTION_DIGITS) * 100 + BLUR_BOX;
+      const fBoxY =
+        toFixed(extentY / height, NUM_FRACTION_DIGITS) * 100 + BLUR_BOX;
+      filterRegion = `y="-${fBoxY}%" height="${100 + 2 * fBoxY}%" x="-${fBoxX}%" width="${100 + 2 * fBoxX}%"`;
+    } else {
+      // percentages of an empty bounding box are invalid, so dots and straight
+      // lines need a region in the coordinates of the svg element
+      const { x, y } = isPath(object) ? object.pathOffset : new Point();
+      const [left, top, regionWidth, regionHeight] = [
+        x - width / 2 - extentX - this.blur,
+        y - height / 2 - extentY - this.blur,
+        width + 2 * (extentX + this.blur),
+        height + 2 * (extentY + this.blur),
+      ].map((value) => toFixed(value, NUM_FRACTION_DIGITS));
+      filterRegion = `filterUnits="userSpaceOnUse" y="${top}" height="${regionHeight}" x="${left}" width="${regionWidth}"`;
     }
     if (object.flipX) {
       offset.x *= -1;
@@ -195,11 +201,7 @@ export class Shadow {
       offset.y *= -1;
     }
 
-    return `<filter id="SVGID_${escapeXml(this.id)}" y="-${fBoxY}%" height="${
-      100 + 2 * fBoxY
-    }%" x="-${fBoxX}%" width="${
-      100 + 2 * fBoxX
-    }%" >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="${toFixed(
+    return `<filter id="SVGID_${escapeXml(this.id)}" ${filterRegion} >\n\t<feGaussianBlur in="SourceAlpha" stdDeviation="${toFixed(
       this.blur ? this.blur / 2 : 0,
       NUM_FRACTION_DIGITS,
     )}"></feGaussianBlur>\n\t<feOffset dx="${toFixed(
