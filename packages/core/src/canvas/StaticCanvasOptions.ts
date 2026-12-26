@@ -76,6 +76,8 @@ interface CanvasRenderingOptions {
 
   /**
    * When true, canvas is scaled by devicePixelRatio for better rendering on retina screens
+   * Set it when you create the canvas. If you change it later, the canvas elements keep the old size
+   * and the pointer position is wrong until you call `setDimensions`, also with the same width and height.
    * @type Boolean
    */
   enableRetinaScaling: boolean;
