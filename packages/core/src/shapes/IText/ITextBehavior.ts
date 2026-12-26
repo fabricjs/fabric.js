@@ -61,7 +61,6 @@ export abstract class ITextBehavior<
 
   declare protected _reSpace: RegExp;
   declare private _currentTickState?: ValueAnimation;
-  declare private _currentTickCompleteState?: ValueAnimation;
   protected _currentCursorOpacity = 1;
   declare private _textBeforeEdit: string;
   declare protected __selectionStartOnMouseDown: number;
@@ -102,8 +101,6 @@ export abstract class ITextBehavior<
    * Initializes all the interactive behavior of IText
    */
   initBehavior() {
-    this._tick = this._tick.bind(this);
-    this._onTickComplete = this._onTickComplete.bind(this);
     this.updateSelectionOnMouseMove =
       this.updateSelectionOnMouseMove.bind(this);
   }
@@ -146,26 +143,19 @@ export abstract class ITextBehavior<
   }
 
   /**
-   * changes the cursor from visible to invisible
+   * Changes the cursor from visible to invisible and back, then repeats.
+   * Aborts any running cursor animation first.
    */
-  private _tick(delay?: number) {
+  private _tick(delay = 0, fadeIn = false) {
+    const { _currentTickState: cursorAnimation, cursorDuration } = this;
+    if (cursorAnimation && !cursorAnimation.isDone()) {
+      cursorAnimation.abort();
+    }
     this._currentTickState = this._animateCursor({
-      toValue: 0,
-      duration: this.cursorDuration / 2,
-      delay: Math.max(delay || 0, 100),
-      onComplete: this._onTickComplete,
-    });
-  }
-
-  /**
-   * Changes the cursor from invisible to visible
-   */
-  private _onTickComplete() {
-    this._currentTickCompleteState?.abort();
-    this._currentTickCompleteState = this._animateCursor({
-      toValue: 1,
-      duration: this.cursorDuration,
-      onComplete: this._tick,
+      toValue: fadeIn ? 1 : 0,
+      duration: fadeIn ? cursorDuration : cursorDuration / 2,
+      delay: fadeIn ? 0 : Math.max(delay, 100),
+      onComplete: () => this._tick(0, !fadeIn),
     });
   }
 
@@ -181,15 +171,9 @@ export abstract class ITextBehavior<
    * Aborts cursor animation, clears all timeouts and clear textarea context if necessary
    */
   abortCursorAnimation() {
-    let shouldClear = false;
-    [this._currentTickState, this._currentTickCompleteState].forEach(
-      (cursorAnimation) => {
-        if (cursorAnimation && !cursorAnimation.isDone()) {
-          shouldClear = true;
-          cursorAnimation.abort();
-        }
-      },
-    );
+    const cursorAnimation = this._currentTickState;
+    const shouldClear = !!cursorAnimation && !cursorAnimation.isDone();
+    shouldClear && cursorAnimation.abort();
 
     this._currentCursorOpacity = 1;
 
@@ -200,15 +184,12 @@ export abstract class ITextBehavior<
   }
 
   /**
-   * Restart tue cursor animation if either is in complete state ( between animations )
+   * Restart the cursor animation if it has stopped
    * or if it never started before
    */
   restartCursorIfNeeded() {
-    if (
-      [this._currentTickState, this._currentTickCompleteState].some(
-        (cursorAnimation) => !cursorAnimation || cursorAnimation.isDone(),
-      )
-    ) {
+    const cursorAnimation = this._currentTickState;
+    if (!cursorAnimation || cursorAnimation.isDone()) {
       this.initDelayedCursor();
     }
   }

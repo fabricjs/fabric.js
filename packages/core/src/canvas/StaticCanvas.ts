@@ -37,7 +37,7 @@ import {
   enlivenObjects,
 } from '../util/misc/objectEnlive';
 import { pick } from '../util/misc/pick';
-import { matrixToSVG } from '../util/misc/svgExport';
+import { getSvgPaintId, matrixToSVG } from '../util/misc/svgExport';
 import { toFixed } from '../util/misc/toFixed';
 import { isFiller, isPattern, isTextObject } from '../util/typeAssertions';
 import { StaticCanvasDOMManager } from './DOMManagers/StaticCanvasDOMManager';
@@ -1066,6 +1066,12 @@ export class StaticCanvas<
         if (isFiller(fill)) {
           const shouldTransform = this[`${prop}Vpt`];
           const vpt = this.viewportTransform;
+          if (isPattern(fill)) {
+            return fill.toSVG(this, {
+              viewportTransform: shouldTransform ? vpt : undefined,
+              owner: prop === 'overlay' ? this : undefined,
+            });
+          }
           const object = {
             // otherwise circular dependency
             isType: () => false,
@@ -1172,7 +1178,6 @@ export class StaticCanvas<
   }
 
   /**
-   * @TODO this seems to handle patterns but fail at gradients.
    * @private
    */
   _setSVGBgOverlayColor(markup: string[], property: 'background' | 'overlay') {
@@ -1181,36 +1186,27 @@ export class StaticCanvas<
       return;
     }
     if (isFiller(filler)) {
-      const repeat = (filler as Pattern).repeat || '';
       const { width, height } = this;
-      const finalWidth = escapeXml(String(width));
-      const finalHeight = escapeXml(String(height));
-      const shouldInvert = this[`${property}Vpt`];
+      const pattern = isPattern(filler);
+      const owner = property === 'overlay' ? this : undefined;
+      const id = getSvgPaintId(filler, owner);
+      const shouldInvert = pattern
+        ? this.svgViewportTransformation
+        : this[`${property}Vpt`];
       const additionalTransform = shouldInvert
         ? matrixToSVG(invertTransform(this.viewportTransform))
         : '';
+      // Pattern offsets are already part of the tile transform.
+      const x = (pattern ? 0 : filler.offsetX) - width / 2;
+      const y = (pattern ? 0 : filler.offsetY) - height / 2;
       markup.push(
         `<rect transform="${additionalTransform} translate(${width / 2},${
           height / 2
-        })" x="${filler.offsetX - width / 2}" y="${
-          filler.offsetY - height / 2
-        }" width="${
-          (repeat === 'repeat-y' || repeat === 'no-repeat') && isPattern(filler)
-            ? (filler.source as HTMLImageElement).width
-            : finalWidth
-        }" height="${
-          (repeat === 'repeat-x' || repeat === 'no-repeat') && isPattern(filler)
-            ? (filler.source as HTMLImageElement).height
-            : finalHeight
-        }" fill="url(#SVGID_${escapeXml(filler.id)})"></rect>\n`,
+        })" x="${x}" y="${y}" width="${escapeXml(String(width))}" height="${escapeXml(String(height))}" fill="url(#${id})"></rect>\n`,
       );
     } else {
       markup.push(
-        '<rect x="0" y="0" width="100%" height="100%" ',
-        'fill="',
-        escapeXml(filler),
-        '"',
-        '></rect>\n',
+        `<rect x="0" y="0" width="100%" height="100%" fill="${escapeXml(filler)}"></rect>\n`,
       );
     }
   }
