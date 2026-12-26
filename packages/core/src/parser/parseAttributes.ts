@@ -26,8 +26,7 @@ export function parseAttributes(
   }
 
   let parentAttributes: Record<string, string> = {};
-  let fontSize: number;
-  let parentFontSize = DEFAULT_SVG_FONT_SIZE;
+  let fontSize = DEFAULT_SVG_FONT_SIZE;
 
   // if there's a parent container (`g` or `a` or `symbol` node), parse its attributes recursively upwards
   if (
@@ -40,7 +39,7 @@ export function parseAttributes(
       cssRules,
     );
     if (parentAttributes.fontSize) {
-      fontSize = parentFontSize = parseUnit(parentAttributes.fontSize);
+      fontSize = parseUnit(parentAttributes.fontSize);
     }
   }
 
@@ -63,7 +62,7 @@ export function parseAttributes(
   }
   if (ownAttributes[fSize]) {
     // looks like the minimum should be 9px when dealing with ems. this is what looks like in browsers.
-    fontSize = parseUnit(ownAttributes[fSize], parentFontSize);
+    fontSize = parseUnit(ownAttributes[fSize], fontSize);
     ownAttributes[fSize] = `${fontSize}`;
   }
 
@@ -78,7 +77,7 @@ export function parseAttributes(
       normalizedAttr,
       ownAttributes[attr],
       parentAttributes,
-      fontSize!,
+      fontSize,
     );
     normalizedStyle[normalizedAttr] = normalizedValue;
   }

@@ -21,11 +21,17 @@ import type {
 import { StyledText } from './StyledText';
 import { SHARED_ATTRIBUTES } from '../../parser/attributes';
 import { parseAttributes } from '../../parser/parseAttributes';
+import { isPercent } from '../../parser/percent';
+import { reViewBoxAttrValue } from '../../parser/constants';
+import { parseUnit } from '../../util/misc/svgParsing';
+import { multiplyTransformMatrices } from '../../util/misc/matrix';
+import { Point } from '../../Point';
 import type {
   Abortable,
   TCacheCanvasDimensions,
   TClassProperties,
   TFiller,
+  TMat2D,
   TOptions,
 } from '../../typedefs';
 import { classRegistry } from '../../ClassRegistry';
@@ -65,6 +71,23 @@ import { normalizeWs } from '../../util/internals/normalizeWhiteSpace';
 
 let measuringContext: CanvasRenderingContext2D | null;
 let measuringContextDocument: Document | null;
+
+function getSvgTextLength(element: Element, fontSize: number) {
+  const value = element.getAttribute('textLength')?.trim();
+  if (!value) {
+    return 0;
+  }
+  if (!isPercent(value)) {
+    return parseUnit(value, fontSize);
+  }
+  const svg = element.closest('svg');
+  const width =
+    svg?.getAttribute('viewBox')?.match(reViewBoxAttrValue)?.[3] ||
+    svg?.getAttribute('width');
+  return width && !isPercent(width)
+    ? (parseFloat(value) * parseUnit(width)) / 100
+    : 0;
+}
 
 /**
  * Return a context for measurement of text string.
@@ -1977,7 +2000,26 @@ export class FabricText<
       fontSize,
       ...restOfOptions,
     });
-    const textHeightScaleFactor = text.getScaledHeight() / text.height;
+    const textLength = getSvgTextLength(element, text.fontSize);
+    if (
+      Number.isFinite(textLength) &&
+      textLength > 0 &&
+      text.fontSize > 0 &&
+      text._text.length
+    ) {
+      if (element.getAttribute('lengthAdjust') === 'spacingAndGlyphs') {
+        text.set('scaleX', textLength / text.width);
+      } else if (text._text.length > 1) {
+        const gap = (textLength - text.width) / (text._text.length - 1);
+        text.set(
+          'charSpacing',
+          text.charSpacing + (gap * 1000) / text.fontSize,
+        );
+      }
+    }
+    const textHeightScaleFactor = text.height
+      ? text.getScaledHeight() / text.height
+      : 1;
     const lineHeightDiff =
       (text.height + text.strokeWidth) * text.lineHeight - text.height;
     const scaledDiff = lineHeightDiff * textHeightScaleFactor;
@@ -2003,7 +2045,25 @@ export class FabricText<
           text.lineHeight,
       strokeWidth,
     });
+    const { scaleX } = text;
+    if (scaleX !== 1 && parsedAttributes.transformMatrix) {
+      // SVG import replaces scaleX when decomposing the matrix. Include the
+      // glyph scale around the anchored center so it stays in place.
+      const { x } = text._findCenterFromElement();
+      const glyphScale: TMat2D = [scaleX, 0, 0, 1, (1 - scaleX) * x, 0];
+      text.set(
+        'transformMatrix',
+        multiplyTransformMatrices(parsedAttributes.transformMatrix, glyphScale),
+      );
+    }
     return text;
+  }
+
+  _findCenterFromElement() {
+    return new Point(
+      this.left + (this.width * this.scaleX) / 2,
+      this.top + this.height / 2,
+    );
   }
 
   /* _FROM_SVG_END_ */

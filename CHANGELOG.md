@@ -2,6 +2,7 @@
 
 ## [next]
 
+- feat(Text): support the SVG textLength attribute in fromElement [#11274](https://github.com/fabricjs/fabric.js/pull/11274)
 - fix(Color): round RGB percentages without losing half-channel values [#11279](https://github.com/fabricjs/fabric.js/pull/11279)
 - chore(deps): bump postcss-selector-parser from 7.1.7 to 7.2.1 [#11317](https://github.com/fabricjs/fabric.js/pull/11317)
 - chore(deps): bump @types/react from 19.3.3 to 19.3.4 in the react group across 1 directory [#11308](https://github.com/fabricjs/fabric.js/pull/11308)
