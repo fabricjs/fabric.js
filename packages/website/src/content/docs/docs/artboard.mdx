@@ -1,0 +1,27 @@
+---
+date: '2026-12-26'
+title: 'Showing an artboard'
+description: 'How to mark the exported area of a canvas with an overlay instead of a clipPath'
+sidebar:
+  order: 650
+---
+
+import { CodeEditor } from '../../../components/CodeEditor';
+import code1 from './artboard/code1.js?raw';
+
+Many editors have a work area, the artboard, that is smaller than the canvas.
+You can do that with a `clipPath` on the canvas, but then an object that is moved out of the artboard disappears and is hard to find again.
+The clipping also has a cost at every render.
+
+An overlay does not have these problems. It is painted over the objects and has a hole where the artboard is.
+The objects outside of it are still visible under the overlay and can be selected:
+
+<CodeEditor code={code1} canvasId="artboard" client:idle canvasDown>
+  <canvas width="500" height="300" id="artboard"></canvas>
+</CodeEditor>
+
+The overlay is not part of the objects of the canvas, so it can't be selected and does not get in the way of the mouse.
+It is painted in the export too, so remove it before calling `toDataURL` as `exportArtboard` does.
+
+By default the overlay moves with the viewport, so the artboard stays in place relative to the objects when you zoom or pan.
+If the user can zoom out, make the outer part of the path bigger than the canvas.
