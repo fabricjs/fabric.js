@@ -54,7 +54,6 @@ class BaseConfiguration {
    * pasted text use destination style.
    * Defaults to 'false'.
    * @type Boolean
-   * @deprecated
    */
   disableStyleCopyPaste = false;
 
