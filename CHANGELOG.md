@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(polyline): refresh bounds when points change [#11288](https://github.com/fabricjs/fabric.js/pull/11288)
 - fix(Color): round RGB percentages without losing half-channel values [#11279](https://github.com/fabricjs/fabric.js/pull/11279)
 - chore(deps): bump postcss-selector-parser from 7.1.7 to 7.2.1 [#11317](https://github.com/fabricjs/fabric.js/pull/11317)
 - chore(deps): bump @types/react from 19.3.3 to 19.3.4 in the react group across 1 directory [#11308](https://github.com/fabricjs/fabric.js/pull/11308)
