@@ -13,7 +13,7 @@ let envFactory: (() => TFabricEnv) | undefined;
  *
  * @example
  * <caption>Passing `window` and `document` objects to fabric (in case they are mocked or something)</caption>
- * import { getEnv, setEnv } from 'fabric';
+ * import { getEnv, setEnv } from '@fabricjs/browser';
  * // we want fabric to use the `window` and `document` objects exposed by the environment we are running in.
  * setEnv({ ...getEnv(), window, document });
  * // done with setup, using fabric is now safe

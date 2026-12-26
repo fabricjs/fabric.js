@@ -91,7 +91,7 @@ static cacheProperties = [
 Being static you will find this array on the class definition like:
 
 ```ts
-import { Path } from 'fabric';
+import { Path } from '@fabricjs/browser';
 
 console.log(Path.cacheProperties);
 
@@ -157,7 +157,7 @@ So with a value of 4k pixels and a perfLimitSizeTotal of around 2 million pixels
 You can change those value to experiment with what quality and speed fit best for your application by doing the following:
 
 ```ts
-import { config } from 'fabric';
+import { config } from '@fabricjs/browser';
 config.perfLimitSizeTotal = 4096 * 1024;
 config.maxCacheSideLimit = 8192;
 ```

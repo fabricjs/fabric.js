@@ -1,4 +1,4 @@
-import * as fabric from 'fabric';
+import * as fabric from '@fabricjs/browser';
 
 export default function (id) {
     var canvas3 = new fabric.Canvas(id, { width: 300, height: 300 });

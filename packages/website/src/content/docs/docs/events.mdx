@@ -125,8 +125,9 @@ You can fire custom events by using the `fire` method and passing the event name
 To keep your code typehinted, you can also extend the event list:
 
 ```ts
-// declare the events for typescript
-declare module "fabric" {
+import type { FabricObject, TEvent } from '@fabricjs/browser';
+
+declare module '@fabricjs/browser' {
   interface CanvasEvents {
       'custom:event': Partial<TEvent> & {
           target: FabricObject;

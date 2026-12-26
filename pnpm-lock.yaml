@@ -227,6 +227,21 @@ importers:
       '@codemirror/state':
         specifier: 6.7.6
         version: 6.7.6
+      '@fabricjs/aligning-guidelines':
+        specifier: workspace:*
+        version: link:../aligning-guidelines
+      '@fabricjs/browser':
+        specifier: workspace:*
+        version: link:../browser
+      '@fabricjs/cropping-controls':
+        specifier: workspace:*
+        version: link:../cropping-controls
+      '@fabricjs/data-updaters':
+        specifier: workspace:*
+        version: link:../data-updaters
+      '@fabricjs/gradient-controls':
+        specifier: workspace:*
+        version: link:../gradient-controls
       '@types/jsdom':
         specifier: 'catalog:'
         version: 21.1.7
@@ -248,9 +263,6 @@ importers:
       codemirror:
         specifier: 6.0.2
         version: 6.0.2
-      fabric:
-        specifier: workspace:*
-        version: link:../..
       jsdom:
         specifier: 'catalog:'
         version: 26.1.0(canvas@3.2.3)

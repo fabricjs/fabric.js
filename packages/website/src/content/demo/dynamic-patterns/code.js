@@ -3,7 +3,7 @@ fabric.FabricObject.ownDefaults.transparentCorners = false;
 const $ = (id) => document.getElementById(id);
 const padding = 0;
 
-fabric.Image.fromURL('../assets/pug.jpg').then((img) => {
+fabric.FabricImage.fromURL('/assets/pug.jpg').then((img) => {
   img.scaleToWidth(20);
   const patternSourceCanvas = new fabric.StaticCanvas();
   patternSourceCanvas.setDimensions({

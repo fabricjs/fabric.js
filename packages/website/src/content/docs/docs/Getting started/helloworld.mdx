@@ -16,7 +16,7 @@ Let's see the simplest app you can write, the `Hello world!` case in a browser.
 You will need to import at least the `StaticCanvas` and the `FabricText` classes.
 
 ```ts
-import { StaticCanvas, FabricText } from 'fabric'
+import { StaticCanvas, FabricText } from '@fabricjs/browser'
 ```
 
 Then instantiate both of them and combine them
@@ -41,6 +41,7 @@ a.click();
 document.body.removeChild(a);
 ```
 
-Now try it:
+The editor passes `@fabricjs/browser` into the example as `fabric`.
+Click **Run me** to download the PNG.
 
 <CodeEditor code={code} canvasId="" client:idle autoRun={false} runOnChange={false} />

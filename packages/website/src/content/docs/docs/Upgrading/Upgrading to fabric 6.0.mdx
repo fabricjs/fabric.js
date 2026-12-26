@@ -19,25 +19,19 @@ As a consequence of this change if you are using `@types/fabric` you should remo
 
 ## Imports
 
-Imports changed, we moved from
+Fabric 6 replaced the single `fabric` namespace export with named exports.
+When upgrading directly from Fabric 5 to 7.5 or later, use the scoped package
+for your environment.
+
 ```js
-import { fabric } from 'fabric'
+// Browser
+import { Canvas, Rect } from '@fabricjs/browser'
 ```
-to:
+
 ```js
-import { Canvas, Rect } from 'fabric'
+// Node.js
+import { StaticCanvas, Rect } from '@fabricjs/node'
 ```
-and
-```js
-import { Canvas, Rect } from 'fabric/node'
-```
-for node usage.
-Imports will require some changes in the future again, because the `filter` and `util` namespaces are a bit of an issue for tree shaking.
-Indeed now you can also do:
-```js
-import { StaticCanvas, Rect } from 'fabric/es'
-```
-and import only the parts of fabric you are actually using, but **BE AWARE** you are not protected for safe usage of `loadFromJSON` and svg loading, for now use at your own risk and if you are not sure ask informations.
 
 Some classes have been renamed because their name was a reserved keyword
 - fabric.Object is now known as FabricObject
