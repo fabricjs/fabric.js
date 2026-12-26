@@ -112,6 +112,26 @@ group.setCoords();
 By default, the group remains the event's `target`. If the group also has `interactive`
 enabled, refreshing the coordinates lets you select the child on the first click.
 
+### Selection events
+
+The canvas fires these events when the selection changes, no matter if the user or your code changed it:
+
+| Event | When | Data |
+| --- | --- | --- |
+| `selection:created` | something is selected and nothing was before | `selected` |
+| `selection:updated` | the selection changes but is not empty | `selected`, `deselected` |
+| `before:selection:cleared` | the selection is about to be cleared | `deselected` |
+| `selection:cleared` | nothing is selected anymore | `deselected` |
+
+`selected` and `deselected` are arrays with only the objects that changed, not the whole selection.
+If you add an object to a selection of two, `selected` has one object. Use `canvas.getActiveObjects()` to get all of them.
+
+When more than one object is selected, `deselected` in `before:selection:cleared` has the `ActiveSelection` and not the single objects.
+In `selection:cleared` it has the single objects.
+
+The objects also fire their own `selected` and `deselected` events.
+`e` is the mouse event, and is undefined when the selection was changed by code.
+
 ### Events list
 
 There isn't an hand curated even list with descriptions and data passed in the argument.
