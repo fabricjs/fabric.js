@@ -130,13 +130,20 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
         ),
       );
 
+    // checking the whole text once avoids scanning the styles for every line
+    const hasTextBackground =
+      this.textBackgroundColor || this.styleHas('textBackgroundColor');
+
     // text and text-background
     for (let i = 0, len = this._textLines.length; i < len; i++) {
       lineOffset = this._getLineLeftOffset(i);
       if (this.direction === 'rtl') {
         lineOffset += this.width;
       }
-      if (this.textBackgroundColor || this.styleHas('textBackgroundColor', i)) {
+      if (
+        hasTextBackground &&
+        (this.textBackgroundColor || this.styleHas('textBackgroundColor', i))
+      ) {
         this._setSVGTextLineBg(
           textBgRects,
           i,
