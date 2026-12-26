@@ -174,5 +174,21 @@ You can add and delete controls globally on all objects, this means that every o
 **There is no way to edit a single object at this point** without swapping the control set entirely.
 You can have premade controlsets that you swap depending on your needs.
 
+`Textbox` has its own `createControls`, because its side controls change the width instead of the scale.
+If you change `InteractiveFabricObject.createControls`, `Textbox` does not follow. To have a control on every object, add it to both:
+
+```js
+const { createObjectDefaultControls, createTextboxDefaultControls } = fabric.controlsUtils;
+
+fabric.InteractiveFabricObject.createControls = () => ({
+  controls: { ...createObjectDefaultControls(), mySpecialControl },
+});
+fabric.Textbox.createControls = () => ({
+  controls: { ...createTextboxDefaultControls(), mySpecialControl },
+});
+```
+
+Controls set in `InteractiveFabricObject.ownDefaults` are used by `Textbox` too, but they replace the ones that change its width.
+
 You can also create your own entirely custom controls, for more information look the example here:
 
