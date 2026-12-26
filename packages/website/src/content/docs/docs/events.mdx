@@ -118,6 +118,26 @@ There isn't an hand curated even list with descriptions and data passed in the a
 One way to get to know the events is to look at the event demo here: [Events inspector](/demos/events-inspector/) or to use a type enabled ide and look at 
 auto completion for the on method.
 
+### Dropping on the canvas
+
+The canvas fires `drop:before`, `drop` and `drop:after`, but the browser does not send a drop to an element that did not accept the drag first.
+This is the same as in plain HTML. To accept it, prevent the default action of `dragover`:
+
+```ts
+canvas.on('dragover', ({ e }) => {
+  e.preventDefault();
+});
+
+canvas.on('drop', ({ e, scenePoint }) => {
+  const text = e.dataTransfer?.getData('text/plain');
+  if (text) {
+    canvas.add(new FabricText(text, { left: scenePoint.x, top: scenePoint.y }));
+  }
+});
+```
+
+Without the `dragover` listener none of the drop events are fired. The exception is an editable text object like `IText` or `Textbox`, which accepts the drag and inserts the dropped text by itself.
+
 ### Custom events
 
 You can fire custom events by using the `fire` method and passing the event name and the data you want, or no data at all.
