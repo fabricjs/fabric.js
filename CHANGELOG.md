@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(polyline): refresh bounds when points change [#11288](https://github.com/fabricjs/fabric.js/pull/11288)
 - fix(types): omit left and top in Path.fromElement for exactOptionalPropertyTypes [#11291](https://github.com/fabricjs/fabric.js/pull/11291)
 - refactor(website): use scoped Fabric.js packages in docs and demos [#11282](https://github.com/fabricjs/fabric.js/pull/11282)
 - fix(Color): round RGB percentages without losing half-channel values [#11279](https://github.com/fabricjs/fabric.js/pull/11279)
