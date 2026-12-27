@@ -243,7 +243,14 @@ export class AligningGuidelines {
     });
   }
   beforeRender() {
-    this.canvas.clearContext(this.canvas.contextTop);
+    // Let the canvas clear these guides on the next render without
+    // erasing an active selection rectangle or a free drawing stroke.
+    if (
+      (!this.closeVLine && this.verticalLines.size) ||
+      (!this.closeHLine && this.horizontalLines.size)
+    ) {
+      this.canvas.contextTopDirty = true;
+    }
   }
   afterRender() {
     if (this.onlyDrawPoint) {
