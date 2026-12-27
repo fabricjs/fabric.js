@@ -1,8 +1,15 @@
 import { config } from '../config';
-import { iMatrix } from '../constants';
+import { ALIASING_LIMIT, iMatrix } from '../constants';
 import type { XY } from '../Point';
 import type { Abortable, TCrossOrigin, TMat2D, TSize } from '../typedefs';
-import { ifNaN } from '../util/internals/ifNaN';
+import type { FabricObject } from '../shapes/Object/FabricObject';
+import { isPath } from '../util/typeAssertions';
+import {
+  createTranslateMatrix,
+  invertTransform,
+  multiplyTransformMatrixArray,
+} from '../util/misc/matrix';
+import { getSvgPaintId, matrixToSVG } from '../util/misc/svgExport';
 import { uid } from '../util/internals/uid';
 import { loadImage } from '../util/misc/objectEnlive';
 import { pick } from '../util/misc/pick';
@@ -193,29 +200,61 @@ export class Pattern {
   }
 
   /* _TO_SVG_START_ */
-  /**
-   * Returns SVG representation of a pattern
-   */
-  toSVG({ width, height }: TSize): string {
-    const { source: patternSource, repeat, id } = this;
-    const patternOffsetX = ifNaN(this.offsetX / width, 0);
-    const patternOffsetY = ifNaN(this.offsetY / height, 0);
-    const patternWidth =
-      repeat === 'repeat-y' || repeat === 'no-repeat'
-        ? 1 + Math.abs(patternOffsetX || 0)
-        : ifNaN((patternSource as HTMLImageElement).width / width, 0);
-    const patternHeight =
-      repeat === 'repeat-x' || repeat === 'no-repeat'
-        ? 1 + Math.abs(patternOffsetY || 0)
-        : ifNaN((patternSource as HTMLImageElement).height / height, 0);
+  /** Export the tile in the same centered coordinate system as canvas paint. */
+  toSVG(
+    object: TSize | FabricObject,
+    options: { viewportTransform?: TMat2D; owner?: TSize } = {},
+  ): string {
+    const { width, height } = object;
+    const target = 'getObjectScaling' in object ? object : undefined;
+    const id = getSvgPaintId(this, target ?? options.owner);
+    const tile = this.source as HTMLImageElement;
+    const transform = multiplyTransformMatrixArray([
+      createTranslateMatrix(-width / 2, -height / 2),
+      options.viewportTransform,
+      createTranslateMatrix(this.offsetX, this.offsetY),
+      this.patternTransform,
+    ]);
+    const inverse = invertTransform(transform);
+    if (!inverse.every(Number.isFinite)) {
+      return `<pattern id="${id}" width="0" height="0"/>\n`;
+    }
 
+    let { width: patternWidth, height: patternHeight } = tile;
+    if (this.repeat !== 'repeat') {
+      const [a, b, c, d, cx, cy] = inverse;
+      const stroke = target?.stroke === this ? target.strokeWidth : 0;
+      const { x, y } = target?.strokeUniform
+        ? target.getObjectScaling()
+        : { x: 1, y: 1 };
+      const halfWidth = (width + stroke / x) / 2;
+      const halfHeight = (height + stroke / y) / 2;
+
+      // Project the painted bounds onto each tile axis. Keep the adjacent
+      // copies outside [center - radius, center + radius].
+      const period = (length: number, center: number, u: number, v: number) => {
+        const radius = Math.abs(u) * halfWidth + Math.abs(v) * halfHeight;
+        return (
+          Math.max(length, center + radius, length - center + radius) +
+          ALIASING_LIMIT
+        );
+      };
+      if (this.repeat !== 'repeat-x') {
+        patternWidth = period(tile.width, cx, a, c);
+      }
+      if (this.repeat !== 'repeat-y') {
+        patternHeight = period(tile.height, cy, b, d);
+      }
+    }
+
+    // Paths retain their original coordinates in SVG.
+    if (isPath(target)) {
+      transform[4] += target.pathOffset.x;
+      transform[5] += target.pathOffset.y;
+    }
     return [
-      `<pattern id="SVGID_${escapeXml(id)}" x="${patternOffsetX}" y="${patternOffsetY}" width="${patternWidth}" height="${patternHeight}">`,
-      `<image x="0" y="0" width="${
-        (patternSource as HTMLImageElement).width
-      }" height="${
-        (patternSource as HTMLImageElement).height
-      }" xlink:href="${escapeXml(this.sourceToString())}"></image>`,
+      `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${patternWidth}" height="${patternHeight}" patternTransform="${matrixToSVG(transform)}">`,
+      `<image x="0" y="0" width="${tile.width}" height="${tile.height}" xlink:href="${escapeXml(this.sourceToString())}"></image>`,
       `</pattern>`,
       '',
     ].join('\n');

@@ -950,9 +950,8 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
         );
     }
     this._setCursorFromEvent(e, target);
-    this._handleEvent(e, 'up');
+    this._handleEvent(e, 'up', { transform });
     this._groupSelector = null;
-    this._currentTransform = null;
     // reset the target information about which corner is selected
     target && (target.__corner = undefined);
     if (shouldRender) {
@@ -996,7 +995,7 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
       subTargets,
       ...getEventPoints(this, e),
       transform: this._currentTransform,
-      ...(eventType === 'down:before' || eventType === 'down' ? extraData : {}),
+      ...extraData,
     } as CanvasEvents[`mouse:${T}`];
     if (eventType === 'up:before' || eventType === 'up') {
       (options as CanvasEvents[`mouse:up`]).isClick = this._isClick;
