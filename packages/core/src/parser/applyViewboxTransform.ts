@@ -130,6 +130,8 @@ export function applyViewboxTransform(
     scaleY === 1 &&
     minX === 0 &&
     minY === 0 &&
+    widthDiff === 0 &&
+    heightDiff === 0 &&
     x === 0 &&
     y === 0
   ) {
