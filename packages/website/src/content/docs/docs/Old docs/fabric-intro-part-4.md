@@ -166,31 +166,21 @@ One of the unique aspects of Fabric, is that it can work not just on a client, i
 
 Let's take a look at how to set up Node environment and start Fabric.
 
-First, you need to install [Node.js](http://nodejs.org), if you haven't yet. There are few ways to install Node, depending on a platform. You can follow [these instructions](http://howtonode.org/how-to-install-nodejs) or [these](https://github.com/joyent/node/wiki/Installation).
+Install [Node.js](https://nodejs.org/) 20 or later and the Node.js package for Fabric.
+It includes the dependencies for rendering on the server.
 
-Once Node is installed, we need to install [node-canvas](https://github.com/LearnBoost/node-canvas) library. node-canvas is a Canvas implementation for NodeJS. It relies on [Cairo](http://cairographics.org/) — 2D graphics library which can be run on Mac, Linux, or Windows. node-canvas has dedicated [installation instructions](https://github.com/LearnBoost/node-canvas/wiki) depending on your platform of choice.
-
-Since Fabric runs on top of Node, it comes as an NPM package. So the next step is to install NPM. You can find installation instructions in its [github repo](https://github.com/isaacs/npm).
-
-The final step is to install [Fabric package](https://npmjs.org/package/fabric), using NPM. This is done simply by running `npm install fabric` (or `npm install -g fabric` to install package globally).
-
-If we run node console now, we should have both node-canvas and Fabric available for use:
-
-```js
-\> node
-...
-> typeof require('canvas'); // "function"
-> typeof require('fabric'); // "object"
+```sh
+npm install @fabricjs/node@7.5.0-beta.2
 ```
 
-Now that everything is ready, we can try a simple "hello world" test. Let's create a helloworld.js file:
-```js
-var fs = require('fs'),
-    fabric = require('fabric').fabric,
-    out = fs.createWriteStream(\_\_dirname + '/helloworld.png');
+Create `helloworld.mjs` and run it with `node helloworld.mjs`:
 
-var canvas = new fabric.StaticCanvas(null, { width: 200, height: 200 });
-var text = new fabric.Text('Hello world', {
+```js
+import { createWriteStream } from 'node:fs';
+import * as fabric from '@fabricjs/node';
+
+const canvas = new fabric.StaticCanvas(undefined, { width: 200, height: 200 });
+const text = new fabric.FabricText('Hello world', {
   left: 100,
   top: 100,
   fill: '#f55',
@@ -199,54 +189,41 @@ var text = new fabric.Text('Hello world', {
 canvas.add(text);
 canvas.renderAll();
 
-var stream = canvas.createPNGStream();
-stream.on('data', function(chunk) {
-  out.write(chunk);
-});
+canvas.createPNGStream().pipe(createWriteStream('helloworld.png'));
 ```
-and then run it as `node helloworld.js`. Opening helloworld.png reveals this:
+Opening helloworld.png reveals this:
 
 ![](/article_assets/4_11.png)
 
 So what's going on here? Let's go over important parts of this code.
 
-First, we're including Fabric itself (`fabric = require('fabric').fabric`). Then, we create the good old Fabric canvas.
-
-Then there's familiar-looking object creation (`new fabric.Text()`) and canvas addition (`canvas.add(text)`).
-
-All of this simply creates Fabric canvas and renders text object onto it. Now, how to create an image of whatever is rendered on canvas? Using `createPNGStream` method available right on the canvas instance. `createPNGStream` returns Node's [stream object](http://nodejs.org/api/stream.html), and can then be output into an image file using `on('data')`, and writing into the stream corresponding to an image file (`fs.createWriteStream()`).
-
-`fabric.Canvas#createPNGStream` is one of the methods specific to Node. Everything else works the same — you can still create objects as you usually would, add them on canvas, modify, render, and so on.
+We import Fabric from `@fabricjs/node`, create a canvas and add a text object.
+The Node.js version of `StaticCanvas` provides `createPNGStream()`, which returns a
+[readable stream](https://nodejs.org/api/stream.html) that we can pipe into a file.
 
 #### Node server and Fabric
 
-As an example, let's create a simple Node server that will listen to incoming requests with Fabric data in JSON format, and output an image of that data. The entire script is only 25 lines long!
+For a local example, start a server that accepts Fabric JSON and sends back a PNG.
+Only use trusted data in this example.
+
 ```js
-var fabric = require('fabric').fabric, // or import { fabric } from 'fabric';
-    http = require('http'),
-    url = require('url'),
-    PORT = 8124;
+import { createServer } from 'node:http';
+import * as fabric from '@fabricjs/node';
 
-var server = http.createServer(function (request, response) {
-  var params = url.parse(request.url, true);
-  var canvas = new fabric.StaticCanvas(null, { width: 200, height: 200 });
-
-  response.writeHead(200, { 'Content-Type': 'image/png' });
-
-  canvas.loadFromJSON(params.query.data, function() {
+createServer(async (request, response) => {
+  const { searchParams } = new URL(request.url, 'http://localhost');
+  const canvas = new fabric.StaticCanvas(undefined, { width: 200, height: 200 });
+  try {
+    const data = searchParams.get('data');
+    if (!data) return response.writeHead(400).end();
+    await canvas.loadFromJSON(data);
     canvas.renderAll();
-
-    var stream = canvas.createPNGStream();
-    stream.on('data', function(chunk) {
-      response.write(chunk);
-    });
-    stream.on('end', function() {
-      response.end();
-    });
-  });
-});
-
-server.listen(PORT);
+    response.setHeader('Content-Type', 'image/png');
+    canvas.createPNGStream().pipe(response);
+  } catch {
+    response.writeHead(400).end();
+  }
+}).listen(8124, '127.0.0.1');
 ```
 Most of the code in this snippet should be already familiar. The gist of it is inside server response. We're creating Fabric canvas, loading JSON data onto it, rendering it, and streaming final result as server response.
 
@@ -268,34 +245,37 @@ As you can see, working with Fabric on a server is very easy and straightforward
 
 Before we can use custom fonts in Fabric we need to load them first. In the browser (client-side) the most common way to load fonts is by using the [CSS3 @font-face rule](http://www.w3.org/TR/css3-fonts/#font-face-rule). In Fabric on Node (server-side) we can utilize the node-canvas **Font API**, which makes loading fonts a walk in the park.
 
-The example below demonstrates how to load and use custom fonts. Save it to customfont.js and make sure the paths to the font files are correct. In this example we use [Ubuntu](http://www.google.com/fonts/specimen/Ubuntu) as our custom font.
-```js
-  var fs = require('fs'),
-      fabric = require('fabric').fabric; // or import { fabric } from 'fabric';
+Install `canvas` as a direct dependency with `npm install canvas` to use its font API.
+Save this example as `customfont.mjs` and adjust the font paths to match your files.
 
-  fabric.nodeCanvas.registerFont(\_\_dirname + '/test/fixtures/Ubuntu-Regular.ttf', {
+```js
+  import { createWriteStream } from 'node:fs';
+  import { registerFont } from 'canvas';
+  import * as fabric from '@fabricjs/node';
+
+  registerFont('./test/fixtures/Ubuntu-Regular.ttf', {
     family: 'Ubuntu', weight: 'regular', style: 'normal'
   });
-  fabric.nodeCanvas.registerFont(\_\_dirname + '/test/fixtures/Ubuntu-Bold.ttf', {
+  registerFont('./test/fixtures/Ubuntu-Bold.ttf', {
     family: 'Ubuntu', weight: 'bold', style: 'normal'
   });
-  fabric.nodeCanvas.registerFont(\_\_dirname + '/test/fixtures/Ubuntu-Italic.ttf', {
+  registerFont('./test/fixtures/Ubuntu-Italic.ttf', {
     family: 'Ubuntu', weight: 'regular', style: 'italic'
   });
-  fabric.nodeCanvas.registerFont(\_\_dirname + '/test/fixtures/Ubuntu-BoldItalic.ttf', {
+  registerFont('./test/fixtures/Ubuntu-BoldItalic.ttf', {
     family: 'Ubuntu', weight: 'bold', style: 'italic'
   });
 
-  var canvas = new fabric.StaticCanvas(null, { width: 300, height: 250 });
+  const canvas = new fabric.StaticCanvas(undefined, { width: 300, height: 250 });
 
-  var text = new fabric.Text('regular', {
+  let text = new fabric.FabricText('regular', {
       left: 0,
       top: 50,
       fontFamily: 'Ubuntu'
   });
   canvas.add(text);
 
-  text = new fabric.Text('bold', {
+  text = new fabric.FabricText('bold', {
       left: 0,
       top: 100,
       fontFamily: 'Ubuntu',
@@ -303,7 +283,7 @@ The example below demonstrates how to load and use custom fonts. Save it to cust
   });
   canvas.add(text);
 
-  text = new fabric.Text('italic', {
+  text = new fabric.FabricText('italic', {
       left: 0,
       top: 150,
       fontFamily: 'Ubuntu',
@@ -311,7 +291,7 @@ The example below demonstrates how to load and use custom fonts. Save it to cust
   });
   canvas.add(text);
 
-  text = new fabric.Text('bold italic', {
+  text = new fabric.FabricText('bold italic', {
       left: 0,
       top: 200,
       fontFamily: 'Ubuntu',
@@ -320,19 +300,15 @@ The example below demonstrates how to load and use custom fonts. Save it to cust
   });
   canvas.add(text);
   canvas.renderAll();
-  var out = fs.createWriteStream(\_\_dirname + '/customfont.png');
-  var stream = canvas.createPNGStream();
-  stream.on('data', function(chunk) {
-      out.write(chunk);
-  });
+  canvas.createPNGStream().pipe(createWriteStream('customfont.png'));
 ```
-Running the example with `node customfont.js` creates an image (customfont.png) that looks like this:
+Running the example with `node customfont.mjs` creates an image (customfont.png) that looks like this:
 
 ![Custom fonts](/article_assets/4_16.png)
 
-Lets have a closer look at what's happening. On fabric.nodeCanvas is exposed the node-canvas library required from JSDOM to interface the node-canvas with the HTMLCanvas Api. For each font file we want to use we need to register the file with `fabric.nodeCanvas.registerFont()` by passing the font file _path_ and an object that specifies the font properties. Remember that this has to happen before creating the Canvas itself.
+Call `registerFont()` with the file path and font properties for each face before creating the canvas.
 
-Now we can use our font by setting the **fontFamily** property of `fabric.Text` objects to the font name. In combination with the **fontWeight** and **fontStyle** properties we are able to apply the font faces we've added. See [Part 2 (Text)](/fabric-intro-part-2/#text) for more info on these properties.  
+Now we can use our font by setting the **fontFamily** property of `fabric.FabricText` objects to the font name. In combination with the **fontWeight** and **fontStyle** properties we are able to apply the font faces we've added. See [Part 2 (Text)](/fabric-intro-part-2/#text) for more info on these properties.
 Note that the example shows how to use custom fonts when creating new text objects, but this also applies to text objects loaded via JSON.
 
 And so this brings us to the end of the 4-part series on Fabric. I hope you're now equiped with enough knowledge to create something interesting, cool, useful, funny, challenging, exciting!

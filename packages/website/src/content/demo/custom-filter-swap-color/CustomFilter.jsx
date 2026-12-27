@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import * as fabric from 'fabric';
+import * as fabric from '@fabricjs/browser';
 import { SwapColor } from './colorSwapFilter';
 
 export const InputEventAttacher = () => {
