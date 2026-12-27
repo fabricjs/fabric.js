@@ -23,9 +23,9 @@ myRect.toObject(['name', 'id']);
 To make this nicer you have to use the Typescript feature for interfaces and a custom property hook in the object class
 
 ```ts
-import { FabricObject } from 'fabric';
+import { FabricObject } from '@fabricjs/browser';
 
-declare module "fabric" {
+declare module '@fabricjs/browser' {
   // to have the properties recognized on the instance and in the constructor
   interface FabricObject {
     id?: string;
@@ -53,21 +53,22 @@ This change will make the types work correctly:
 In general it makes things simpler if you can stick to external utility functions, but in the cases in which you want to attach a specific method to the prototype of different classes, you have to do modify the interface again:
 
 ```ts
-// declare the methods for typescript
-declare module "fabric" {
+import { FabricText, Rect } from '@fabricjs/browser';
+
+declare module '@fabricjs/browser' {
   // to have the properties recognized on the instance and in the constructor
   interface Rect {
     getText: () => string;
   }
   // to have the properties typed in the exported object
-  interface Text {
+  interface FabricText {
     getText: () => string;
   }
 }
 
 // then add the methods to the classes:
 Rect.prototype.getText = function() { return 'none'; }
-Text.prototype.getText = function() { return this.text; }
+FabricText.prototype.getText = function() { return this.text; }
 ```
 
 ### Custom events
@@ -80,7 +81,14 @@ Subclassing is easier but is not always possible.
 If you want to subclass leaf nodes like `Rect`, `Textbox`, `IText`, `Path`, that is possible and easy
 
 ```ts
-import { classRegistry, SerializedPathProps } from 'fabric';
+import {
+  classRegistry,
+  Path,
+  type ObjectEvents,
+  type PathProps,
+  type SerializedPathProps,
+  type TOptions,
+} from '@fabricjs/browser';
 
 interface UniquePathPlusProps {
   id?: string;
@@ -91,23 +99,18 @@ export interface SerializedPathPlusProps
   extends SerializedPathProps,
     UniquePathPlusProps {}
 
-export interface PathPlusProps extends SerializedPathProps, UniqueRectProps {}
+export interface PathPlusProps extends PathProps, UniquePathPlusProps {}
 
 export class PathPlus<
   Props extends TOptions<PathPlusProps> = Partial<PathPlusProps>,
   SProps extends SerializedPathPlusProps = SerializedPathPlusProps,
   EventSpec extends ObjectEvents = ObjectEvents,
-> extend Path<Props, SProps, EventSpec> {
-  static type: 'path' // if you want it to override Path completely
+> extends Path<Props, SProps, EventSpec> {
+  static type = 'path' // if you want it to override Path completely
   declare id?: string;
   declare name?: string;
 
-  toObject<
-    T extends Omit<Props & TClassProperties<this>, keyof SProps>,
-    K extends keyof T = never,
-  >(propertiesToInclude: K[] = []): Pick<T, K> & SProps {
-    return super.toObject([...propertiesToInclude, 'id', 'name']);
-  }
+  static customProperties = ['id', 'name'];
 }
 
 // to make possible restoring from serialization

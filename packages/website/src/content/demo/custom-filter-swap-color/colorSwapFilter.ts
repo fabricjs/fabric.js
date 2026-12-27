@@ -1,4 +1,4 @@
-import { filters, Color, type T2DPipelineState } from 'fabric';
+import { filters, Color, type T2DPipelineState } from '@fabricjs/browser';
 
 type SwapColorOwnProps = {
   colorSource: string;
