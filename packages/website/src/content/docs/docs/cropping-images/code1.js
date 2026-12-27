@@ -2,7 +2,7 @@ const canvas = new fabric.Canvas(canvasEl, {
   backgroundColor: '#f5f5f5',
 });
 
-//   import { enterCropMode } from 'fabric/extensions';
+//   import { enterCropMode } from '@fabricjs/cropping-controls';
 const { enterCropMode } = extensions;
 
 fabric.FabricImage.fromURL('/assets/dragon.jpg').then((image) => {
