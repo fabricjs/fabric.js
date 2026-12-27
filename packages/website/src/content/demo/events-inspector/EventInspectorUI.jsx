@@ -7,7 +7,7 @@ import {
   eventGroups,
   EventGroupCheckbox,
 } from './demoComponents';
-import * as fabric from 'fabric';
+import * as fabric from '@fabricjs/browser';
 import './index.css';
 
 // old html demo converted to a component with MINIMAL react adapatation.
