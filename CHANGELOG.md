@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(filters): reallocate mismatched WebGL target textures after Resize [#11297](https://github.com/fabricjs/fabric.js/pull/11297)
+- fix(Observable): dispose once handler before invoking it [#11295](https://github.com/fabricjs/fabric.js/pull/11295)
 - fix(text): skip `initDimensions` in `set` when a `textLayoutProperty` value did not change [#11029](https://github.com/fabricjs/fabric.js/pull/11029)
 - fix(polyline): refresh bounds when points change [#11288](https://github.com/fabricjs/fabric.js/pull/11288)
 - fix(types): omit left and top in Path.fromElement for exactOptionalPropertyTypes [#11291](https://github.com/fabricjs/fabric.js/pull/11291)
