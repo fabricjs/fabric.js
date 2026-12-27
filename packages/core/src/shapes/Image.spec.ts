@@ -17,6 +17,7 @@ import {
 } from '../../../../fabric';
 import { removeTransformMatrixForSvgParsing } from '../util';
 import * as FilterBackend from '../filters/FilterBackend';
+import { Canvas2dFilterBackend } from '../filters/Canvas2dFilterBackend';
 import { FabricError } from '../util/internals/console';
 import TestImageGif from '../../../../test/fixtures/test_image.gif';
 import { isJSDOM } from '../../../../vitest.extend';
@@ -782,6 +783,66 @@ describe('FabricImage', () => {
     // @ts-expect-error -- protected prop
     expect(image._lastScaleY, 'lastScale Y is reset').toBe(1);
     expect(image._needsResize(), 'resizing is needed again').toBe(true);
+  });
+
+  it('clears stale pixels when filtering into a same-sized canvas', () => {
+    const source = getFabricDocument().createElement('canvas');
+    source.width = source.height = 1;
+    const image = new FabricImage(source);
+    image.filters = [new Contrast({ contrast: 0.5 })];
+    image.applyFilters();
+    const ctx = image._filteredEl!.getContext('2d')!;
+    ctx.fillRect(0, 0, 1, 1);
+
+    image.applyFilters();
+
+    expect(ctx.getImageData(0, 0, 1, 1).data[3]).toBe(0);
+  });
+
+  it('keeps the whole image when reapplying and removing Resize on the 2D backend', () => {
+    const source = getFabricDocument().createElement('canvas');
+    source.width = 4;
+    source.height = 4;
+    const sourceCtx = source.getContext('2d')!;
+    sourceCtx.fillStyle = 'rgb(255, 0, 0)';
+    sourceCtx.fillRect(0, 0, 4, 4);
+    const image = new FabricImage(source);
+    image.filters = [new Resize({ scaleX: 0.5, scaleY: 0.5 })];
+
+    const readPixels = () => {
+      const el = image.getElement() as HTMLCanvasElement;
+      return Array.from(
+        el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data,
+      );
+    };
+
+    const backend = FilterBackend.getFilterBackend();
+    FilterBackend.setFilterBackend(new Canvas2dFilterBackend());
+    try {
+      image.applyFilters();
+      const firstPass = readPixels();
+      expect(firstPass, 'first pass is opaque red').toEqual(
+        Array(4).fill([255, 0, 0, 255]).flat(),
+      );
+
+      const clear = vi.spyOn(image._filteredEl!.getContext('2d')!, 'clearRect');
+      image.applyFilters();
+      expect(clear).not.toHaveBeenCalled();
+      expect(image.getElement().width, 'still resized').toBe(2);
+      expect(image.getElement().height, 'still resized').toBe(2);
+      expect(readPixels(), 'second pass matches the first').toEqual(firstPass);
+      expect(image).toMatchObject({
+        _filterScalingX: 0.5,
+        _filterScalingY: 0.5,
+      });
+
+      image.filters = [new Contrast({ contrast: 0.5 })];
+      image.applyFilters();
+      expect(image.getElement()).toMatchObject({ width: 4, height: 4 });
+      expect(image).toMatchObject({ _filterScalingX: 1, _filterScalingY: 1 });
+    } finally {
+      FilterBackend.setFilterBackend(backend);
+    }
   });
 
   it('apply filters set the image dirty and also the group', async () => {

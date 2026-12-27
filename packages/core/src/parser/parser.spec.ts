@@ -14,6 +14,7 @@ import { parseFontDeclaration } from './parseFontDeclaration';
 import { parsePointsAttribute } from './parsePointsAttribute';
 import { parseTransformAttribute } from './parseTransformAttribute';
 import { getCSSRules } from './getCSSRules';
+import { recursivelyParseGradientsXlink } from './recursivelyParseGradientsXlink';
 import { createSVGElement } from '../../../../test/utils';
 
 const IMAGE_DATA_URL =
@@ -445,6 +446,61 @@ describe('fabric.Parser', () => {
     // href -> xlink:href chain brings both gradientUnits and stops
     expect(chained.gradientUnits).toBe('pixels');
     expect(chained.colorStops).toHaveLength(2);
+  });
+
+  it('discards repeated gradient links and retains local attributes', () => {
+    const gradient = createSVGElement('linearGradient', { href: '#template' });
+    const template = createSVGElement('linearGradient', {
+      href: '#details',
+      x1: 12,
+    });
+    const details = createSVGElement('linearGradient', {
+      href: '#fallback',
+      y1: 25,
+    });
+    const references = [template, details, template].values();
+    recursivelyParseGradientsXlink(
+      { getElementById: () => references.next().value ?? null },
+      gradient,
+    );
+
+    expect(
+      [gradient, template, details].map((el) => el.getAttribute('href')),
+    ).toEqual([null, null, null]);
+    expect(gradient.getAttribute('x1')).toBe('12');
+    expect(gradient.getAttribute('y1')).toBeNull();
+    expect(template.getAttribute('y1')).toBeNull();
+    expect(details.getAttribute('y1')).toBe('25');
+  });
+
+  it('keeps local gradient data when a template is missing', async () => {
+    const { objects, allElements } = await loadSVGFromString(`
+      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <defs>
+          <linearGradient id="stops" href="#missing-units">
+            <stop offset="0" stop-color="red"/>
+          </linearGradient>
+          <linearGradient id="units" xlink:href="#missing-stops" gradientUnits="userSpaceOnUse"/>
+          <linearGradient id="copy" href="#stops"/>
+        </defs>
+        <rect width="10" height="10" fill="url(#stops)"/>
+        <rect width="10" height="10" fill="url(#units)"/>
+        <rect width="10" height="10" fill="url(#copy)"/>
+      </svg>
+    `);
+
+    const [stops, units, copy] = objects.map(
+      (object) => object!.fill as Gradient<'linear'>,
+    );
+    expect(stops.gradientUnits).toBe('percentage');
+    expect(stops.colorStops).toHaveLength(1);
+    expect(units.gradientUnits).toBe('pixels');
+    expect(units.colorStops).toHaveLength(0);
+    expect(copy.colorStops).toEqual(stops.colorStops);
+    for (const element of allElements) {
+      expect(element.hasAttribute('href')).toBe(false);
+      expect(element.hasAttribute('xlink:href')).toBe(false);
+    }
   });
 
   it('parseSVGFromString with xlink:href', async () => {

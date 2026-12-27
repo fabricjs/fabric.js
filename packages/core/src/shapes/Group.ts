@@ -6,15 +6,12 @@ import type {
   TOptions,
   Abortable,
 } from '../typedefs';
-import {
-  invertTransform,
-  multiplyTransformMatrices,
-} from '../util/misc/matrix';
+import { invertTransform } from '../util/misc/matrix';
 import {
   enlivenObjectEnlivables,
   enlivenObjects,
 } from '../util/misc/objectEnlive';
-import { applyTransformToObject } from '../util/misc/objectTransforms';
+import { applyGroupTransform } from '../util/misc/applyGroupTransform';
 import { FabricObject } from './Object/FabricObject';
 import { Rect } from './Rect';
 import { classRegistry } from '../ClassRegistry';
@@ -86,8 +83,10 @@ export class Group
   implements GroupProps
 {
   /**
-   * Used to optimize performance
-   * set to `false` if you don't need contained objects to be targets of events
+   * Whether to include children under the pointer in the event's `subTargets`.
+   * When `false` (the default), the group only updates coordinates for the active child.
+   * After enabling `subTargetCheck` at runtime, call `group.setCoords()` to
+   * refresh the children's coordinates before the next hit test.
    * @type boolean
    */
   declare subTargetCheck: boolean;
@@ -377,29 +376,21 @@ export class Group
    */
   _enterGroup(object: FabricObject, removeParentTransform?: boolean) {
     if (removeParentTransform) {
-      // can this be converted to utils (sendObjectToPlane)?
-      applyTransformToObject(
-        object,
-        multiplyTransformMatrices(
-          invertTransform(this.calcTransformMatrix()),
-          object.calcTransformMatrix(),
-        ),
-      );
+      applyGroupTransform(object, invertTransform(this.calcTransformMatrix()));
     }
-    this._shouldSetNestedCoords() && object.setCoords();
     object._set('group', this);
     object._set('canvas', this.canvas);
     this._watchObject(true, object);
-    const activeObject =
-      this.canvas &&
-      this.canvas.getActiveObject &&
-      this.canvas.getActiveObject();
+    const activeObject = this.canvas?.getActiveObject?.();
     // if we are adding the activeObject in a group
     if (
       activeObject &&
       (activeObject === object || object.isDescendantOf(activeObject))
     ) {
       this._activeObjects.push(object);
+    }
+    if (this._shouldSetNestedCoords() || activeObject === object) {
+      object.setCoords();
     }
   }
 
@@ -426,13 +417,7 @@ export class Group
   _exitGroup(object: FabricObject, removeParentTransform?: boolean) {
     object._set('group', undefined);
     if (!removeParentTransform) {
-      applyTransformToObject(
-        object,
-        multiplyTransformMatrices(
-          this.calcTransformMatrix(),
-          object.calcTransformMatrix(),
-        ),
-      );
+      applyGroupTransform(object, this.calcTransformMatrix());
       object.setCoords();
     }
     this._watchObject(false, object);
@@ -513,13 +498,18 @@ export class Group
   }
 
   /**
+   * Updates the coordinates of the group and its active child, or all children
+   * when `subTargetCheck` is enabled.
    * @override
-   * @return {Boolean}
    */
   setCoords() {
     super.setCoords();
-    this._shouldSetNestedCoords() &&
+    const activeObject = this.canvas?.getActiveObject?.();
+    if (this._shouldSetNestedCoords()) {
       this.forEachObject((object) => object.setCoords());
+    } else if (activeObject?.group === this) {
+      activeObject.setCoords();
+    }
   }
 
   triggerLayout(options: ImperativeLayoutOptions = {}) {

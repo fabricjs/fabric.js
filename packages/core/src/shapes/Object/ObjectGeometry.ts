@@ -6,7 +6,7 @@ import type {
   TOriginX,
   TOriginY,
 } from '../../typedefs';
-import { SCALE_X, SCALE_Y, iMatrix } from '../../constants';
+import { iMatrix } from '../../constants';
 import { Intersection } from '../../Intersection';
 import { Point } from '../../Point';
 import { makeBoundingBoxFromPoints } from '../../util/misc/boundingBoxFromPoints';
@@ -370,8 +370,7 @@ export class ObjectGeometry<EventSpec extends ObjectEvents = ObjectEvents>
    * @return {void}
    */
   scale(value: number): void {
-    this._set(SCALE_X, value);
-    this._set(SCALE_Y, value);
+    this.set({ scaleX: value, scaleY: value });
     this.setCoords();
   }
 

@@ -11,7 +11,7 @@ import type {
   TOptions,
 } from '../typedefs';
 import { uid } from '../util/internals/uid';
-import { createCanvasElementFor } from '../util/misc/dom';
+import { createCanvasElement } from '../util/misc/dom';
 import { findScaleToCover, findScaleToFit } from '../util/misc/findScaleTo';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
 import {
@@ -508,7 +508,7 @@ export class FabricImage<
       this._lastScaleY = scaleY;
       return;
     }
-    const canvasEl = createCanvasElementFor(elementToFilter);
+    const canvasEl = createCanvasElement();
     const { width, height } = elementToFilter;
     this._element = canvasEl;
     this._lastScaleX = filter.scaleX = scaleX;
@@ -554,21 +554,12 @@ export class FabricImage<
     if (this._element === this._originalElement) {
       // if the _element a reference to _originalElement
       // we need to create a new element to host the filtered pixels
-      const canvasEl = createCanvasElementFor({
-        width: sourceWidth,
-        height: sourceHeight,
-      });
+      const canvasEl = createCanvasElement();
       this._element = canvasEl;
       this._filteredEl = canvasEl;
     } else if (this._filteredEl) {
-      // if the _element is it own element,
-      // and we also have a _filteredEl, then we clean up _filteredEl
-      // and we assign it to _element.
-      // in this way we invalidate the eventual old resize filtered element
+      // Reuse the filter canvas and discard any subsequent resize result.
       this._element = this._filteredEl;
-      this._filteredEl
-        .getContext('2d')!
-        .clearRect(0, 0, sourceWidth, sourceHeight);
       // we also need to resize again at next renderAll, so remove saved _lastScaleX/Y
       this._lastScaleX = 1;
       this._lastScaleY = 1;
@@ -581,14 +572,8 @@ export class FabricImage<
       this._element as HTMLCanvasElement,
       this.cacheKey,
     );
-    if (
-      this._originalElement.width !== this._element.width ||
-      this._originalElement.height !== this._element.height
-    ) {
-      this._filterScalingX = this._element.width / this._originalElement.width;
-      this._filterScalingY =
-        this._element.height / this._originalElement.height;
-    }
+    this._filterScalingX = this._element.width / this._originalElement.width;
+    this._filterScalingY = this._element.height / this._originalElement.height;
   }
 
   /**
