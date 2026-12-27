@@ -763,6 +763,17 @@ describe('FabricText', () => {
     expect(obj.styles, 'empty style object has been removed').toEqual([]);
   });
 
+  it('text toObject starts a new range for custom styles after a gap', () => {
+    const text = new FabricText('xxx');
+    text.setSelectionStyles({ custom: 'a' }, 0, 1);
+    text.setSelectionStyles({ custom: 'b' }, 2, 3);
+
+    expect(text.toObject().styles).toEqual([
+      { start: 0, end: 1, style: { custom: 'a' } },
+      { start: 2, end: 3, style: { custom: 'b' } },
+    ]);
+  });
+
   it('text toObject can handle style objects with only a textBackgroundColor property', () => {
     const text = new FabricText('xxx');
 

@@ -1,8 +1,15 @@
 import { Polyline } from './Polyline';
 import { Point } from '../Point';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ActiveSelection } from './ActiveSelection';
+import { Polygon } from './Polygon';
+import { Rect } from './Rect';
 import { FabricObject } from './Object/FabricObject';
+import {
+  createTranslateMatrix,
+  multiplyTransformMatrices,
+} from '../util/misc/matrix';
 import {
   createReferenceObject,
   createSVGElement,
@@ -99,6 +106,26 @@ describe('Polyline', () => {
         strokeDiff: new Point(4, 4),
         strokeOffset: new Point(0, 4),
       });
+    });
+    it('recalculates exact bounds once when setting multiple properties', () => {
+      const polyline = new Polyline(points, {
+        exactBoundingBox: true,
+        strokeUniform: true,
+      });
+      const setDimensions = vi.spyOn(polyline, 'setDimensions');
+      const transform = { skewX: 10, skewY: 5, scaleX: 2, scaleY: 3 };
+
+      polyline.set(transform);
+      expect(setDimensions).toHaveBeenCalledTimes(1);
+      const { width, height, pathOffset } = polyline._calcDimensions();
+      expect(polyline).toMatchObject({ width, height, pathOffset });
+
+      polyline.set({ ...transform, angle: 30 });
+      expect(setDimensions).toHaveBeenCalledTimes(1);
+      polyline.set('skewY', 0);
+      expect(setDimensions).toHaveBeenCalledTimes(2);
+      polyline.scale(4);
+      expect(setDimensions).toHaveBeenCalledTimes(3);
     });
     it('returns dimensions of the polyline exactBounds and strokeWidth with skew', () => {
       const polyline = new Polyline(points, {
@@ -347,6 +374,51 @@ describe('Polyline', () => {
       top: 20,
     });
   });
+
+  it.each([
+    { Shape: Polygon, strokeUniform: true },
+    { Shape: Polyline, strokeUniform: false },
+  ])(
+    'preserves vertices across active selection with exact bounds and strokeUniform=$strokeUniform',
+    ({ Shape, strokeUniform }) => {
+      const poly = new Shape(points, {
+        left: 200,
+        top: 300,
+        originX: 'left',
+        originY: 'bottom',
+        flipX: true,
+        angle: 15,
+        scaleX: 2,
+        skewX: 10,
+        skewY: 10,
+        stroke: 'blue',
+        strokeWidth: 4,
+        strokeUniform,
+        exactBoundingBox: true,
+      });
+      const selection = new ActiveSelection([
+        new Rect({ width: 50, height: 50 }),
+      ]);
+      // Map the original vertices directly to the scene.
+      const vertexMatrix = () =>
+        multiplyTransformMatrices(
+          poly.calcTransformMatrix(),
+          createTranslateMatrix(-poly.pathOffset.x, -poly.pathOffset.y),
+        );
+
+      const initial = vertexMatrix();
+      selection.multiSelectAdd(poly);
+      expect(vertexMatrix()).toEqualRoundedMatrix(initial);
+
+      selection.set({ scaleX: 2, angle: 25 });
+      const selected = vertexMatrix();
+      selection.removeAll();
+      expect(vertexMatrix()).toEqualRoundedMatrix(selected);
+
+      const { width, height, pathOffset } = poly._calcDimensions();
+      expect(poly).toMatchObject({ width, height, pathOffset });
+    },
+  );
 });
 
 function getPoints() {

@@ -2,7 +2,7 @@
 
 Source for [fabricjs.com](https://fabricjs.com), built with [Astro](https://astro.build/) and [Starlight](https://starlight.astro.build/).
 
-This package lives inside the `fabric.js` monorepo and depends on the local `fabric` workspace build.
+This package lives inside the `fabric.js` monorepo and depends on the local `@fabricjs/browser` and extension package builds.
 
 ## Prerequisites
 

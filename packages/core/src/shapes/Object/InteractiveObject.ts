@@ -686,8 +686,9 @@ export class InteractiveFabricObject<
 
   /**
    * Override to customize Drag behavior
-   * Fired from {@link Canvas#_onMouseMove}
-   * @returns true in order for the window to start a drag session
+   * Called after mouse down to enable native dragging and on mouse move
+   * to allow the browser's default drag behavior.
+   * @returns true to allow a native drag session
    */
   shouldStartDragging(_e: TPointerEvent) {
     return false;

@@ -1,7 +1,8 @@
 import { iMatrix } from '../constants';
 import { parseTransformAttribute } from '../parser/parseTransformAttribute';
 import type { FabricObject } from '../shapes/Object/FabricObject';
-import type { TMat2D } from '../typedefs';
+import type { XY } from '../Point';
+import type { TMat2D, TSize } from '../typedefs';
 import { uid } from '../util/internals/uid';
 import { isSafeSvgStyleValue } from '../util/internals/svgExportCheck';
 import { pick } from '../util/misc/pick';
@@ -23,6 +24,13 @@ import { classRegistry } from '../ClassRegistry';
 import { Color } from '../color/Color';
 import { isPath } from '../util/typeAssertions';
 import { escapeXml } from '../util/lang_string';
+
+const addColorStops = (gradient: CanvasGradient, stops: ColorStop[]) => {
+  for (const { offset, color } of stops) {
+    gradient.addColorStop(offset, color);
+  }
+  return gradient;
+};
 
 /**
  * Gradient class
@@ -315,11 +323,84 @@ export class Gradient<
         ? ctx.createLinearGradient(x1, y1, x2, y2)
         : ctx.createRadialGradient(x1, y1, r1, x2, y2, r2);
 
-    this.colorStops.forEach(({ color, offset }) => {
-      gradient.addColorStop(offset, color);
-    });
+    return addColorStops(gradient, this.colorStops);
+  }
 
-    return gradient;
+  /**
+   * Translate the context for plain pixel gradients. For other transforms,
+   * map the gradient coordinates directly to keep the stroke width unchanged.
+   * Return null when the native gradient cannot represent the transform.
+   */
+  toLiveTransformed(
+    ctx: CanvasRenderingContext2D,
+    { width, height }: TSize,
+    scale?: XY,
+  ): CanvasGradient | null {
+    const sx = scale?.x ?? 1;
+    const sy = scale?.y ?? 1;
+    const percentage = this.gradientUnits === 'percentage';
+    const offsetX = this.offsetX - width / 2;
+    const offsetY = this.offsetY - height / 2;
+    if (!percentage && !this.gradientTransform && sx === 1 && sy === 1) {
+      const gradient = this.toLive(ctx);
+      ctx.translate(offsetX, offsetY);
+      return gradient;
+    }
+
+    const ux = percentage ? width * sx : sx;
+    const uy = percentage ? height * sy : sy;
+    const m = this.gradientTransform;
+    const a = m ? ux * m[0] : ux;
+    const b = m ? uy * m[1] : 0;
+    const c = m ? ux * m[2] : 0;
+    const d = m ? uy * m[3] : uy;
+    const e = offsetX * sx + (m ? ux * m[4] : 0);
+    const f = offsetY * sy + (m ? uy * m[5] : 0);
+    const { x1, y1, x2, y2, r1, r2 } = this.coords as GradientCoords<'radial'>;
+    const x = a * x1 + c * y1 + e;
+    const y = b * x1 + d * y1 + f;
+    let gradient: CanvasGradient;
+    if (this.type === 'linear') {
+      // Transform the gradient normal by A^-T to preserve colors under skew and unequal scales.
+      const vx = x2 - x1;
+      const vy = y2 - y1;
+      const lengthSq = vx * vx + vy * vy;
+      const det = a * d - b * c;
+      const nx = d * vx - b * vy;
+      const ny = a * vy - c * vx;
+      const factor = lengthSq ? (lengthSq * det) / (nx * nx + ny * ny) : 0;
+      if ((lengthSq && !det) || !Number.isFinite(factor)) {
+        return null;
+      }
+      gradient = ctx.createLinearGradient(
+        x,
+        y,
+        x + nx * factor,
+        y + ny * factor,
+      );
+    } else {
+      // Native radial gradients require perpendicular axes of equal length.
+      const xx = a * a + b * b;
+      const yy = c * c + d * d;
+      const tolerance = 1e-6 * Math.max(xx, yy);
+      if (
+        !tolerance ||
+        Math.abs(xx - yy) > tolerance ||
+        Math.abs(a * c + b * d) > tolerance
+      ) {
+        return null;
+      }
+      const radiusScale = Math.sqrt((xx + yy) / 2);
+      gradient = ctx.createRadialGradient(
+        x,
+        y,
+        r1 * radiusScale,
+        a * x2 + c * y2 + e,
+        b * x2 + d * y2 + f,
+        r2 * radiusScale,
+      );
+    }
+    return addColorStops(gradient, this.colorStops);
   }
 
   static async fromObject(
