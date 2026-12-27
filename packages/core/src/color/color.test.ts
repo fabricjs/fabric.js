@@ -155,6 +155,9 @@ describe('Color regex and conversion tests', () => {
   it('test toBlackWhite for colors', () => {
     const color1 = new Color('red');
     const color2 = new Color('333333');
+    expect(new Color([51, 51, 51, 0.5]).toBlackWhite(0).getSource()).toEqual([
+      255, 255, 255, 0.5,
+    ]);
     expect(color1.getSource().toString()).toBe([255, 0, 0, 1].toString());
     color1.toBlackWhite(1);
     expect(color1.getSource().toString()).toBe([255, 255, 255, 1].toString());
