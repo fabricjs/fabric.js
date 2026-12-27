@@ -292,7 +292,7 @@ export class Polyline<
       prop in options && this.get(prop) !== options[prop];
 
     const pointsChanged =
-      layoutProperties.includes('points') && changed('points');
+      changed('points') && layoutProperties.includes('points');
     const needsDims =
       this.initialized &&
       (layoutProperties.some(changed) ||
