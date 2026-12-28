@@ -422,10 +422,12 @@ export class FabricImage<
     if (this.stroke || this.strokeDashArray) {
       const origFill = this.fill;
       this.fill = null;
+      // a shadow on the parent already includes the stroke
+      const skipShadow = this._hasShadowOnParent();
       strokeSvg = [
         `\t<rect x="${x}" y="${y}" width="${escapeXml(this.width)}" height="${escapeXml(
           this.height,
-        )}" style="${this.getSvgStyles()}" />\n`,
+        )}" style="${this.getSvgStyles(skipShadow)}" />\n`,
       ];
       this.fill = origFill;
     }

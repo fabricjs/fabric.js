@@ -8,6 +8,7 @@ import { colorPropToSVG } from '../../util/misc/svgParsing';
 import { FILL, NONE, STROKE } from '../../constants';
 import type { FabricObject } from './FabricObject';
 import { isFiller } from '../../util/typeAssertions';
+import { invertTransform } from '../../util/misc/matrix';
 import { matrixToSVG } from '../../util/misc/svgExport';
 import { escapeXml } from '../../util/lang_string';
 
@@ -87,6 +88,24 @@ export class FabricObjectSVGExportMixin {
     return this.shadow
       ? `filter: url(#SVGID_${escapeXml(this.shadow.id)});`
       : '';
+  }
+
+  /**
+   * SVG applies the filter of an element before its clip-path. The shadow has
+   * to be on a parent of the clipped element or it would be clipped as well.
+   * Flat objects are left out: a filter hides a parent without width or height.
+   * @private
+   */
+  _hasShadowOnParent(this: FabricObjectSVGExportMixin & FabricObject): boolean {
+    const { clipPath, shadow, width, height } = this;
+    return !!(
+      clipPath &&
+      !clipPath.inverted &&
+      shadow &&
+      (shadow.offsetX || shadow.offsetY || shadow.blur) &&
+      width &&
+      height
+    );
   }
 
   /**
@@ -203,16 +222,20 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const styleInfo = noStyle ? '' : `style="${this.getSvgStyles()}" `;
-    const shadowInfo = withShadow ? `style="${this.getSvgFilter()}" ` : '';
     const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
+    const shadow = this.shadow;
+    const wrapWithShadow = this._hasShadowOnParent();
+    const styleInfo = noStyle
+      ? ''
+      : `style="${this.getSvgStyles(wrapWithShadow)}" `;
+    const shadowInfo =
+      withShadow && !wrapWithShadow ? `style="${this.getSvgFilter()}" ` : '';
     const vectorEffect = this.strokeUniform
       ? 'vector-effect="non-scaling-stroke" '
       : '';
     const absoluteClipPath = clipPath && clipPath.absolutePositioned;
     const stroke = this.stroke;
     const fill = this.fill;
-    const shadow = this.shadow;
     const markup = [];
     // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
@@ -223,12 +246,30 @@ export class FabricObjectSVGExportMixin {
         clipPath.clipPathId
       }" >\n${clipPath.toClipPathSVG(reviver)}</clipPath>\n`;
     }
+    if (wrapWithShadow) {
+      // the shadow is exported in the plane of the object
+      markup.push(
+        '<g ',
+        this.getSvgTransform(false),
+        `style="${this.getSvgFilter()}" `,
+        ' >\n',
+      );
+    }
     if (absoluteClipPath) {
-      markup.push('<g ', shadowInfo, this.getSvgCommons(), ' >\n');
+      markup.push(
+        '<g ',
+        // an absolute clip path has to stay out of the plane of the object
+        wrapWithShadow
+          ? `transform="matrix(${invertTransform(this.calcOwnMatrix()).join(' ')})" `
+          : '',
+        shadowInfo,
+        this.getSvgCommons(),
+        ' >\n',
+      );
     }
     markup.push(
       '<g ',
-      this.getSvgTransform(false),
+      wrapWithShadow && !absoluteClipPath ? '' : this.getSvgTransform(false),
       absoluteClipPath ? '' : shadowInfo + this.getSvgCommons(),
       ' >\n',
     );
@@ -255,6 +296,7 @@ export class FabricObjectSVGExportMixin {
     markup.push(objectMarkup.join(''));
     markup.push('</g>\n');
     absoluteClipPath && markup.push('</g>\n');
+    wrapWithShadow && markup.push('</g>\n');
     return reviver ? reviver(markup.join('')) : markup.join('');
   }
 
