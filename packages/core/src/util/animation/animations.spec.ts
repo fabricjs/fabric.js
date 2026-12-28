@@ -359,6 +359,7 @@ describe('animate', () => {
   it('animate multiple properties with callback', async () => {
     const object = new FabricObject({ left: 0, top: 0 });
 
+    let startInvocations = 0;
     let changedInvocations = 0;
     let completeInvocations = 0;
 
@@ -366,6 +367,9 @@ describe('animate', () => {
       { left: 1, top: 1 },
       {
         duration: 10,
+        onStart: function () {
+          startInvocations++;
+        },
         onChange: function () {
           changedInvocations++;
         },
@@ -377,8 +381,9 @@ describe('animate', () => {
     vi.advanceTimersByTime(32);
     expect(Math.round(object.get('left'))).toBe(1);
     expect(Math.round(object.get('top'))).toBe(1);
-    expect(changedInvocations).toBe(4);
-    expect(completeInvocations).toBe(2);
+    expect(startInvocations).toBe(1);
+    expect(changedInvocations).toBe(2);
+    expect(completeInvocations).toBe(1);
   });
   it('animate with list of values', async () => {
     let run = 0;
