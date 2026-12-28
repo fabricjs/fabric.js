@@ -1125,11 +1125,10 @@ describe('IText', () => {
   it('dispose', () => {
     const iText = new IText('a');
 
-    const cursorState = () =>
-      // @ts-expect-error -- protected members
-      [iText._currentTickState, iText._currentTickCompleteState].some(
-        (cursorAnimation) => cursorAnimation && !cursorAnimation.isDone(),
-      );
+    const cursorState = () => {
+      const cursorAnimation = iText['_currentTickState'];
+      return cursorAnimation && !cursorAnimation.isDone();
+    };
 
     iText.enterEditing();
     expect(cursorState(), 'should have been started').toBeTruthy();

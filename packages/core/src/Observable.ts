@@ -76,11 +76,16 @@ export class Observable<EventSpec> {
       });
       return () => disposers.forEach((d) => d());
     } else if (handler) {
+      let fired = false;
       const disposer = this.on<K, E>(
         arg0,
         function onceHandler(this: Observable<EventSpec>, ...args) {
-          handler.call(this, ...args);
+          if (fired) {
+            return;
+          }
+          fired = true;
           disposer();
+          handler.call(this, ...args);
         },
       );
       return disposer;

@@ -37,6 +37,8 @@ ctx.fillRect(100, 100, 20, 20);
 Now, let's take a look at doing the same with Fabric:
 
 ```js
+import * as fabric from '@fabricjs/browser';
+
 // create a wrapper around native canvas element (with id="c")
 var canvas = new fabric.Canvas('c');
 
