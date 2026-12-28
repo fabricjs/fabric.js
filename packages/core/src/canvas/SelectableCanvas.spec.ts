@@ -619,6 +619,7 @@ describe('Selectable Canvas', () => {
         mockGeometry(canvas.lowerCanvasEl, new DOMRect(20, 30, 400, 400));
 
         // Content box starts at (20 + 50, 30 + 50) = (70, 80) and is 300x300
+        expect(canvas.calcOffset()).toEqual({ left: 70, top: 80 });
         const event = new MouseEvent('mousedown', {
           clientX: 70 + 130,
           clientY: 80 + 140,
@@ -642,6 +643,14 @@ describe('Selectable Canvas', () => {
           new Point(130, 140),
         );
         expect(canvas.getScenePoint(scaledEvent)).toEqual(new Point(100, 120));
+
+        vi.spyOn(canvas, 'calcOffset').mockReturnValueOnce({
+          left: 90,
+          top: 80,
+        });
+        expect(canvas.getViewportPoint(scaledEvent)).toEqual(
+          new Point(120, 140),
+        );
       } finally {
         await canvas.dispose();
         canvasEl.remove();

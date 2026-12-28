@@ -1,5 +1,5 @@
 import { getEnv, getFabricDocument } from '../../env';
-import type { TSize } from '../../typedefs';
+import type { TBBox, TSize } from '../../typedefs';
 import type { CSSDimensions } from './util';
 import { setCSSDimensions, getElementContentBox } from './util';
 import { createCanvasElement, isHTMLCanvas } from '../../util/misc/dom';
@@ -75,8 +75,7 @@ export class StaticCanvasDOMManager {
   /**
    * Calculates canvas element offset relative to the document
    */
-  calcOffset() {
-    const { left, top } = this.calcContentBox();
+  calcOffset({ left, top }: TBBox = this.calcContentBox()) {
     return { left, top };
   }
 

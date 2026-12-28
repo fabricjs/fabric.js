@@ -1,4 +1,4 @@
-import { BOTTOM, LEFT, NONE, RIGHT, TOP } from '../../constants';
+import { NONE } from '../../constants';
 import type { TSize } from '../../typedefs';
 import {
   getDocumentFromElement,
@@ -35,29 +35,11 @@ export const setCSSDimensions = (
     (el.style.height = typeof height === 'number' ? `${height}px` : height);
 };
 
-const parsePx = (value?: string) => parseFloat(value || '') || 0;
+const inset = (border: string, padding: string) =>
+  (parseFloat(border) || 0) + (parseFloat(padding) || 0);
 
 /**
- * Estimates positive, axis-aligned CSS transform scale by comparing visual
- * border-box bounds to untransformed integer layout dimensions.
- * Does not account for rotation, skew, or negative scale, and may have slight
- * subpixel error when layout dimensions are fractional.
- */
-const getBorderBoxScale = (
-  element: HTMLElement,
-  boundsWidth: number,
-  boundsHeight: number,
-) => {
-  const { offsetWidth, offsetHeight } = element;
-  return {
-    x: offsetWidth && boundsWidth ? boundsWidth / offsetWidth : 1,
-    y: offsetHeight && boundsHeight ? boundsHeight / offsetHeight : 1,
-  };
-};
-
-/**
- * Returns the visual content-box origin (document-relative, border and padding
- * excluded) and size for a given element.
+ * Returns the document-relative content box, including axis-aligned CSS scaling.
  */
 export function getElementContentBox(element: HTMLElement) {
   const doc = element && getDocumentFromElement(element);
@@ -65,72 +47,28 @@ export function getElementContentBox(element: HTMLElement) {
     return { left: 0, top: 0, width: 0, height: 0 };
   }
 
-  let bounds: Partial<DOMRect> = { left: 0, top: 0, width: 0, height: 0 };
-  if (typeof element.getBoundingClientRect !== 'undefined') {
-    bounds = element.getBoundingClientRect();
-  }
+  const { left, top, width, height } = element.getBoundingClientRect();
+  const style =
+    getWindowFromElement(element)?.getComputedStyle(element) ||
+    ({} as CSSStyleDeclaration);
+  const x = inset(style.borderLeftWidth, style.paddingLeft);
+  const y = inset(style.borderTopWidth, style.paddingTop);
+  const horizontal = x + inset(style.borderRightWidth, style.paddingRight);
+  const vertical = y + inset(style.borderBottomWidth, style.paddingBottom);
 
-  let width = bounds.width || 0;
-  let height = bounds.height || 0;
-  if (!width && RIGHT in bounds && LEFT in bounds) {
-    width = Math.abs((bounds.right ?? 0) - (bounds.left ?? 0));
-  }
-  if (!height && TOP in bounds && BOTTOM in bounds) {
-    height = Math.abs((bounds.top ?? 0) - (bounds.bottom ?? 0));
-  }
-
-  const elemStyle = getWindowFromElement(element)?.getComputedStyle(
-    element,
-    null,
-  );
-  let leftInset = 0;
-  let topInset = 0;
-  let rightInset = 0;
-  let bottomInset = 0;
-  if (elemStyle) {
-    leftInset =
-      parsePx(elemStyle.borderLeftWidth) + parsePx(elemStyle.paddingLeft);
-    topInset =
-      parsePx(elemStyle.borderTopWidth) + parsePx(elemStyle.paddingTop);
-    rightInset =
-      parsePx(elemStyle.borderRightWidth) + parsePx(elemStyle.paddingRight);
-    bottomInset =
-      parsePx(elemStyle.borderBottomWidth) + parsePx(elemStyle.paddingBottom);
-  }
-
-  const horizontalInset = leftInset + rightInset;
-  const verticalInset = topInset + bottomInset;
-  let offsetLeft = 0;
-  let offsetTop = 0;
-
-  if (horizontalInset || verticalInset) {
-    const scale = getBorderBoxScale(element, width, height);
-    offsetLeft = leftInset * scale.x;
-    offsetTop = topInset * scale.y;
-    if (width) {
-      width = Math.max(width - horizontalInset * scale.x, 0);
-    }
-    if (height) {
-      height = Math.max(height - verticalInset * scale.y, 0);
-    }
-  }
-
-  const docElem = doc.documentElement;
-  const scrollLeftTop = getScrollLeftTop(element);
+  // Compare visual and layout sizes only on axes with insets.
+  const layoutWidth = horizontal && element.offsetWidth;
+  const layoutHeight = vertical && element.offsetHeight;
+  const scaleX = width && layoutWidth ? width / layoutWidth : 1;
+  const scaleY = height && layoutHeight ? height / layoutHeight : 1;
+  const root = doc.documentElement;
+  const scroll = getScrollLeftTop(element);
 
   return {
-    left:
-      (bounds.left || 0) +
-      scrollLeftTop.left -
-      (docElem.clientLeft || 0) +
-      offsetLeft,
-    top:
-      (bounds.top || 0) +
-      scrollLeftTop.top -
-      (docElem.clientTop || 0) +
-      offsetTop,
-    width,
-    height,
+    left: left + scroll.left - (root.clientLeft || 0) + x * scaleX,
+    top: top + scroll.top - (root.clientTop || 0) + y * scaleY,
+    width: Math.max(0, width - horizontal * scaleX),
+    height: Math.max(0, height - vertical * scaleY),
   };
 }
 

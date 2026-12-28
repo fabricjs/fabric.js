@@ -1060,35 +1060,18 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @return {Point}
    */
   protected _getPointerImpl(e: TPointerEvent, fromViewport = false): Point {
-    const {
-      left,
-      top,
-      width: boundsWidth,
-      height: boundsHeight,
-    } = this.elements.calcContentBox();
-    this._offset = { left, top };
-
-    const pointer = getPointer(e);
-    pointer.x -= left;
-    pointer.y -= top;
-
-    const retinaScaling = this.getRetinaScaling();
-    if (retinaScaling !== 1) {
-      pointer.x /= retinaScaling;
-      pointer.y /= retinaScaling;
-    }
-
-    // If a dimension is not available (i.e. not visible), do not apply scale on that axis.
+    const box = this.elements.calcContentBox();
+    const { left, top } = this.calcOffset(box);
+    const point = getPointer(e);
+    const retina = this.getRetinaScaling();
     const { width, height } = this.lowerCanvasEl;
-    const cssScale = new Point(
-      boundsWidth ? width / boundsWidth : 1,
-      boundsHeight ? height / boundsHeight : 1,
-    );
-    const viewportPoint = pointer.multiply(cssScale);
-
+    // Keep the other axis scaled when one dimension collapses.
+    point.x = ((point.x - left) / retina) * (box.width ? width / box.width : 1);
+    point.y =
+      ((point.y - top) / retina) * (box.height ? height / box.height : 1);
     return fromViewport
-      ? viewportPoint
-      : sendPointToPlane(viewportPoint, undefined, this.viewportTransform);
+      ? point
+      : sendPointToPlane(point, undefined, this.viewportTransform);
   }
 
   /**
