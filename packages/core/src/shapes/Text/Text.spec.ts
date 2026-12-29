@@ -224,12 +224,14 @@ describe('FabricText', () => {
   it.each(['left', 'right'] as const)(
     'direction rtl with a path, pathSide %s',
     (pathSide) => {
-      const text = new FabricText('שלום', {
-        path: new Path('M 0 0 H 400'),
-        direction: 'rtl',
-        charSpacing: 100,
-        pathSide,
-      });
+      const createText = (direction: CanvasDirection) =>
+        new FabricText('שלום', {
+          path: new Path('M 0 0 H 400'),
+          direction,
+          charSpacing: 100,
+          pathSide,
+        });
+      const text = createText('rtl');
       // measure the line
       text.getLineWidth(0);
       const chars = text.__charBounds[0].slice(0, 4);
@@ -257,6 +259,13 @@ describe('FabricText', () => {
           xs[i],
           'tspans start from the left edge of the char',
         ).toBeCloseTo(lefts[i] + order * (width / 2 - spacing), 1),
+      );
+
+      const changed = createText('ltr');
+      changed.getLineWidth(0);
+      changed.set('direction', 'rtl');
+      expect(changed.toSVG(), 'changing direction updates the layout').toBe(
+        svg,
       );
     },
   );
@@ -1387,7 +1396,7 @@ describe('FabricText', () => {
       FabricText.cacheProperties.join('-'),
       'cache properties include text-specific ones',
     ).toBe(
-      'fill-stroke-strokeWidth-strokeDashArray-width-height-paintFirst-strokeUniform-strokeLineCap-strokeDashOffset-strokeLineJoin-strokeMiterLimit-backgroundColor-clipPath-fontSize-fontWeight-fontFamily-fontStyle-lineHeight-text-charSpacing-textAlign-styles-path-pathStartOffset-pathSide-pathAlign-underline-overline-linethrough-textBackgroundColor-direction-textDecorationThickness-textDecorationColor',
+      'fill-stroke-strokeWidth-strokeDashArray-width-height-paintFirst-strokeUniform-strokeLineCap-strokeDashOffset-strokeLineJoin-strokeMiterLimit-backgroundColor-clipPath-fontSize-fontWeight-fontFamily-fontStyle-lineHeight-text-charSpacing-textAlign-styles-path-pathStartOffset-pathSide-pathAlign-direction-underline-overline-linethrough-textBackgroundColor-textDecorationThickness-textDecorationColor',
     );
   });
 

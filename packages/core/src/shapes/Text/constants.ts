@@ -29,13 +29,13 @@ export const textLayoutProperties: string[] = [
   'pathStartOffset',
   'pathSide',
   'pathAlign',
+  'direction',
 ];
 
 export const additionalProps = [
   ...textLayoutProperties,
   ...textDecorationProperties,
   'textBackgroundColor',
-  'direction',
   TEXT_DECORATION_THICKNESS,
   TEXT_DECORATION_COLOR,
 ] as const;
