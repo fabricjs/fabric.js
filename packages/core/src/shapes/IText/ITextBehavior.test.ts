@@ -1,5 +1,6 @@
 import { roundSnapshotOptions } from '../../../../../vitest.extend';
 import { IText } from './IText';
+import { Textbox } from '../Textbox';
 import {
   describe,
   expect,
@@ -16,6 +17,7 @@ import { ValueAnimation } from '../../util/animation/ValueAnimation';
 import { Canvas } from '../../canvas/Canvas';
 import { Point } from '../../Point';
 import { getFabricWindow } from '../../env';
+import type { TextStyle, TextStyleDeclaration } from '../Text/StyledText';
 
 export function matchTextStateSnapshot(text: IText) {
   const {
@@ -101,6 +103,27 @@ describe('text imperative changes', () => {
     const iText = await create();
     iText.insertChars('ab\n\n', undefined, 1);
     matchTextStateSnapshot(iText);
+
+    const options = () => ({
+      styles: { 0: { 1: { fill: 'red' }, 2: { fill: 'blue' } } },
+    });
+    for (const text of [
+      new IText('ABC', options()),
+      new Textbox('ABC', options()),
+    ]) {
+      // replace the red B, the blue C moves to the last line and Y inherits its style
+      text.insertChars('X\r\n\r\nY', undefined, 1, 2);
+      expect(text.text).toBe('AX\r\n\r\nYC');
+      expect(text.textLines).toEqual(['AX', '', 'YC']);
+      expect(text.getSelectionStyles(0, 6)).toEqual([
+        {},
+        {},
+        {},
+        {},
+        { fill: 'blue' },
+        { fill: 'blue' },
+      ]);
+    }
   });
 
   it('insertChars can accept some style for the new text', async (context) => {
@@ -109,20 +132,151 @@ describe('text imperative changes', () => {
       'Firefox delivers different snapshot',
     );
 
+    const newStyles = [
+      { fill: 'col1' },
+      { fill: 'col2' },
+      { fill: 'col3' },
+      { fill: 'col4' },
+      { fill: 'col5' },
+    ];
     const iText = await create();
-    iText.insertChars(
-      'ab\n\na',
-      [
-        { fill: 'col1' },
-        { fill: 'col2' },
-        { fill: 'col3' },
-        { fill: 'col4' },
-        { fill: 'col5' },
-      ],
-      1,
-    );
+    iText.insertChars('ab\n\na', newStyles, 1);
     matchTextStateSnapshot(iText);
+
+    const crlfText = await create();
+    crlfText.insertChars('ab\r\n\r\na', newStyles, 1);
+    expect(crlfText.styles).toEqual(iText.styles);
   });
+
+  it.each([
+    ['IText', IText],
+    ['Textbox', Textbox],
+  ])(
+    'insertChars aligns the given style with the line breaks in %s',
+    (_, TextClass) => {
+      const [red, green, blue, pink] = ['red', 'green', 'blue', 'pink'].map(
+        (fill) => ({ fill }),
+      );
+      const insert = (
+        value: string,
+        style: TextStyleDeclaration[],
+        useSegmenter = true,
+      ) => {
+        const text: IText = Reflect.construct(TextClass, ['ABC']);
+        if (!useSegmenter) {
+          text.graphemeSplit = (string) => [...string];
+        }
+        text.insertChars(value, style, 1);
+        return text;
+      };
+
+      // a leading line break uses its own style entry
+      const leading = { 1: { 0: blue } };
+      expect(insert('\nY', [red, blue]).styles).toEqual(leading);
+      expect(insert('\r\nY', [red, blue]).styles).toEqual(leading);
+      expect(insert('\r\nY', [red, blue], false).styles).toEqual(leading);
+      expect(insert('\r\nY', [pink, red, blue], false).styles).toEqual(leading);
+
+      // line breaks can have no style
+      // eslint-disable-next-line no-sparse-arrays
+      const sparse = [green, , blue] as TextStyleDeclaration[];
+      // eslint-disable-next-line no-sparse-arrays
+      const sparseCRLF = [green, , , blue] as TextStyleDeclaration[];
+      const middle = { 0: { 1: green }, 1: { 0: blue } };
+      expect(insert('X\nY', sparse).styles).toEqual(middle);
+      expect(insert('X\r\nY', sparse).styles).toEqual(middle);
+      expect(insert('X\r\nY', sparse, false).styles).toEqual(middle);
+      expect(insert('X\r\nY', sparseCRLF, false).styles).toEqual(middle);
+
+      // only the last `\r` belongs to the line break
+      for (const text of [
+        insert('\r\r\nY', [green, red, blue]),
+        insert('\r\r\nY', [green, pink, red, blue], false),
+      ]) {
+        expect(text.text).toBe('A\r\r\nYBC');
+        expect(text._text).toEqual(['A', '\r', '\n', 'Y', 'B', 'C']);
+        expect(text.styles).toEqual(middle);
+      }
+    },
+  );
+
+  it.each([
+    ['IText', IText],
+    ['Textbox', Textbox],
+  ])(
+    'insertChars keeps the style of the text after the line breaks in %s',
+    (_, TextClass) => {
+      for (const useSegmenter of [true, false]) {
+        const create = (
+          styles: TextStyle = {
+            0: { 2: { fill: 'blue' } },
+            1: { 1: { fill: 'red' } },
+          },
+        ) => {
+          const text: IText = Reflect.construct(TextClass, [
+            'ABC\nDEF',
+            { styles },
+          ]);
+          if (!useSegmenter) {
+            text.graphemeSplit = (string) => [...string];
+          }
+          return text;
+        };
+        const insert = (value: string, start: number, end?: number) => {
+          const text = create();
+          text.insertChars(value, undefined, start, end);
+          return text;
+        };
+        const getFill = (text: IText, char: string) => {
+          const index = text._text.indexOf(char);
+          return text.getSelectionStyles(index, index + 1)[0].fill;
+        };
+
+        // before the last char of the line
+        for (const value of ['X\n', 'X\r\n', 'X\r\nY', '\r\r\n']) {
+          expect(getFill(insert(value, 2), 'C')).toBe('blue');
+        }
+        // replacing the end of a line and the start of the next one
+        for (const value of ['\n', '\r\n', 'X\r\n']) {
+          expect(getFill(insert(value, 3, 5), 'E')).toBe('red');
+        }
+        // same, typing the line break
+        const text = create();
+        text.enterEditing();
+        text.selectionStart = 3;
+        text.selectionEnd = 5;
+        text.hiddenTextarea!.value = 'ABC\nEF';
+        text.hiddenTextarea!.setSelectionRange(4, 4);
+        text.hiddenTextarea!.dispatchEvent(
+          new (getFabricWindow().InputEvent)('input'),
+        );
+        expect(getFill(text, 'E')).toBe('red');
+        text.dispose();
+
+        // text without style does not get the one of the text that moved
+        for (const [value, start, end] of [
+          ['X\n', 2],
+          ['X\r\n', 2],
+          ['X\r\n\r\n', 2],
+          ['\r\n', 1, 2],
+          ['X\r\n\r\n', 1, 6],
+        ] as [string, number, number?][]) {
+          const text = create({
+            0: { 0: { fill: 'blue' } },
+            1: { 0: { fill: 'red' } },
+          });
+          text.insertChars(value, undefined, start, end);
+          expect(getFill(text, end === 6 ? 'F' : 'C')).toBeUndefined();
+        }
+        const unstyled = create({
+          0: { 0: { fill: 'blue' }, 2: { fill: 'red' } },
+        });
+        unstyled.insertChars('XY\r\n', undefined, 2);
+        expect(getFill(unstyled, 'X')).toBeUndefined();
+        expect(getFill(unstyled, 'C')).toBe('red');
+      }
+    },
+  );
 
   it('insertChars and removeChars update the hidden textarea while editing', () => {
     const iText = new IText('hello');

@@ -273,7 +273,12 @@ export abstract class ITextKeyBehavior<
       ) {
         copiedStyle = copyPasteData.copiedTextStyle;
       }
-      this.insertNewStyleBlock(insertedText, _selectionStart, copiedStyle);
+      this.insertNewStyleBlock(
+        insertedText,
+        _selectionStart,
+        copiedStyle,
+        removeTo,
+      );
     }
     updateAndFire();
   }

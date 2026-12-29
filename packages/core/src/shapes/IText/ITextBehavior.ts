@@ -804,7 +804,11 @@ export abstract class ITextBehavior<
       const numericLine = parseInt(line, 10);
       if (numericLine > lineIndex) {
         this.styles[numericLine + offset] = clonedStyles[numericLine];
-        if (!clonedStyles[numericLine - offset]) {
+        // only delete the style if there was nothing moved there
+        if (
+          numericLine - offset <= lineIndex ||
+          !clonedStyles[numericLine - offset]
+        ) {
           delete this.styles[numericLine];
         }
       }
@@ -820,16 +824,17 @@ export abstract class ITextBehavior<
    * @param {Number} charIndex Index of a char
    * @param {Number} qty number of lines to add
    * @param {Array} copiedStyle Array of objects styles
+   * @param {Number} [lineLength] length of the line, when the text layout is not up to date
    */
   insertNewlineStyleObject(
     lineIndex: number,
     charIndex: number,
     qty: number,
     copiedStyle?: { [index: number]: TextStyleDeclaration },
+    lineLength: number = this._unwrappedTextLines[lineIndex].length,
   ) {
     const newLineStyles: { [index: number]: TextStyleDeclaration } = {};
-    const originalLineLength = this._unwrappedTextLines[lineIndex].length;
-    const isEndOfLine = originalLineLength === charIndex;
+    const isEndOfLine = lineLength === charIndex;
 
     let someStyleIsCarryingOver = false;
     qty || (qty = 1);
@@ -858,7 +863,7 @@ export abstract class ITextBehavior<
       this.styles[lineIndex + qty] = newLineStyles;
       styleCarriedOver = true;
     }
-    if (styleCarriedOver || originalLineLength > charIndex) {
+    if (styleCarriedOver || lineLength > charIndex) {
       // skip the last line of since we already prepared it.
       // or contains text without style that we don't want to style
       // just because it changed lines
@@ -913,7 +918,10 @@ export abstract class ITextBehavior<
         currentLineStyles[numericIndex + quantity] =
           currentLineStylesCloned[numericIndex];
         // only delete the style if there was nothing moved there
-        if (!currentLineStylesCloned[numericIndex - quantity]) {
+        if (
+          numericIndex - quantity < charIndex ||
+          !currentLineStylesCloned[numericIndex - quantity]
+        ) {
           delete currentLineStyles[numericIndex];
         }
       }
@@ -947,18 +955,33 @@ export abstract class ITextBehavior<
    * @param {Array} insertedText Characters at the location where style is inserted
    * @param {Number} start cursor index for inserting style
    * @param {Array} [copiedStyle] array of style objects to insert.
+   * @param {Number} [end] end of the replaced text, if its styles were removed from start to end
    */
   insertNewStyleBlock(
     insertedText: string[],
     start: number,
     copiedStyle?: TextStyleDeclaration[],
+    end: number = start,
   ) {
     const cursorLoc = this.get2DCursorLocation(start, true);
+    const endLoc = this.get2DCursorLocation(end, true);
     const addedLines = [0];
     let linesLength = 0;
+    // `\r\n` is a single line break, but without Intl.Segmenter it is 2 graphemes.
+    const isExtraCR = (i: number) =>
+      insertedText[i] === '\r' && insertedText[i + 1] === '\n';
+    if (copiedStyle && copiedStyle.length === insertedText.length) {
+      const graphemeStyles = copiedStyle;
+      copiedStyle = insertedText.flatMap((_, i) =>
+        isExtraCR(i) ? [] : [graphemeStyles[i]],
+      );
+    }
     // get an array of how many char per lines are being added.
     for (let i = 0; i < insertedText.length; i++) {
-      if (insertedText[i] === '\n') {
+      if (isExtraCR(i)) {
+        continue;
+      }
+      if (this._reNewline.test(insertedText[i])) {
         linesLength++;
         addedLines[linesLength] = 0;
       } else {
@@ -973,14 +996,21 @@ export abstract class ITextBehavior<
         addedLines[0],
         copiedStyle,
       );
-      copiedStyle = copiedStyle && copiedStyle.slice(addedLines[0] + 1);
     }
-    linesLength &&
+    // skip the styles of the first line and of its line break
+    copiedStyle = copiedStyle && copiedStyle.slice(addedLines[0] + 1);
+    if (linesLength) {
+      const charIndex = cursorLoc.charIndex + addedLines[0];
+      const trailingLength =
+        this._unwrappedTextLines[endLoc.lineIndex].length - endLoc.charIndex;
       this.insertNewlineStyleObject(
         cursorLoc.lineIndex,
-        cursorLoc.charIndex + addedLines[0],
+        charIndex,
         linesLength,
+        undefined,
+        charIndex + trailingLength,
       );
+    }
     let i;
     for (i = 1; i < linesLength; i++) {
       if (addedLines[i] > 0) {
@@ -1051,7 +1081,7 @@ export abstract class ITextBehavior<
       this.removeStyleFromTo(start, end);
     }
     const graphemes = this.graphemeSplit(text);
-    this.insertNewStyleBlock(graphemes, start, style);
+    this.insertNewStyleBlock(graphemes, start, style, end);
     this._text = [
       ...this._text.slice(0, start),
       ...graphemes,
