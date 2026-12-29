@@ -485,21 +485,16 @@ export class Group
         if (!obj.visible || obj.group !== this) {
           continue;
         }
-        if (obj.clipPath) {
-          // Isolate a child's own clipPath so its destination-in/out does not clip siblings.
-          const childCtx = createCanvasContextFor(ctx);
-          obj.transform(childCtx);
-          obj.drawObject(childCtx, true, context);
-          ctx.save();
+        // Isolate destination-in/out so a child's clipPath cannot erase siblings.
+        const childCtx = obj.clipPath ? createCanvasContextFor(ctx) : ctx;
+        ctx.save();
+        obj.transform(childCtx);
+        obj.drawObject(childCtx, true, context);
+        if (childCtx !== ctx) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.drawImage(childCtx.canvas, 0, 0);
-          ctx.restore();
-        } else {
-          ctx.save();
-          obj.transform(ctx);
-          obj.drawObject(ctx, true, context);
-          ctx.restore();
         }
+        ctx.restore();
       }
     } finally {
       this._transformDone = prevTransformDone;

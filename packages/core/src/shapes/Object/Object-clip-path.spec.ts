@@ -198,59 +198,71 @@ describe('Object - clipPath', () => {
     expect(canvas.contextContainer.globalAlpha, 'globalAlpha is reset').toBe(1);
   });
 
-  test('group clipPath ignores child opacity, translucent fill, backgroundColor, and hidden children', async () => {
-    const pixelAt = (canvas: StaticCanvas, x: number, y: number) =>
-      Array.from(canvas.getContext().getImageData(x, y, 1, 1).data);
+  const pixelAt = (canvas: StaticCanvas, x: number, y: number) =>
+    Array.from(canvas.getContext().getImageData(x, y, 1, 1).data);
 
-    const canvas = new StaticCanvas(undefined, {
+  const createCanvas = () =>
+    new StaticCanvas(undefined, {
       width: 100,
       height: 100,
       enableRetinaScaling: false,
     });
+
+  const center = { left: 50, top: 50, strokeWidth: 0 };
+  const targetOptions = { ...center, width: 100, height: 100, fill: 'red' };
+  const childOptions = { width: 30, height: 30, strokeWidth: 0 };
+
+  test('a group used as a clipPath keeps its own render cache', () => {
+    const canvas = createCanvas();
+    const group = new Group([new Rect(targetOptions)], {
+      absolutePositioned: true,
+    });
+    const target = new Rect({
+      ...center,
+      width: 20,
+      height: 20,
+      fill: 'blue',
+      clipPath: group,
+    });
+
+    canvas.add(group, target);
+    canvas.renderAll();
+    // The second render reuses the group cache after drawing the mask.
+    canvas.renderAll();
+
+    expect(pixelAt(canvas, 25, 50)).toEqual([255, 0, 0, 255]);
+    expect(pixelAt(canvas, 50, 50)).toEqual([0, 0, 255, 255]);
+  });
+
+  test('group clipPath ignores child opacity, translucent fill, backgroundColor, and hidden children', () => {
+    const canvas = createCanvas();
     const translucent = new Rect({
+      ...childOptions,
       left: 25,
       top: 25,
-      width: 30,
-      height: 30,
       fill: 'rgba(0, 0, 255, 0.1)',
       opacity: 0.2,
       stroke: 'green',
-      strokeWidth: 0,
     });
     const nestedChild = new Rect({
+      ...childOptions,
       left: 75,
       top: 25,
-      width: 30,
-      height: 30,
       fill: 'transparent',
       opacity: 0,
-      strokeWidth: 0,
     });
     const nestedGroup = new Group([nestedChild]);
     const hidden = new Rect({
+      ...childOptions,
       left: 50,
       top: 75,
-      width: 30,
-      height: 30,
-      fill: 'black',
       visible: false,
-      strokeWidth: 0,
     });
     const clipGroup = new Group([translucent, nestedGroup, hidden], {
       backgroundColor: '#00ff00',
       absolutePositioned: true,
     });
-    const target = new Rect({
-      left: 50,
-      top: 50,
-      width: 100,
-      height: 100,
-      fill: '#ff0000',
-      strokeWidth: 0,
-      clipPath: clipGroup,
-    });
-
-    canvas.add(target);
+    canvas.add(new Rect({ ...targetOptions, clipPath: clipGroup }));
     canvas.renderAll();
 
     expect(pixelAt(canvas, 25, 25)).toEqual([255, 0, 0, 255]);
@@ -261,8 +273,10 @@ describe('Object - clipPath', () => {
     expect(translucent.stroke).toBe('green');
     expect(clipGroup._transformDone).toBeFalsy();
     expect(nestedGroup._transformDone).toBeFalsy();
+  });
 
-    // Multi-child SVG <clipPath> with opacity/fill-opacity imports as a Group clipPath (#5458)
+  test('multi-child SVG clipPath ignores opacity and fill-opacity (#5458)', async () => {
+    const canvas = createCanvas();
     const { objects } = await loadSVGFromString(
       `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
         <defs>
@@ -274,7 +288,6 @@ describe('Object - clipPath', () => {
         <rect x="0" y="0" width="100" height="100" fill="#ff0000" clip-path="url(#c)"/>
       </svg>`,
     );
-    canvas.clear();
     canvas.add(
       ...objects.filter((obj): obj is NonNullable<typeof obj> => !!obj),
     );
@@ -286,14 +299,7 @@ describe('Object - clipPath', () => {
   });
 
   test('child clipPath inside a group clipPath does not clip siblings', () => {
-    const pixelAt = (canvas: StaticCanvas, x: number, y: number) =>
-      Array.from(canvas.getContext().getImageData(x, y, 1, 1).data);
-
-    const canvas = new StaticCanvas(undefined, {
-      width: 100,
-      height: 100,
-      enableRetinaScaling: false,
-    });
+    const canvas = createCanvas();
     const clippedChild = new Rect({
       left: 25,
       top: 50,
@@ -309,21 +315,14 @@ describe('Object - clipPath', () => {
       }),
     });
     const sibling = new Rect({
+      ...childOptions,
       left: 75,
       top: 50,
-      width: 30,
-      height: 30,
       opacity: 0.3,
-      strokeWidth: 0,
     });
     const target = new Rect({
-      left: 50,
-      top: 50,
-      width: 100,
-      height: 100,
-      fill: '#ff0000',
-      strokeWidth: 0,
-      clipPath: new Group([clippedChild, sibling], {
+      ...targetOptions,
+      clipPath: new Group([sibling, clippedChild], {
         absolutePositioned: true,
       }),
     });
