@@ -1,7 +1,7 @@
 ---
 date: '2025-02-25'
 title: 'Cropping images'
-description: 'How image cropping works in Fabric.js and how to use the cropping controls from fabric/extensions'
+description: 'How image cropping works in Fabric.js and how to use the cropping controls from @fabricjs/cropping-controls'
 sidebar:
   order: 600
 ---
@@ -30,7 +30,7 @@ unrotated pixel space, while keeping the object visually anchored.
 ## The cropping controls extension
 
 Rather than leave you to write those transform handlers, Fabric.js ships
-ready-made ones in `fabric/extensions` — a separate entry point, so nothing here
+ready-made ones in `@fabricjs/cropping-controls` — a separate entry point, so nothing here
 is in the main bundle:
 
 ```js
@@ -38,7 +38,7 @@ import {
   createImageCroppingControls,
   createImageResizeControlsWithScaleToCover,
   enterCropMode,
-} from 'fabric/extensions';
+} from '@fabricjs/cropping-controls';
 ```
 
 - `createImageCroppingControls()` builds a **complete control set** to replace an
@@ -177,8 +177,8 @@ different corners, give them your own rendering, or drive one from a control tha
 does something else entirely:
 
 ```js
-import { Control } from 'fabric';
-import { changeCropX, changeCropWidth, withFlip } from 'fabric/extensions';
+import { Control } from '@fabricjs/browser';
+import { changeCropX, changeCropWidth, withFlip } from '@fabricjs/cropping-controls';
 
 // a left-edge handle that only ever crops horizontally
 image.controls.ml = new Control({
