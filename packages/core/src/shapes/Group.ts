@@ -686,6 +686,11 @@ export class Group
    * @return {String} svg representation of an instance
    */
   toClipPathSVG(reviver?: TSVGReviver): string {
+    // Unlike <clipPath>, a mask can keep the group transform and clip its
+    // children in local coordinates, just as drawObject does.
+    if (this.inverted) {
+      return super.toClipPathSVG(reviver);
+    }
     const svgString = [];
     const bg = this._createSVGBgRect(reviver);
     bg && svgString.push('\t', bg);

@@ -37,10 +37,21 @@ function createSVGInlineRect(
 }
 
 export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
-  _toSVG(this: TextSVGExportMixin & FabricText): string[] {
+  _toSVG(
+    this: TextSVGExportMixin & FabricText,
+    _reviver?: TSVGReviver,
+    forMask = false,
+  ): string[] {
     const offsets = this._getSVGLeftTopOffsets();
-    const textAndBg = this._getSVGTextAndBg(offsets.textTop, offsets.textLeft);
-    return this._wrapSVGTextAndBg(textAndBg);
+    const textAndBg = this._getSVGTextAndBg(
+      offsets.textTop,
+      offsets.textLeft,
+      forMask,
+    );
+    const markup = this._wrapSVGTextAndBg(textAndBg, forMask);
+    return forMask
+      ? ['<g ', 'COMMON_PARTS', '>\n', ...markup, '</g>\n']
+      : markup;
   }
 
   toSVG(this: TextSVGExportMixin & FabricText, reviver?: TSVGReviver): string {
@@ -80,6 +91,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       textSpans: string[];
       textBgRects: string[];
     },
+    forMask: boolean,
   ) {
     const noShadow = true;
     const textDecoration = this.getSvgTextDecoration(this);
@@ -93,7 +105,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       textDecoration ? `text-decoration="${textDecoration}" ` : '',
       this.direction === 'rtl' ? `direction="rtl" ` : '',
       'style="',
-      this.getSvgStyles(noShadow),
+      this.getSvgStyles(noShadow, forMask),
       '"',
       this.addPaintOrder(),
       ' >',
@@ -112,6 +124,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     this: TextSVGExportMixin & FabricText,
     textTopOffset: number,
     textLeftOffset: number,
+    forMask: boolean,
   ) {
     const textSpans: string[] = [];
     const textBgRects: string[] = [];
@@ -119,7 +132,8 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     let lineOffset;
 
     // bounding-box background
-    this.backgroundColor &&
+    !forMask &&
+      this.backgroundColor &&
       textBgRects.push(
         createSVGInlineRect(
           this.backgroundColor,
@@ -310,15 +324,23 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
   /**
    * Returns styles-string for svg-export
    * @param {Boolean} skipShadow a boolean to skip shadow filter output
+   * @param {Boolean} forMask use the opaque fill and no stroke of a canvas clip
    * @return {String}
    */
-  getSvgStyles(this: TextSVGExportMixin & FabricText, skipShadow?: boolean) {
+  getSvgStyles(
+    this: TextSVGExportMixin & FabricText,
+    skipShadow?: boolean,
+    forMask = false,
+  ) {
+    const styles = forMask
+      ? 'fill: black; stroke: none; opacity: 1;'
+      : super.getSvgStyles(skipShadow);
     const objectLevelTextDecorationColor = isSafeSvgStyleValue(
       this[TEXT_DECORATION_COLOR],
     )
       ? ` text-decoration-color: ${escapeXml(this[TEXT_DECORATION_COLOR])};`
       : '';
-    return `${super.getSvgStyles(skipShadow)} text-decoration-thickness: ${toFixed((this.textDecorationThickness * this.getObjectScaling().y) / 10, config.NUM_FRACTION_DIGITS)}%;${objectLevelTextDecorationColor} white-space: pre;`;
+    return `${styles} text-decoration-thickness: ${toFixed((this.textDecorationThickness * this.getObjectScaling().y) / 10, config.NUM_FRACTION_DIGITS)}%;${objectLevelTextDecorationColor} white-space: pre;`;
   }
 
   /**

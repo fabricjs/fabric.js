@@ -285,6 +285,14 @@ describe('Path', () => {
       '<g transform="matrix(0 -1 0.5 0 -100 200)">\n\t<path transform="matrix(1 0 0 1 200 200) translate(-200, -200)"',
     );
 
+    path.clipPath.clipPath = await makePathObject();
+    const doc = new DOMParser().parseFromString(path.toSVG(), 'image/svg+xml');
+    const clipped = doc.querySelector('mask g[clip-path]')!;
+    expect(clipped.getAttribute('transform')).toBe('matrix(1 0 0 1 200 200)');
+    expect(
+      clipped.querySelector('path')?.getAttribute('transform')?.trim(),
+    ).toBe('translate(-200, -200)');
+
     // Assignment bypasses the minimum scale enforced by set().
     path.scaleX = 0;
     expect(path.toSVG()).not.toMatch(/NaN|Infinity/);

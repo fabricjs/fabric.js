@@ -180,7 +180,7 @@ export class FabricObjectSVGExportMixin {
    * @return {Array} an array of strings with the specific svg representation
    * of the instance
    */
-  _toSVG(_reviver?: TSVGReviver): string[] {
+  _toSVG(_reviver?: TSVGReviver, _forMask?: boolean): string[] {
     return [''];
   }
 
@@ -209,10 +209,23 @@ export class FabricObjectSVGExportMixin {
   ) {
     return (
       '\t' +
-      this._createBaseClipPathSVGMarkup(this._toSVG(reviver), {
+      this._createBaseClipPathSVGMarkup(this._toSVG(reviver, this.inverted), {
         reviver,
       })
     );
+  }
+
+  /**
+   * @private
+   */
+  _createSVGClipPathMarkup(this: FabricObject, reviver?: TSVGReviver): string {
+    return this.clipPath
+      ? createSVGClipPathMarkup(
+          this.clipPath as FabricObject,
+          () => getObjectMaskOptions(this),
+          reviver,
+        )
+      : '';
   }
 
   /**
@@ -226,14 +239,24 @@ export class FabricObjectSVGExportMixin {
       additionalTransform = '',
     }: { reviver?: TSVGReviver; additionalTransform?: string } = {},
   ) {
+    // A path's offset shifts its geometry but must not shift its nested clip.
+    const wrapPath = this.inverted && this.clipPath && additionalTransform;
+    const rule = this.inverted ? 'fill-rule' : 'clip-rule';
     const commonPieces = [
-      this.getSvgTransform(true, additionalTransform),
+      this.getSvgTransform(true, wrapPath ? '' : additionalTransform),
       this.getSvgCommons(),
+      this.fillRule === 'evenodd' ? `${rule}="evenodd" ` : '',
     ].join('');
-    // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
-    objectMarkup[index] = commonPieces;
-    return reviver ? reviver(objectMarkup.join('')) : objectMarkup.join('');
+    if (wrapPath) {
+      objectMarkup[index] = `transform="${additionalTransform}" `;
+      objectMarkup.unshift('<g ', commonPieces, '>\n');
+      objectMarkup.push('</g>\n');
+    } else {
+      objectMarkup[index] = commonPieces;
+    }
+    const markup = objectMarkup.join('');
+    return reviver ? reviver(markup) : markup;
   }
 
   /**
@@ -254,8 +277,7 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const { shadow, stroke, fill } = this;
-    const clipPath = this.clipPath as FabricObject | undefined;
+    const { shadow, stroke, fill, clipPath } = this;
     // Canvas casts the shadow from the already clipped object cache.
     const shadowAfterMask = shadow && clipPath?.inverted;
     // Filter the wrapper so opacity is applied before the shadow.
@@ -277,13 +299,7 @@ export class FabricObjectSVGExportMixin {
     const markup = [];
     // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
-    const clipPathMarkup = clipPath
-      ? createSVGClipPathMarkup(
-          clipPath,
-          () => getObjectMaskOptions(this),
-          reviver,
-        )
-      : '';
+    const clipPathMarkup = this._createSVGClipPathMarkup(reviver);
     const commons = this.getSvgCommons();
     if (absoluteClipPath) {
       markup.push('<g ', withShadow ? shadowInfo : '', commons, ' >\n');

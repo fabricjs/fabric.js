@@ -148,7 +148,8 @@ describe('TextSvgExport', () => {
       rect.clipPath = clipPath;
       expect(rect.toSVG()).toMatchSVGSnapshot();
 
-      clipPath.set({ inverted: true, fill: 'white', left: 10 });
+      const paint = { fill: 'white', stroke: 'red', opacity: 0.25 };
+      clipPath.set({ inverted: true, ...paint, left: 10 });
       const doc = new DOMParser().parseFromString(
         rect.toSVG(),
         'image/svg+xml',
@@ -159,8 +160,15 @@ describe('TextSvgExport', () => {
       );
       const group = doc.querySelector('mask g[filter]')!;
       expect(group.getAttribute('filter')).toBe(`url(#${filter.id})`);
-      expect(group.getAttribute('transform')).toBe('matrix(1 0 0 1 10 0)');
-      expect(group.querySelector('text')?.textContent).toBe(clipPath.text);
+      const text = group.querySelector('text')!;
+      expect(text.parentElement?.getAttribute('transform')).toBe(
+        'matrix(1 0 0 1 10 0)',
+      );
+      expect(text.textContent).toBe(clipPath.text);
+      expect(text.getAttribute('style')).toContain(
+        'fill: black; stroke: none; opacity: 1;',
+      );
+      expect(clipPath).toMatchObject(paint);
     });
   });
 });

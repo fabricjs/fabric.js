@@ -955,17 +955,22 @@ describe('Group', () => {
     expect(group.toSVG()).toEqualSVG(expectedSVG);
 
     group.clipPath.inverted = true;
-    const svg = group.toSVG();
-    const mask = new DOMParser()
-      .parseFromString(svg, 'image/svg+xml')
-      .querySelector('mask')!;
-    expect(svg).toContain(`mask="url(#${mask.id})"`);
+    group.clipPath.clipPath = new Rect({ width: 60, height: 40 });
+    const doc = new DOMParser().parseFromString(group.toSVG(), 'image/svg+xml');
+    const mask = doc.querySelector('mask')!;
+    const clip = doc.querySelector('clipPath')!;
+    expect(doc.documentElement.getAttribute('mask')).toBe(`url(#${mask.id})`);
     expect(mask.getAttribute('fill')).toBe('black');
+    const maskedGroup = mask.querySelector('g[clip-path]')!;
+    expect(maskedGroup.getAttribute('clip-path')).toBe(`url(#${clip.id})`);
+    expect(maskedGroup.getAttribute('transform')).toBe(
+      'matrix(1 0 0 1 90 130)',
+    );
     expect(
-      [...mask.querySelectorAll('rect[transform]')].map((rect) =>
-        rect.getAttribute('transform'),
+      [...maskedGroup.querySelectorAll('g[transform]')].map((child) =>
+        child.getAttribute('transform'),
       ),
-    ).toEqual(['matrix(1 0 0 1 115 105)', 'matrix(1 0 0 1 55 140)']);
+    ).toEqual(['matrix(1 0 0 1 25 -25)', 'matrix(1 0 0 1 -35 10)']);
   });
 
   it('cloning group with 2 objects', async () => {
