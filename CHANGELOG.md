@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps-dev): bump commander from 15.0.0 to 15.1.0 [#11353](https://github.com/fabricjs/fabric.js/pull/11353)
 - chore(deps-dev): bump vite from 8.4.4 to 8.4.6 in the vite group across 1 directory [#11352](https://github.com/fabricjs/fabric.js/pull/11352)
 - chore(deps): bump the astro group with 4 updates [#11350](https://github.com/fabricjs/fabric.js/pull/11350)
 - fix(filters): reallocate mismatched WebGL target textures after Resize [#11297](https://github.com/fabricjs/fabric.js/pull/11297)
