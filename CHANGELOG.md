@@ -3,6 +3,8 @@
 ## [next]
 
 - fix(canvas): exclude CSS border and padding from pointer scaling [#11299](https://github.com/fabricjs/fabric.js/pull/11299)
+- chore(deps-dev): bump vite from 8.4.4 to 8.4.6 in the vite group across 1 directory [#11352](https://github.com/fabricjs/fabric.js/pull/11352)
+- chore(deps): bump the astro group with 4 updates [#11350](https://github.com/fabricjs/fabric.js/pull/11350)
 - fix(filters): reallocate mismatched WebGL target textures after Resize [#11297](https://github.com/fabricjs/fabric.js/pull/11297)
 - fix(Observable): dispose once handler before invoking it [#11295](https://github.com/fabricjs/fabric.js/pull/11295)
 - fix(text): skip `initDimensions` in `set` when a `textLayoutProperty` value did not change [#11029](https://github.com/fabricjs/fabric.js/pull/11029)
