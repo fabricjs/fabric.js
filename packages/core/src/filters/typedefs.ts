@@ -18,6 +18,8 @@ export type TWebGLPipelineState = {
   originalHeight: number;
   sourceWidth: number;
   sourceHeight: number;
+  targetWidth?: number;
+  targetHeight?: number;
   destinationWidth: number;
   destinationHeight: number;
   context: WebGLRenderingContext;
