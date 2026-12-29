@@ -6,10 +6,9 @@ import { Point } from './Point';
 import type { FabricObject } from './shapes/Object/FabricObject';
 import type { TClassProperties } from './typedefs';
 import { uid } from './util/internals/uid';
-import { escapeXml } from './util/lang_string';
 import { pickBy } from './util/misc/pick';
 import { degreesToRadians } from './util/misc/radiansDegreesConversion';
-import { isTranslucentOpacity } from './util/misc/svgExport';
+import { getSvgShadowId, isTranslucentOpacity } from './util/misc/svgExport';
 import { toFixed } from './util/misc/toFixed';
 import { rotateVector } from './util/misc/vectors';
 
@@ -201,7 +200,7 @@ export class Shadow {
       ? 'color-interpolation-filters="sRGB" '
       : '';
 
-    return `<filter id="SVGID_${escapeXml(this.id)}" y="-${fBoxY}%" height="${
+    return `<filter id="${getSvgShadowId(this, object)}" y="-${fBoxY}%" height="${
       100 + 2 * fBoxY
     }%" x="-${fBoxX}%" width="${
       100 + 2 * fBoxX

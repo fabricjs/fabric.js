@@ -13,6 +13,15 @@ const MALICIOUS2 = `x" onclick="alert('svg animatetransform onbegin')"`;
 const ONCLICK_PAYLOAD = `onclick="alert('svg animatetransform onbegin')"`;
 
 describe('SVG shadow opacity', () => {
+  const parseSvg = (svg: string) =>
+    new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+
+  const expectShadowOnWrapper = (wrapper: Element) => {
+    const filter = wrapper.querySelector('filter')!;
+    expect(wrapper.getAttribute('style')).toBe(`filter: url(#${filter.id});`);
+    expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');
+  };
+
   it.each([0.3, 0])(
     'lifts shadow filter to wrapper <g> for opacity %s and preserves opacity on re-import',
     async (opacity) => {
@@ -24,16 +33,12 @@ describe('SVG shadow opacity', () => {
       });
       const rect = new Rect({ width: 80, height: 60, opacity, shadow });
       const svg = rect.toSVG();
-      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-      const filter = doc.querySelector('filter')!;
+      const wrapper = parseSvg(svg);
+      const style = wrapper.querySelector('rect')!.getAttribute('style');
 
-      expect(doc.documentElement.getAttribute('style')).toBe(
-        `filter: url(#${filter.id});`,
-      );
-      expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');
-      const rectEl = doc.querySelector('rect')!;
-      expect(rectEl.getAttribute('style')).toContain(`opacity: ${opacity};`);
-      expect(rectEl.getAttribute('style')).not.toContain('filter:');
+      expectShadowOnWrapper(wrapper);
+      expect(style).toContain(`opacity: ${opacity};`);
+      expect(style).not.toContain('filter:');
 
       const {
         objects: [reimported],
@@ -46,19 +51,16 @@ describe('SVG shadow opacity', () => {
 
   it('omits zero-offset, zero-blur shadow filters on translucent objects', () => {
     const rect = new Rect({ opacity: 0.5, shadow: new Shadow() });
-    const doc = new DOMParser().parseFromString(rect.toSVG(), 'image/svg+xml');
+    const wrapper = parseSvg(rect.toSVG());
+    const style = wrapper.querySelector('rect')!.getAttribute('style');
 
-    expect(doc.querySelector('filter')).toBeNull();
-    expect(doc.documentElement.getAttribute('style')).toBeNull();
-    expect(doc.querySelector('rect')!.getAttribute('style')).toContain(
-      'opacity: 0.5;',
-    );
-    expect(doc.querySelector('rect')!.getAttribute('style')).not.toContain(
-      'filter:',
-    );
+    expect(wrapper.querySelector('filter')).toBeNull();
+    expect(wrapper.getAttribute('style')).toBeNull();
+    expect(style).toContain('opacity: 0.5;');
+    expect(style).not.toContain('filter:');
   });
 
-  it('keeps the original filter markup for opaque objects', () => {
+  it('keeps the opaque filter separate when a translucent object shares its shadow', () => {
     const shadow = new Shadow({
       color: 'rgba(0,0,0,0.456789)',
       offsetX: 10,
@@ -71,6 +73,12 @@ describe('SVG shadow opacity', () => {
     expect(svg).toContain('flood-opacity="0.456789"');
     expect(svg).not.toContain('color-interpolation-filters');
     expect(rect.set({ opacity: undefined }).toSVG()).toBe(svg);
+
+    const translucent = new Rect({ shadow, opacity: 0.5 });
+    const root = parseSvg(`<svg>${svg}${translucent.toSVG()}</svg>`);
+    const [opaqueFilter, filter] = root.querySelectorAll('filter');
+    expect(filter.id).not.toBe(opaqueFilter.id);
+    expectShadowOnWrapper(root.lastElementChild!);
   });
 
   it('lifts group shadow filter while keeping opacity on inner group and background', () => {
@@ -84,13 +92,10 @@ describe('SVG shadow opacity', () => {
         shadow,
       },
     );
-    const doc = new DOMParser().parseFromString(group.toSVG(), 'image/svg+xml');
-    const filter = doc.querySelector('filter')!;
-    const outer = doc.documentElement;
+    const outer = parseSvg(group.toSVG());
     const inner = outer.querySelector(':scope > g')!;
 
-    expect(outer.getAttribute('style')).toBe(`filter: url(#${filter.id});`);
-    expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');
+    expectShadowOnWrapper(outer);
     expect(inner.getAttribute('style')).toBe('opacity: 0.4;');
     expect(inner.querySelector('rect[for="group"]')).not.toBeNull();
   });
@@ -100,18 +105,12 @@ describe('SVG shadow opacity', () => {
       opacity: 0.3,
       shadow: new Shadow({ offsetX: 5, offsetY: 5, blur: 2 }),
     });
-    const doc = new DOMParser().parseFromString(text.toSVG(), 'image/svg+xml');
-    const filter = doc.querySelector('filter')!;
+    const wrapper = parseSvg(text.toSVG());
+    const style = wrapper.querySelector('text')!.getAttribute('style');
 
-    expect(doc.documentElement.getAttribute('style')).toBe(
-      `filter: url(#${filter.id});`,
-    );
-    expect(doc.querySelector('text')!.getAttribute('style')).toContain(
-      'opacity: 0.3;',
-    );
-    expect(doc.querySelector('text')!.getAttribute('style')).not.toContain(
-      'filter:',
-    );
+    expectShadowOnWrapper(wrapper);
+    expect(style).toContain('opacity: 0.3;');
+    expect(style).not.toContain('filter:');
   });
 
   it('preserves opacity when a custom getSvgFilter override is used without shadow', () => {
@@ -121,8 +120,9 @@ describe('SVG shadow opacity', () => {
       }
     }
     const rect = new CustomFilterRect({ opacity: 0.4 });
-    const doc = new DOMParser().parseFromString(rect.toSVG(), 'image/svg+xml');
-    const style = doc.querySelector('rect')!.getAttribute('style');
+    const style = parseSvg(rect.toSVG())
+      .querySelector('rect')!
+      .getAttribute('style');
 
     expect(style).toContain('opacity: 0.4;');
     expect(style).toContain('filter: blur(1px);');

@@ -8,7 +8,11 @@ import { colorPropToSVG } from '../../util/misc/svgParsing';
 import { FILL, NONE, STROKE } from '../../constants';
 import type { FabricObject } from './FabricObject';
 import { isFiller } from '../../util/typeAssertions';
-import { isTranslucentOpacity, matrixToSVG } from '../../util/misc/svgExport';
+import {
+  getSvgShadowId,
+  isTranslucentOpacity,
+  matrixToSVG,
+} from '../../util/misc/svgExport';
 import { escapeXml } from '../../util/lang_string';
 
 export class FabricObjectSVGExportMixin {
@@ -85,7 +89,7 @@ export class FabricObjectSVGExportMixin {
    */
   getSvgFilter(this: FabricObjectSVGExportMixin & FabricObject) {
     return this.shadow
-      ? `filter: url(#SVGID_${escapeXml(this.shadow.id)});`
+      ? `filter: url(#${getSvgShadowId(this.shadow, this)});`
       : '';
   }
 
@@ -203,33 +207,24 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const shadow = this.shadow;
-    const isTranslucent = isTranslucentOpacity(this.opacity);
-    const hasVisibleShadow = Boolean(
-      shadow && (shadow.offsetX || shadow.offsetY || shadow.blur),
-    );
+    const { shadow, stroke, fill } = this;
+    // Filter the wrapper so opacity is applied before the shadow.
+    const liftShadow = !!shadow && isTranslucentOpacity(this.opacity);
+    const wrapShadow = withShadow || liftShadow;
     const suppressZeroShadow =
-      Boolean(shadow) && isTranslucent && !hasVisibleShadow;
-    // Apply shadow on the wrapper <g> when translucent so SVG filters the
-    // already-translucent element rather than fading the merged result.
-    const skipShadow = Boolean(withShadow || (shadow && isTranslucent));
-    const liftShadow = !withShadow && isTranslucent && hasVisibleShadow;
-    const wrapperShadowStyle =
-      withShadow || liftShadow
-        ? `style="${suppressZeroShadow ? '' : this.getSvgFilter()}" `
+      liftShadow && !(shadow.offsetX || shadow.offsetY || shadow.blur);
+    const shadowInfo =
+      wrapShadow && !suppressZeroShadow
+        ? `style="${this.getSvgFilter()}" `
         : '';
     const styleInfo = noStyle
       ? ''
-      : `style="${this.getSvgStyles(skipShadow)}" `;
-    const shadowInfo = withShadow ? wrapperShadowStyle : '';
-    const liftedShadowInfo = liftShadow ? wrapperShadowStyle : '';
+      : `style="${this.getSvgStyles(wrapShadow)}" `;
     const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
     const vectorEffect = this.strokeUniform
       ? 'vector-effect="non-scaling-stroke" '
       : '';
     const absoluteClipPath = clipPath && clipPath.absolutePositioned;
-    const stroke = this.stroke;
-    const fill = this.fill;
     const markup = [];
     // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
@@ -240,14 +235,15 @@ export class FabricObjectSVGExportMixin {
         clipPath.clipPathId
       }" >\n${clipPath.toClipPathSVG(reviver)}</clipPath>\n`;
     }
+    const commons = (withShadow ? shadowInfo : '') + this.getSvgCommons();
     if (absoluteClipPath) {
-      markup.push('<g ', shadowInfo, this.getSvgCommons(), ' >\n');
+      markup.push('<g ', commons, ' >\n');
     }
     markup.push(
       '<g ',
       this.getSvgTransform(false),
-      liftedShadowInfo,
-      absoluteClipPath ? '' : shadowInfo + this.getSvgCommons(),
+      withShadow ? '' : shadowInfo,
+      absoluteClipPath ? '' : commons,
       ' >\n',
     );
     const commonPieces = [
