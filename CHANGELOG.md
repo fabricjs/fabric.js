@@ -2,6 +2,7 @@
 
 ## [next]
 
+- chore(deps): bump the node-canvas group with 2 updates [#11351](https://github.com/fabricjs/fabric.js/pull/11351)
 - fix(filters): reallocate mismatched WebGL target textures after Resize [#11297](https://github.com/fabricjs/fabric.js/pull/11297)
 - fix(Observable): dispose once handler before invoking it [#11295](https://github.com/fabricjs/fabric.js/pull/11295)
 - fix(text): skip `initDimensions` in `set` when a `textLayoutProperty` value did not change [#11029](https://github.com/fabricjs/fabric.js/pull/11029)
