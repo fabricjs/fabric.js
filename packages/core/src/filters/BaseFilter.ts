@@ -205,7 +205,9 @@ export class BaseFilter<
     if (options.passes > 1) {
       const width = options.destinationWidth;
       const height = options.destinationHeight;
-      if (options.sourceWidth !== width || options.sourceHeight !== height) {
+      const targetWidth = options.targetWidth ?? options.sourceWidth;
+      const targetHeight = options.targetHeight ?? options.sourceHeight;
+      if (targetWidth !== width || targetHeight !== height) {
         gl.deleteTexture(options.targetTexture);
         options.targetTexture = options.filterBackend.createTexture(
           gl,
@@ -232,6 +234,9 @@ export class BaseFilter<
     options.pass++;
     const temp = options.targetTexture;
     options.targetTexture = options.sourceTexture;
+    // Resize updates the source dimensions after the swap.
+    options.targetWidth = options.sourceWidth;
+    options.targetHeight = options.sourceHeight;
     options.sourceTexture = temp;
   }
 
