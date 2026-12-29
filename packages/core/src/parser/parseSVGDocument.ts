@@ -76,24 +76,21 @@ export async function parseSVGDocument(
       continue;
     }
     const svg = el as SVGSVGElement;
-    const { transform, overflow = svg.getAttribute('overflow') } = {
+    const get = (name: string) => svg.getAttribute(name) || '';
+    const { transform, overflow = get('overflow') } = {
       ...getGlobalStylesForElement(svg, cssRules),
       ...parseStyleAttribute(svg),
     };
-    const clipsOverflow = overflow?.trim().toLowerCase() !== 'visible';
+    const clipsOverflow = overflow.trim().toLowerCase() !== 'visible';
     // Missing dimensions can also resolve to zero when the parent size is unknown.
     if (
       clipsOverflow &&
-      (parseFloat(svg.getAttribute('width') ?? '') === 0 ||
-        parseFloat(svg.getAttribute('height') ?? '') === 0)
+      (parseFloat(get('width')) === 0 || parseFloat(get('height')) === 0)
     ) {
-      svg.setAttribute(
-        'style',
-        `${svg.getAttribute('style') ?? ''};display:none`,
-      );
+      svg.setAttribute('style', `${get('style')};display:none`);
       continue;
     }
-    const parent = svg.parentElement!.closest('svg') ?? documentElement;
+    const parent = svg.parentElement!.closest('svg') || documentElement;
     // Capture the viewport plane before adding the content transform.
     const transformMatrix = clipsOverflow
       ? parseAttributes(svg, ['transform'], cssRules).transformMatrix
@@ -107,11 +104,8 @@ export async function parseSVGDocument(
     }
     const viewport = applyViewboxTransform(svg, viewports.get(parent));
     if (transform) {
-      const matrix = parseTransformAttribute(svg.getAttribute('transform')!);
-      svg.setAttribute(
-        'style',
-        `${svg.getAttribute('style') ?? ''};transform:matrix(${matrix})`,
-      );
+      const matrix = parseTransformAttribute(get('transform'));
+      svg.setAttribute('style', `${get('style')};transform:matrix(${matrix})`);
     }
     viewports.set(svg, viewport);
     const { x = 0, y = 0, width, height } = viewport;
