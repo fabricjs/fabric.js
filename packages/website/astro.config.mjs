@@ -47,9 +47,11 @@ export default defineConfig({
       ],
       plugins: [
         starlightTypeDoc({
-          entryPoints: ['../../fabric.ts'],
+          entryPoints: ['../browser/src/index.ts'],
           tsconfig: './typedoc.config.json',
           typeDoc: {
+            // Preserve /api/fabric/namespaces/ URLs with the scoped entry point.
+            name: 'fabric',
             plugin: ['typedoc-plugin-no-inherit'],
             readme: 'none',
             gitRemote: 'https://github.com/fabricjs/fabric.js/blob',

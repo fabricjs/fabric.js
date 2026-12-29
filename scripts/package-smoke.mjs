@@ -1,9 +1,13 @@
 import cp from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { wd } from './dirname.mjs';
 import { publishablePackages } from './workspace-packages.mjs';
+
+const require = createRequire(import.meta.url);
+const tscBin = require.resolve('typescript/bin/tsc');
 
 /**
  * Smoke-tests the actual npm artifacts, not the workspace source.
@@ -321,6 +325,33 @@ function smokeRequire(project, label, source) {
   log(`Required ${label} in ${project.name}`);
 }
 
+function smokeTypecheck(project, label, source) {
+  log(`Typechecking ${label} in ${project.name}`);
+  const entryFile = path.join(project.projectDir, 'smoke-types.ts');
+  const tsconfigFile = path.join(project.projectDir, 'tsconfig.smoke.json');
+  fs.writeFileSync(entryFile, source);
+  fs.writeFileSync(
+    tsconfigFile,
+    JSON.stringify({
+      compilerOptions: {
+        target: 'ESNext',
+        module: 'ESNext',
+        moduleResolution: 'bundler',
+        types: [],
+        strict: true,
+        exactOptionalPropertyTypes: true,
+        skipLibCheck: false,
+        noEmit: true,
+      },
+      files: ['smoke-types.ts'],
+    }),
+  );
+  run(process.execPath, [tscBin, '-p', tsconfigFile], {
+    cwd: project.projectDir,
+  });
+  log(`Typechecked ${label} in ${project.name}`);
+}
+
 function smokeSplitCoreIdentity(project) {
   smokeImport(
     project,
@@ -435,6 +466,11 @@ try {
     'fabric/extensions',
     "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
   );
+  smokeTypecheck(
+    rootProject,
+    'fabric declarations',
+    "import type { Canvas, Path, Rect } from 'fabric'; export type Smoke = [Canvas, Path, Rect];",
+  );
   smokeRootFacadeCoreIdentity(rootProject, packed.get('fabric').tarball);
 
   const splitProject = createSmokeProject('split-project');
@@ -450,6 +486,11 @@ try {
     splitProject,
     '@fabricjs/browser',
     "import { Canvas, Rect } from '@fabricjs/browser'; if (typeof Canvas !== 'function' || typeof Rect !== 'function') throw new Error('@fabricjs/browser import failed');",
+  );
+  smokeTypecheck(
+    splitProject,
+    '@fabricjs/core and @fabricjs/browser declarations',
+    "import type { Path } from '@fabricjs/core'; import type { Canvas } from '@fabricjs/browser'; export type Smoke = [Canvas, Path];",
   );
   smokeImport(
     splitProject,

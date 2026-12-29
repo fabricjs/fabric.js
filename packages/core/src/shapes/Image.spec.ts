@@ -65,6 +65,15 @@ describe('FabricImage', () => {
         }),
       });
       expect(img.toSVG()).toMatchSVGSnapshot();
+
+      const svg = createSVGElement('svg');
+      svg.innerHTML = img.set('opacity', 0.5).toSVG();
+      const filtered = svg.querySelectorAll('[style*="filter:"]');
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0]).toBe(svg.firstElementChild);
+
+      svg.innerHTML = img.set('shadow', new Shadow()).toSVG();
+      expect(svg.querySelector('filter, [style*="filter:"]')).toBeNull();
     });
   });
 
