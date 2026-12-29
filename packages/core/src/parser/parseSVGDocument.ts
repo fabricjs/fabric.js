@@ -1,4 +1,7 @@
-import { applyViewboxTransform } from './applyViewboxTransform';
+import {
+  applyViewboxTransform,
+  type ParsedViewboxTransform,
+} from './applyViewboxTransform';
 import {
   getSvgElements,
   hasInvalidAncestor,
@@ -7,9 +10,14 @@ import {
 import { parseUseDirectives } from './parseUseDirectives';
 import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
-import { ElementsParser } from './elements_parser';
+import { ElementsParser, type ViewportClip } from './elements_parser';
 import { log, SignalAbortedError } from '../util/internals/console';
 import { getTagName } from './getTagName';
+import { getCSSRules } from './getCSSRules';
+import { getGlobalStylesForElement } from './getGlobalStylesForElement';
+import { parseStyleAttribute } from './parseStyleAttribute';
+import { parseAttributes } from './parseAttributes';
+import { parseTransformAttribute } from './parseTransformAttribute';
 
 export const createEmptyResponse = (): SVGParsingOutput => ({
   objects: [],
@@ -43,7 +51,10 @@ export async function parseSVGDocument(
     // this is an unhappy path, we dont care about speed
     return createEmptyResponse();
   }
-  // Expanding <use>, normalizing viewBoxes and resolving clips edit the tree.
+  // Viewport transforms and clip-path resolution modify the working tree.
+  if (doc.documentElement.getElementsByTagNameNS('*', 'svg').length) {
+    doc = doc.cloneNode(true) as Document;
+  }
   const documentElement = doc.documentElement;
   parseUseDirectives(doc);
 
@@ -53,15 +64,69 @@ export async function parseSVGDocument(
     crossOrigin,
     signal,
   };
-  const elements = descendants.filter((el) => {
+  const cssRules = getCSSRules(doc);
+  const viewports = new Map<Element, ParsedViewboxTransform>([
+    [documentElement, options],
+  ]);
+  const viewportClips = new Map<Element, ViewportClip>();
+  // Process parents first, without adding synthetic definitions to the SVG.
+  for (const el of descendants) {
     // Pattern viewports are resolved per target, after template inheritance.
     if (getTagName(el) === 'pattern') {
-      return false;
+      continue;
     }
-    applyViewboxTransform(el);
-    return isValidSvgTag(el) && !hasInvalidAncestor(el); // http://www.w3.org/TR/SVG/struct.html#DefsElement
-  });
-  if (!elements || (elements && !elements.length)) {
+    if (el.localName !== 'svg') {
+      applyViewboxTransform(el);
+      continue;
+    }
+    const svg = el as SVGSVGElement;
+    const get = (name: string) => svg.getAttribute(name) || '';
+    const { transform, overflow = get('overflow') } = {
+      ...getGlobalStylesForElement(svg, cssRules),
+      ...parseStyleAttribute(svg),
+    };
+    const clipsOverflow = overflow.trim().toLowerCase() !== 'visible';
+    // Missing dimensions can also resolve to zero when the parent size is unknown.
+    if (
+      clipsOverflow &&
+      (parseFloat(get('width')) === 0 || parseFloat(get('height')) === 0)
+    ) {
+      svg.setAttribute('style', `${get('style')};display:none`);
+      continue;
+    }
+    const parent = svg.parentElement!.closest('svg') || documentElement;
+    // Capture the viewport plane before adding the content transform.
+    const transformMatrix = clipsOverflow
+      ? parseAttributes(svg, ['transform'], cssRules).transformMatrix
+      : undefined;
+    if (transform) {
+      // CSS overrides the transform attribute, but not the viewport transform.
+      svg.setAttribute(
+        'transform',
+        `matrix(${parseTransformAttribute(transform)})`,
+      );
+    }
+    const viewport = applyViewboxTransform(svg, viewports.get(parent));
+    if (transform) {
+      const matrix = parseTransformAttribute(get('transform'));
+      svg.setAttribute('style', `${get('style')};transform:matrix(${matrix})`);
+    }
+    viewports.set(svg, viewport);
+    const { x = 0, y = 0, width, height } = viewport;
+    if (width && height && clipsOverflow) {
+      viewportClips.set(svg, {
+        left: x,
+        top: y,
+        width,
+        height,
+        transformMatrix,
+      });
+    }
+  }
+  const elements = descendants.filter(
+    (el) => isValidSvgTag(el) && !hasInvalidAncestor(el), // http://www.w3.org/TR/SVG/struct.html#DefsElement
+  );
+  if (!elements.length) {
     return {
       ...createEmptyResponse(),
       options,
@@ -84,6 +149,8 @@ export async function parseSVGDocument(
     reviver,
     doc,
     localClipPaths,
+    cssRules,
+    viewportClips,
   );
 
   const instances = await elementParser.parse();
