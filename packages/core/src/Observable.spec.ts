@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Observable } from './Observable';
+import { FabricError } from './util/internals/console';
 
 type AnyEventsSpec = Record<PropertyKey, unknown>;
 
@@ -36,6 +37,41 @@ describe('Observable', () => {
     expect(eventFired).toBe(1);
     foo.fire('bar:baz');
     expect(eventFired).toBe(1);
+
+    // a once handler that re-fires its own event must not run again
+    let reentrantFired = 0;
+    foo.once('bar:baz', () => {
+      reentrantFired++;
+      if (reentrantFired < 3) {
+        foo.fire('bar:baz');
+      }
+    });
+    foo.fire('bar:baz');
+    expect(reentrantFired).toBe(1);
+
+    // a once handler that throws must not stay subscribed
+    let throwingFired = 0;
+    foo.once('bar:baz', () => {
+      throwingFired++;
+      throw new FabricError('handler failed');
+    });
+    expect(() => foo.fire('bar:baz')).toThrow('handler failed');
+    foo.fire('bar:baz');
+    expect(throwingFired).toBe(1);
+
+    // a once handler must not run twice when a prior handler re-fires
+    let firstFired = 0;
+    let secondFired = 0;
+    foo.once('bar:baz', () => {
+      firstFired++;
+      foo.fire('bar:baz');
+    });
+    foo.once('bar:baz', () => {
+      secondFired++;
+    });
+    foo.fire('bar:baz');
+    expect(firstFired).toBe(1);
+    expect(secondFired).toBe(1);
   });
 
   it('maintains correct context when using once', () => {
