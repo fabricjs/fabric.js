@@ -5,11 +5,7 @@ import {
 import { svgValidTagNamesRegEx } from './constants';
 import { hasInvalidAncestor } from './hasInvalidAncestor';
 import { parseUseDirectives } from './parseUseDirectives';
-import type {
-  CSSRules,
-  SVGParsingOutput,
-  TSvgReviverCallback,
-} from './typedefs';
+import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
 import { ElementsParser, type ViewportClip } from './elements_parser';
 import { log, SignalAbortedError } from '../util/internals/console';
@@ -18,18 +14,10 @@ import { getCSSRules } from './getCSSRules';
 import { getGlobalStylesForElement } from './getGlobalStylesForElement';
 import { parseStyleAttribute } from './parseStyleAttribute';
 import { parseAttributes } from './parseAttributes';
+import { parseTransformAttribute } from './parseTransformAttribute';
 
 const isValidSvgTag = (el: Element) =>
   svgValidTagNamesRegEx.test(getTagName(el));
-
-function clipsOverflow(svg: SVGSVGElement, cssRules: CSSRules) {
-  // Overflow is not inherited. Only consider declarations on this viewport.
-  const overflow =
-    parseStyleAttribute(svg).overflow ??
-    getGlobalStylesForElement(svg, cssRules).overflow ??
-    svg.getAttribute('overflow');
-  return overflow?.trim().toLowerCase() !== 'visible';
-}
 
 export const createEmptyResponse = (): SVGParsingOutput => ({
   objects: [],
@@ -88,13 +76,46 @@ export async function parseSVGDocument(
       continue;
     }
     const svg = el as SVGSVGElement;
+    const { transform, overflow = svg.getAttribute('overflow') } = {
+      ...getGlobalStylesForElement(svg, cssRules),
+      ...parseStyleAttribute(svg),
+    };
+    const clipsOverflow = overflow?.trim().toLowerCase() !== 'visible';
+    // Missing dimensions can also resolve to zero when the parent size is unknown.
+    if (
+      clipsOverflow &&
+      (parseFloat(svg.getAttribute('width') ?? '') === 0 ||
+        parseFloat(svg.getAttribute('height') ?? '') === 0)
+    ) {
+      svg.setAttribute(
+        'style',
+        `${svg.getAttribute('style') ?? ''};display:none`,
+      );
+      continue;
+    }
     const parent = svg.parentElement!.closest('svg') ?? documentElement;
     // Capture the viewport plane before adding the content transform.
-    const { transformMatrix } = parseAttributes(svg, ['transform'], cssRules);
+    const transformMatrix = clipsOverflow
+      ? parseAttributes(svg, ['transform'], cssRules).transformMatrix
+      : undefined;
+    if (transform) {
+      // CSS overrides the transform attribute, but not the viewport transform.
+      svg.setAttribute(
+        'transform',
+        `matrix(${parseTransformAttribute(transform)})`,
+      );
+    }
     const viewport = applyViewboxTransform(svg, viewports.get(parent));
+    if (transform) {
+      const matrix = parseTransformAttribute(svg.getAttribute('transform')!);
+      svg.setAttribute(
+        'style',
+        `${svg.getAttribute('style') ?? ''};transform:matrix(${matrix})`,
+      );
+    }
     viewports.set(svg, viewport);
     const { x = 0, y = 0, width, height } = viewport;
-    if (width && height && clipsOverflow(svg, cssRules)) {
+    if (width && height && clipsOverflow) {
       viewportClips.set(svg, {
         left: x,
         top: y,

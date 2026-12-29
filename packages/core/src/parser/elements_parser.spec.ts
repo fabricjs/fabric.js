@@ -87,6 +87,22 @@ describe('ElementsParser', () => {
       ]);
     });
 
+    it('hides explicitly empty viewports and preserves unresolved dimensions', async () => {
+      const { objects } = await loadSVGFromString(`
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <svg width="0" height="20" style="display:inline"><rect width="10" height="10"/></svg>
+          <svg width="20" height="0%"><rect width="10" height="10"/></svg>
+          <svg width="0" height="20" overflow="visible"><rect width="10" height="10"/></svg>
+          <svg><rect width="10" height="10"/></svg>
+        </svg>`);
+      expect(objects.map((obj) => obj!.visible)).toEqual([
+        false,
+        false,
+        true,
+        true,
+      ]);
+    });
+
     it('keeps explicit clips and isolates viewport clips across objects and parses', async () => {
       const doc = new (getFabricWindow().DOMParser)().parseFromString(
         makeSVG(
