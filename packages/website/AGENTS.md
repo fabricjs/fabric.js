@@ -10,15 +10,14 @@ for interactive bits. Deployed to GitHub Pages.
 
 This is a documentation/marketing site, **not** the Fabric.js library
 itself — this package lives inside the fabric.js monorepo and uses the
-monorepo source only to generate the API reference via TypeDoc.
+scoped workspace packages for live examples and the API reference.
 
 ## Repo structure
 
 ```
 /
-├── ../../fabric.ts           monorepo root: library entry point, used only as
-│                              TypeDoc input for the API reference; not built
-│                              or bundled into the site otherwise
+├── ../browser/src/index.ts   browser entry point, used as
+│                              TypeDoc input for the API reference
 ├── src/
 │   ├── pages/               Astro routes: index, demos, resources, team, 404
 │   │   └── demos/[...slug].astro   renders each entry from the `demo` collection
@@ -75,8 +74,8 @@ Practical consequences when adding content:
   code demos, schema: title/tags/thumbnail/description) and `docs`
   (Starlight's schema, covers both guides and API reference pages).
 - **API reference generation**: `astro.config.mjs` runs
-  `starlight-typedoc` against the monorepo root entry point
-  (`../../fabric.ts` with `../../typedoc.config.json`), so the API
+  `starlight-typedoc` against the browser entry point
+  (`../browser/src/index.ts` with `./typedoc.config.json`), so the API
   reference always matches the exact monorepo commit it is built from.
 - **Demos**: each demo is a folder under `src/content/demo/<name>/` with
   an `index.mdx` that imports `code.js` as raw text and renders it inside
@@ -84,16 +83,12 @@ Practical consequences when adding content:
   `<canvas>`. Demo routing is handled by `src/pages/demos/[...slug].astro`.
   A `thumbnail` image must exist in the demo folder — the gallery resolves
   it via `import.meta.glob`, so a missing file fails the build.
-- **Demo code scope**: `code.js` is `eval`'d, so it cannot use `import`.
-  `CodeEditor` injects a preamble exposing `fabric`, `extensions`
-  (helpers from `fabric/extensions`), and `canvasEl`. The snippet must end
-  up with a `canvas` variable — the editor stores it on `window.canvasesId`
-  for disposal between runs.
-  Note `CodeEditor` deliberately imports `fabric/extensions` with **named
-  imports** rather than `import * as`: a namespace object assigned to
-  `window` keeps every export alive and drags the westures gesture
-  integration into the client bundle. Add new helpers to both the import
-  list and the `window.fabricExtensions` object.
+- **Demo code scope**: `CodeEditor` runs each snippet as a function with
+  `fabric` (the `@fabricjs/browser` namespace), `extensions` (helpers from the
+  scoped extension packages in `CodeEditor/runCode.js`), and `canvasEl` as
+  parameters. The same names are available in autocomplete. Static imports
+  belong in the runner. Declare a `canvas` variable in the snippet so the
+  editor can dispose it before rerunning and on unmount.
 - **Sidebar**: configured manually in `astro.config.mjs` with
   `autogenerate` pointing at `src/content/docs/docs` and
   `src/content/docs/api`.
@@ -101,9 +96,8 @@ Practical consequences when adding content:
 ## Working in the monorepo
 
 The API reference is generated from the monorepo source at the current
-commit, so there is no submodule to check out. Note that `fabric` is a
-`workspace:*` dependency on the monorepo root package: the root `dist`
-build must exist for the site to build (`pnpm run build` at the repo
+commit, so there is no submodule to check out. The `@fabricjs/*` workspace packages
+must be built before the site (`pnpm run build` at the repo
 root). Install dependencies with `pnpm install` at the repo root.
 
 ## Commands

@@ -155,6 +155,9 @@ describe('Color regex and conversion tests', () => {
   it('test toBlackWhite for colors', () => {
     const color1 = new Color('red');
     const color2 = new Color('333333');
+    expect(new Color([51, 51, 51, 0.5]).toBlackWhite(0).getSource()).toEqual([
+      255, 255, 255, 0.5,
+    ]);
     expect(color1.getSource().toString()).toBe([255, 0, 0, 1].toString());
     color1.toBlackWhite(1);
     expect(color1.getSource().toString()).toBe([255, 255, 255, 1].toString());
@@ -268,12 +271,12 @@ describe('parsing colors for color', () => {
     {
       name: 'fromRgb (percentage values)',
       stringToParse: 'rgb(100%,50%,25%)',
-      expectedSource: [255, 127, 64, 1],
+      expectedSource: [255, 128, 64, 1],
     },
     {
       name: 'fromRgb (percentage values with whitespaces)',
       stringToParse: 'rgb(100% ,   50% ,  25%)',
-      expectedSource: [255, 127, 64, 1],
+      expectedSource: [255, 128, 64, 1],
     },
     {
       name: 'fromRgba',
@@ -298,7 +301,7 @@ describe('parsing colors for color', () => {
     {
       name: 'fromRgba (percentage values)',
       stringToParse: 'rgba(100%,50%,25%,33%)',
-      expectedSource: [255, 127, 64, 0.33],
+      expectedSource: [255, 128, 64, 0.33],
     },
     {
       name: 'fromRgba (percentage values)',
