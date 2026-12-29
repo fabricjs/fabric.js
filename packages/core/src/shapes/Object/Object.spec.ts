@@ -1342,6 +1342,18 @@ describe('Object', () => {
       object._updateCacheCanvas(),
       'if strokeWidth change, it returns true',
     ).toBe(true);
+
+    // Changing paint without resizing must still align the cached tile to the fill.
+    const source = createCanvasElementFor({ width: 2, height: 2 });
+    source.getContext('2d')!.fillRect(0, 0, 1, 2);
+    const rect = new Rect({ width: 10, height: 10, left: 5, top: 5 });
+    canvas.add(rect);
+    canvas.renderAll();
+    rect.set('fill', new Pattern({ source }));
+    canvas.renderAll();
+    const ctx = canvas.getContext();
+    expect(ctx.getImageData(4, 5, 1, 1).data[3]).toBe(255);
+    expect(ctx.getImageData(5, 5, 1, 1).data[3]).toBe(0);
   });
 
   it('_limitCacheSize limit min to 256', () => {

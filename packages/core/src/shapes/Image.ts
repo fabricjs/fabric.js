@@ -19,6 +19,7 @@ import {
   enlivenObjects,
   loadImage,
 } from '../util/misc/objectEnlive';
+import { isTranslucentOpacity } from '../util/misc/svgExport';
 import { parsePreserveAspectRatioAttribute } from '../util/misc/svgParsing';
 import { classRegistry } from '../ClassRegistry';
 import { FabricObject, cacheProperties } from './Object/FabricObject';
@@ -420,12 +421,13 @@ export class FabricImage<
     );
 
     if (this.stroke || this.strokeDashArray) {
+      const skipShadow = !!this.shadow && isTranslucentOpacity(this.opacity);
       const origFill = this.fill;
       this.fill = null;
       strokeSvg = [
         `\t<rect x="${x}" y="${y}" width="${escapeXml(this.width)}" height="${escapeXml(
           this.height,
-        )}" style="${this.getSvgStyles()}" />\n`,
+        )}" style="${this.getSvgStyles(skipShadow)}" />\n`,
       ];
       this.fill = origFill;
     }
