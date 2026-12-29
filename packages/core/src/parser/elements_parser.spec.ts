@@ -213,7 +213,7 @@ describe('ElementsParser', () => {
       expect(pixel(source, 12, 12)[3]).toBe(0);
     });
 
-    it('loads exported image tiles with the SVG resource policy and skips denied images', async () => {
+    function exportImageTile(repeat: Pattern['repeat'], offsetY: number) {
       const source = createCanvasElementFor({ width: 8, height: 6 });
       source.getContext('2d')!.fillRect(0, 0, 4, 3);
       const rect = new Rect({
@@ -221,11 +221,36 @@ describe('ElementsParser', () => {
         height: 20,
         left: 14,
         top: 10,
-        fill: new Pattern({ source, offsetX: 4, offsetY: -3 }),
+        fill: new Pattern({ source, repeat, offsetX: 4, offsetY }),
       });
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
         ${rect.toSVG()}
       </svg>`;
+      return { source, rect, svg };
+    }
+
+    it.each([
+      ['repeat', 255, 255, 255],
+      ['repeat-x', 255, 0, 0],
+      ['repeat-y', 0, 255, 0],
+      ['no-repeat', 0, 0, 0],
+    ] as const)(
+      'round-trips the painted area of %s through SVG',
+      async (repeat, right, below, diagonal) => {
+        const { svg } = exportImageTile(repeat, 2);
+        const { objects } = await loadSVGFromString(svg);
+        const canvas = render(objects[0]!);
+        // SVG encodes disabled axes with transparent padding around the 8x6 image.
+        const alpha = (x: number, y: number) => pixel(canvas, x, y)[3];
+        expect(alpha(5, 3)).toBe(255);
+        expect(alpha(13, 3)).toBe(right);
+        expect(alpha(5, 9)).toBe(below);
+        expect(alpha(13, 9)).toBe(diagonal);
+      },
+    );
+
+    it('loads exported image tiles with the SVG resource policy and skips denied images', async () => {
+      const { source, rect, svg } = exportImageTile('repeat', -3);
       const resourceValidator = vi.fn(async () => true);
       const options = {
         signal: new AbortController().signal,

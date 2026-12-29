@@ -2,6 +2,8 @@ import { expect, test } from '../../../fixtures/base';
 
 const checker = `<rect width="20" height="20" fill="red"/>
   <rect x="20" y="20" width="20" height="20" fill="blue"/>`;
+const asymmetric = `<rect width="12" height="8" fill="teal"/>
+  <rect x="16" y="6" width="6" height="12" fill="orange"/>`;
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABmJLR0QA/wD/AP+gvaeTAAAATElEQVRIiWNUzz73n4ECcHOqESM+eSZKDCcGjFowagHlgIWQguMfo/EriNHEm4+GfhCNWjACLMBbljMwMDC8I5DOCYGhH0SjFowACwAKWQo6v3f9eQAAAABJRU5ErkJggg==';
 
@@ -16,6 +18,19 @@ const cases = {
   'rotated-scaled': `<pattern id="p" patternUnits="userSpaceOnUse" x="6" y="-4" width="40" height="40"
       patternTransform="rotate(30) scale(1.5)">
     ${checker}
+  </pattern>`,
+  'flipped-scaled': `<pattern id="p" patternUnits="userSpaceOnUse" width="24" height="20"
+      patternTransform="translate(7 5) scale(-2 1.5)">
+    ${asymmetric}
+  </pattern>`,
+  'skewed-on-flipped-rect': `<pattern id="p" patternUnits="userSpaceOnUse" width="32" height="24"
+      patternTransform="skewX(25)">
+    ${asymmetric}
+  </pattern>`,
+  'viewbox-opacity': `<pattern id="p" patternUnits="userSpaceOnUse" width="48" height="36"
+      viewBox="0 0 16 8" preserveAspectRatio="xMidYMid meet">
+    <rect width="10" height="6" fill="red"/>
+    <rect x="6" y="2" width="8" height="6" fill="blue"/>
   </pattern>`,
   'embedded-image': `<pattern id="p" patternUnits="userSpaceOnUse" width="32" height="32"
       patternTransform="matrix(1 0 0 1 4 7)">
@@ -34,11 +49,15 @@ const cases = {
   </pattern>`,
 };
 
+const targetAttributes: Record<string, string> = {
+  'skewed-on-flipped-rect':
+    'fill="url(#p)" transform="translate(300 0) scale(-1 1)"',
+  'viewbox-opacity': 'fill="url(#p)" fill-opacity="50%"',
+  'pattern-stroke': 'fill="none" stroke="url(#p)" stroke-width="24"',
+};
+
 for (const [name, defs] of Object.entries(cases)) {
-  const paint =
-    name === 'pattern-stroke'
-      ? 'fill="none" stroke="url(#p)" stroke-width="24"'
-      : 'fill="url(#p)"';
+  const paint = targetAttributes[name] ?? 'fill="url(#p)"';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
     <defs>${defs}</defs>
     <rect x="27" y="26" width="240" height="144" ${paint}/>
