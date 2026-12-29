@@ -22,6 +22,7 @@ import {
   isSafeSvgStyleValue,
 } from '../../util/internals/svgExportCheck';
 import { matrixToSVG } from '../../util/misc/svgExport';
+import { needsSVGMask } from '../../util/misc/svgClipPath';
 
 const multipleSpacesRegex = /  +/g;
 const dblQuoteRegex = /"/g;
@@ -37,21 +38,26 @@ function createSVGInlineRect(
 }
 
 export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
-  _toSVG(
+  _toSVG(this: TextSVGExportMixin & FabricText): string[] {
+    return this._getTextSVG(this.getSvgStyles(true), this.backgroundColor);
+  }
+
+  toClipPathSVG(
     this: TextSVGExportMixin & FabricText,
-    _reviver?: TSVGReviver,
-    forMask = false,
-  ): string[] {
-    const offsets = this._getSVGLeftTopOffsets();
-    const textAndBg = this._getSVGTextAndBg(
-      offsets.textTop,
-      offsets.textLeft,
-      forMask,
+    reviver?: TSVGReviver,
+  ): string {
+    if (!needsSVGMask(this)) {
+      return super.toClipPathSVG(reviver);
+    }
+    // Like drawObject for clipping, omit the object background and override paint.
+    const styles = `fill: black; stroke: none; opacity: 1; ${this._getSVGTextStyles()}`;
+    return (
+      '\t' +
+      this._createBaseClipPathSVGMarkup(
+        ['<g ', 'COMMON_PARTS', '>\n', ...this._getTextSVG(styles), '</g>\n'],
+        { reviver },
+      )
     );
-    const markup = this._wrapSVGTextAndBg(textAndBg, forMask);
-    return forMask
-      ? ['<g ', 'COMMON_PARTS', '>\n', ...markup, '</g>\n']
-      : markup;
   }
 
   toSVG(this: TextSVGExportMixin & FabricText, reviver?: TSVGReviver): string {
@@ -74,26 +80,12 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     return textSvg;
   }
 
-  private _getSVGLeftTopOffsets(this: TextSVGExportMixin & FabricText) {
-    return {
-      textLeft: -this.width / 2,
-      textTop: -this.height / 2,
-      lineTop: this.getHeightOfLine(0),
-    };
-  }
-
-  private _wrapSVGTextAndBg(
+  private _getTextSVG(
     this: TextSVGExportMixin & FabricText,
-    {
-      textBgRects,
-      textSpans,
-    }: {
-      textSpans: string[];
-      textBgRects: string[];
-    },
-    forMask: boolean,
+    styles: string,
+    backgroundColor?: string,
   ) {
-    const noShadow = true;
+    const { textBgRects, textSpans } = this._getSVGTextAndBg(backgroundColor);
     const textDecoration = this.getSvgTextDecoration(this);
     return [
       textBgRects.join(''),
@@ -105,7 +97,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       textDecoration ? `text-decoration="${textDecoration}" ` : '',
       this.direction === 'rtl' ? `direction="rtl" ` : '',
       'style="',
-      this.getSvgStyles(noShadow, forMask),
+      styles,
       '"',
       this.addPaintOrder(),
       ' >',
@@ -114,63 +106,32 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     ];
   }
 
-  /**
-   * @private
-   * @param {Number} textTopOffset Text top offset
-   * @param {Number} textLeftOffset Text left offset
-   * @return {Object}
-   */
   private _getSVGTextAndBg(
     this: TextSVGExportMixin & FabricText,
-    textTopOffset: number,
-    textLeftOffset: number,
-    forMask: boolean,
+    backgroundColor?: string,
   ) {
     const textSpans: string[] = [];
     const textBgRects: string[] = [];
-    let height = textTopOffset;
-    let lineOffset;
+    const { width, height } = this;
+    const left = this._getLeftOffset();
+    let top = this._getTopOffset();
 
-    // bounding-box background
-    !forMask &&
-      this.backgroundColor &&
+    if (backgroundColor) {
       textBgRects.push(
-        createSVGInlineRect(
-          this.backgroundColor,
-          -this.width / 2,
-          -this.height / 2,
-          this.width,
-          this.height,
-        ),
+        createSVGInlineRect(backgroundColor, -width / 2, top, width, height),
       );
-
-    // text and text-background
-    for (let i = 0, len = this._textLines.length; i < len; i++) {
-      lineOffset = this._getLineLeftOffset(i);
-      if (this.direction === 'rtl') {
-        lineOffset += this.width;
-      }
-      if (this.textBackgroundColor || this.styleHas('textBackgroundColor', i)) {
-        this._setSVGTextLineBg(
-          textBgRects,
-          i,
-          textLeftOffset + lineOffset,
-          height,
-        );
-      }
-      this._setSVGTextLineText(
-        textSpans,
-        i,
-        textLeftOffset + lineOffset,
-        height,
-      );
-      height += this.getHeightOfLine(i);
     }
 
-    return {
-      textSpans,
-      textBgRects,
-    };
+    for (let i = 0; i < this._textLines.length; i++) {
+      const lineLeft = left + this._getLineLeftOffset(i);
+      if (this.textBackgroundColor || this.styleHas('textBackgroundColor', i)) {
+        this._setSVGTextLineBg(textBgRects, i, lineLeft, top);
+      }
+      this._setSVGTextLineText(textSpans, i, lineLeft, top);
+      top += this.getHeightOfLine(i);
+    }
+
+    return { textSpans, textBgRects };
   }
 
   private _createTextCharSpan(
@@ -285,62 +246,52 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     const heightOfLine = this.getHeightOfLine(i) / this.lineHeight;
     let boxWidth = 0;
     let boxStart = 0;
-    let currentColor;
     let lastColor = this.getValueOfPropertyAt(i, 0, 'textBackgroundColor');
+    const addBackground = (width: number) => {
+      if (!lastColor) {
+        return;
+      }
+      const left = leftOffset + boxStart;
+      const x = this.direction === 'rtl' ? this.width - left - width : left;
+      textBgRects.push(
+        createSVGInlineRect(lastColor, x, textTopOffset, width, heightOfLine),
+      );
+    };
+
     for (let j = 0; j < line.length; j++) {
       const { left, width, kernedWidth } = this.__charBounds[i][j];
-      currentColor = this.getValueOfPropertyAt(i, j, 'textBackgroundColor');
-      if (currentColor === lastColor) {
+      const color = this.getValueOfPropertyAt(i, j, 'textBackgroundColor');
+      if (color === lastColor) {
         boxWidth += kernedWidth;
       } else {
-        lastColor &&
-          textBgRects.push(
-            createSVGInlineRect(
-              lastColor,
-              leftOffset + boxStart,
-              textTopOffset,
-              boxWidth,
-              heightOfLine,
-            ),
-          );
+        addBackground(boxWidth);
         boxStart = left;
         boxWidth = width;
-        lastColor = currentColor;
+        lastColor = color;
       }
     }
-    currentColor &&
-      textBgRects.push(
-        createSVGInlineRect(
-          lastColor,
-          leftOffset + boxStart,
-          textTopOffset,
-          // the line width doesn't include the char spacing after the last char
-          boxWidth - this._getWidthOfCharSpacing(),
-          heightOfLine,
-        ),
-      );
+    if (line.length) {
+      // The line excludes the spacing after the last character.
+      addBackground(boxWidth - this._getWidthOfCharSpacing());
+    }
   }
 
   /**
    * Returns styles-string for svg-export
    * @param {Boolean} skipShadow a boolean to skip shadow filter output
-   * @param {Boolean} forMask use the opaque fill and no stroke of a canvas clip
    * @return {String}
    */
-  getSvgStyles(
-    this: TextSVGExportMixin & FabricText,
-    skipShadow?: boolean,
-    forMask = false,
-  ) {
-    const styles = forMask
-      ? 'fill: black; stroke: none; opacity: 1;'
-      : super.getSvgStyles(skipShadow);
+  getSvgStyles(this: TextSVGExportMixin & FabricText, skipShadow?: boolean) {
+    return `${super.getSvgStyles(skipShadow)} ${this._getSVGTextStyles()}`;
+  }
+
+  private _getSVGTextStyles(this: TextSVGExportMixin & FabricText) {
     const objectLevelTextDecorationColor = isSafeSvgStyleValue(
       this[TEXT_DECORATION_COLOR],
     )
       ? ` text-decoration-color: ${escapeXml(this[TEXT_DECORATION_COLOR])};`
       : '';
-    return `${styles} text-decoration-thickness: ${toFixed((this.textDecorationThickness * this.getObjectScaling().y) / 10, config.NUM_FRACTION_DIGITS)}%;${objectLevelTextDecorationColor} white-space: pre;`;
+    return `text-decoration-thickness: ${toFixed((this.textDecorationThickness * this.getObjectScaling().y) / 10, config.NUM_FRACTION_DIGITS)}%;${objectLevelTextDecorationColor} white-space: pre;`;
   }
 
   /**

@@ -34,6 +34,7 @@ import type { FitContentLayout } from '../LayoutManager';
 import type { DrawContext } from './Object/Object';
 import { createCanvasContextFor } from '../util/misc/dom';
 import { escapeXml } from '../util/lang_string';
+import { needsSVGMask } from '../util/misc/svgClipPath';
 
 /**
  * This class handles the specific case of creating a group using {@link Group#fromObject} and is not meant to be used in any other case.
@@ -670,7 +671,7 @@ export class Group
    * Returns styles-string for svg-export, specific version for group
    * @return {String}
    */
-  getSvgStyles(skipShadow = this.clipPath?.inverted): string {
+  getSvgStyles(skipShadow = needsSVGMask(this.clipPath)): string {
     const opacity =
       typeof this.opacity !== 'undefined' && this.opacity !== 1
         ? `opacity: ${escapeXml(this.opacity)};`
@@ -688,7 +689,7 @@ export class Group
   toClipPathSVG(reviver?: TSVGReviver): string {
     // Unlike <clipPath>, a mask can keep the group transform and clip its
     // children in local coordinates, just as drawObject does.
-    if (this.inverted) {
+    if (needsSVGMask(this)) {
       return super.toClipPathSVG(reviver);
     }
     const svgString = [];

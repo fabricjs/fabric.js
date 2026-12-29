@@ -64,6 +64,8 @@ test('SVG text masks ignore object paint and follow their group transform', asyn
   canvasUtil,
 }) => {
   await page.evaluate(() => renderingTestMap.get('inverted-text-clips')!());
+  const screenshot = () => canvasUtil.screenshot({ omitBackground: false });
+  const reference = await screenshot();
   // Use the locally rendered glyphs as the reference across operating systems.
   const original = await canvasUtil.evaluateHandle((canvas) =>
     canvas.getContext().getImageData(0, 0, canvas.width, canvas.height),
@@ -95,19 +97,12 @@ test('SVG text masks ignore object paint and follow their group transform', asyn
     [0, 255],
     [0, 255],
     [255, 0],
+    [0, 255],
   ]);
   expect.soft(diffRatio).toBeLessThan(0.002);
   if (test.info().errors.length) {
-    const attach = async (name: string) =>
-      test.info().attach(name, {
-        body: await canvasUtil.screenshot({ omitBackground: false }),
-        contentType: 'image/png',
-      });
-    await attach('SVG');
-    await canvasUtil.executeInBrowser(
-      (canvas, image) => canvas.getContext().putImageData(image, 0, 0),
-      original,
-    );
-    await attach('canvas');
+    const contentType = 'image/png';
+    await test.info().attach('canvas', { body: reference, contentType });
+    await test.info().attach('SVG', { body: await screenshot(), contentType });
   }
 });

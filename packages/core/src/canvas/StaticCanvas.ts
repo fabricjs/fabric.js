@@ -40,9 +40,8 @@ import { pick } from '../util/misc/pick';
 import {
   createSVGClipPathMarkup,
   getSvgClipPathAttribute,
-  getSvgPaintId,
-  matrixToSVG,
-} from '../util/misc/svgExport';
+} from '../util/misc/svgClipPath';
+import { getSvgPaintId, matrixToSVG } from '../util/misc/svgExport';
 import { toFixed } from '../util/misc/toFixed';
 import { isFiller, isPattern, isTextObject } from '../util/typeAssertions';
 import { StaticCanvasDOMManager } from './DOMManagers/StaticCanvasDOMManager';
@@ -998,10 +997,7 @@ export class StaticCanvas<
     );
   }
 
-  private _getSVGViewBox({ viewBox }: TSVGExportOptions) {
-    if (viewBox) {
-      return viewBox;
-    }
+  private _getSVGViewBox() {
     if (!this.svgViewportTransformation) {
       return { x: 0, y: 0, width: this.width, height: this.height };
     }
@@ -1021,7 +1017,7 @@ export class StaticCanvas<
   _setSVGHeader(markup: string[], options: TSVGExportOptions): void {
     const width = options.width || `${this.width}`;
     const height = options.height || `${this.height}`;
-    const viewBox = this._getSVGViewBox(options);
+    const viewBox = options.viewBox ?? this._getSVGViewBox();
 
     markup.push(
       '<svg ',
@@ -1044,19 +1040,19 @@ export class StaticCanvas<
       '<defs>\n',
       this.createSVGFontFacesMarkup(),
       this.createSVGRefElementsMarkup(),
-      this.createSVGClipPathMarkup(options),
+      this.createSVGClipPathMarkup({ ...options, viewBox }),
       '</defs>\n',
     );
   }
 
-  createSVGClipPathMarkup(options: TSVGExportOptions): string {
-    return this.clipPath
-      ? createSVGClipPathMarkup(
-          this.clipPath,
-          () => this._getSVGViewBox(options),
-          options.reviver,
-        )
-      : '';
+  createSVGClipPathMarkup({
+    viewBox = this._getSVGViewBox(),
+    reviver,
+  }: TSVGExportOptions): string {
+    return createSVGClipPathMarkup(
+      { clipPath: this.clipPath, viewBox },
+      reviver,
+    );
   }
 
   /**
