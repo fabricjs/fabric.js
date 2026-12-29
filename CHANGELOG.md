@@ -2,6 +2,7 @@
 
 ## [next]
 
+- docs(demos): fix the dynamic patterns image path, padding and retina tile [#11305](https://github.com/fabricjs/fabric.js/pull/11305)
 - fix(svg): clip nested svg elements to their viewport [#11301](https://github.com/fabricjs/fabric.js/pull/11301)
 - fix(canvas): exclude CSS border and padding from pointer scaling [#11299](https://github.com/fabricjs/fabric.js/pull/11299)
 - fix(group): propagate clipping mode when rendering a Group clipPath [#11298](https://github.com/fabricjs/fabric.js/pull/11298)
