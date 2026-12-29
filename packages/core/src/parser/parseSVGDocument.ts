@@ -2,8 +2,11 @@ import {
   applyViewboxTransform,
   type ParsedViewboxTransform,
 } from './applyViewboxTransform';
-import { svgValidTagNamesRegEx } from './constants';
-import { hasInvalidAncestor } from './hasInvalidAncestor';
+import {
+  getSvgElements,
+  hasInvalidAncestor,
+  isValidSvgTag,
+} from './hasInvalidAncestor';
 import { parseUseDirectives } from './parseUseDirectives';
 import type { SVGParsingOutput, TSvgReviverCallback } from './typedefs';
 import type { LoadImageOptions } from '../util/misc/objectEnlive';
@@ -15,9 +18,6 @@ import { getGlobalStylesForElement } from './getGlobalStylesForElement';
 import { parseStyleAttribute } from './parseStyleAttribute';
 import { parseAttributes } from './parseAttributes';
 import { parseTransformAttribute } from './parseTransformAttribute';
-
-const isValidSvgTag = (el: Element) =>
-  svgValidTagNamesRegEx.test(getTagName(el));
 
 export const createEmptyResponse = (): SVGParsingOutput => ({
   objects: [],
@@ -71,6 +71,10 @@ export async function parseSVGDocument(
   const viewportClips = new Map<Element, ViewportClip>();
   // Process parents first, without adding synthetic definitions to the SVG.
   for (const el of descendants) {
+    // Pattern viewports are resolved per target, after template inheritance.
+    if (getTagName(el) === 'pattern') {
+      continue;
+    }
     if (el.localName !== 'svg') {
       applyViewboxTransform(el);
       continue;
@@ -135,9 +139,7 @@ export async function parseSVGDocument(
     .forEach((el) => {
       el.setAttribute('originalTransform', el.getAttribute('transform') || '');
       const id = el.getAttribute('id')!;
-      localClipPaths[id] = Array.from(el.getElementsByTagName('*')).filter(
-        (el) => isValidSvgTag(el),
-      );
+      localClipPaths[id] = getSvgElements(el);
     });
 
   // Precedence of rules:   style > class > attribute
