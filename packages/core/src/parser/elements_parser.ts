@@ -1,6 +1,7 @@
 import { Gradient } from '../gradient/Gradient';
 import { Group } from '../shapes/Group';
 import { FabricImage } from '../shapes/Image';
+import { Rect } from '../shapes/Rect';
 import { classRegistry } from '../ClassRegistry';
 import {
   invertTransform,
@@ -8,11 +9,13 @@ import {
   qrDecompose,
 } from '../util/misc/matrix';
 import { removeTransformMatrixForSvgParsing } from '../util/transform_matrix_removal';
+import { sendObjectToPlane } from '../util/misc/planeChange';
 import type { FabricObject } from '../shapes/Object/FabricObject';
+import type { FabricObject as BaseFabricObject } from '../shapes/Object/Object';
+import type { TBBox, TMat2D } from '../typedefs';
 import { Point } from '../Point';
-import { CENTER, FILL, STROKE } from '../constants';
+import { CENTER, FILL, LEFT, STROKE, TOP } from '../constants';
 import { getGradientDefs } from './getGradientDefs';
-import { getCSSRules } from './getCSSRules';
 import type { LoadImageOptions } from '../util';
 import type { CSSRules, TSvgReviverCallback } from './typedefs';
 import type { ParsedViewboxTransform } from './applyViewboxTransform';
@@ -34,6 +37,8 @@ type NotParsedFabricObject = FabricObject & {
   clipRule?: CanvasFillRule;
 };
 
+export type ViewportClip = TBBox & { transformMatrix?: TMat2D };
+
 export class ElementsParser {
   declare elements: Element[];
   declare options: LoadImageOptions & ParsedViewboxTransform;
@@ -43,6 +48,7 @@ export class ElementsParser {
   declare clipPaths: Record<string, Element[]>;
   declare gradientDefs: Record<string, SVGGradientElement>;
   declare cssRules: CSSRules;
+  declare viewportClips: Map<Element, ViewportClip>;
 
   constructor(
     elements: Element[],
@@ -50,6 +56,8 @@ export class ElementsParser {
     reviver: TSvgReviverCallback | undefined,
     doc: Document,
     clipPaths: Record<string, Element[]>,
+    cssRules: CSSRules,
+    viewportClips: Map<Element, ViewportClip>,
   ) {
     this.elements = elements;
     this.options = options;
@@ -58,7 +66,8 @@ export class ElementsParser {
     this.doc = doc;
     this.clipPaths = clipPaths;
     this.gradientDefs = getGradientDefs(doc);
-    this.cssRules = getCSSRules(doc);
+    this.cssRules = cssRules;
+    this.viewportClips = viewportClips;
   }
 
   parse(): Promise<Array<FabricObject | null>> {
@@ -89,10 +98,38 @@ export class ElementsParser {
         removeTransformMatrixForSvgParsing(obj);
       }
       await this.resolveClipPath(obj, el);
+      if (this.viewportClips.size) {
+        this.applyViewportClips(obj, el);
+      }
       this.reviver && this.reviver(el, obj);
       return obj;
     }
     return null;
+  }
+
+  private applyViewportClips(obj: BaseFabricObject, el: Element) {
+    // Chaining relative clips intersects them and keeps them attached when grouped.
+    let target = obj;
+    let plane = obj.calcTransformMatrix();
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      const viewport = this.viewportClips.get(parent);
+      if (!viewport) {
+        continue;
+      }
+      while (target.clipPath) {
+        target = target.clipPath;
+        plane = multiplyTransformMatrices(plane, target.calcOwnMatrix());
+      }
+      const { transformMatrix, ...bounds } = viewport;
+      const clip = new Rect({
+        ...bounds,
+        originX: LEFT,
+        originY: TOP,
+        strokeWidth: 0,
+      });
+      sendObjectToPlane(clip, transformMatrix, plane);
+      target.clipPath = clip;
+    }
   }
 
   extractPropertyDefinition(

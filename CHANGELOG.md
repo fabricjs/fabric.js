@@ -3,6 +3,7 @@
 ## [next]
 
 - fix(svg): apply shadow filter outside translucent elements [#11302](https://github.com/fabricjs/fabric.js/pull/11302)
+- fix(svg): clip nested svg elements to their viewport [#11301](https://github.com/fabricjs/fabric.js/pull/11301)
 - fix(canvas): exclude CSS border and padding from pointer scaling [#11299](https://github.com/fabricjs/fabric.js/pull/11299)
 - fix(group): propagate clipping mode when rendering a Group clipPath [#11298](https://github.com/fabricjs/fabric.js/pull/11298)
 - chore(deps-dev): bump commander from 15.0.0 to 15.1.0 [#11353](https://github.com/fabricjs/fabric.js/pull/11353)
