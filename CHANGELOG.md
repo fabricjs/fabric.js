@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(canvas): exclude CSS border and padding from pointer scaling [#11299](https://github.com/fabricjs/fabric.js/pull/11299)
 - fix(group): propagate clipping mode when rendering a Group clipPath [#11298](https://github.com/fabricjs/fabric.js/pull/11298)
 - chore(deps-dev): bump commander from 15.0.0 to 15.1.0 [#11353](https://github.com/fabricjs/fabric.js/pull/11353)
 - chore(deps-dev): bump vite from 8.4.4 to 8.4.6 in the vite group across 1 directory [#11352](https://github.com/fabricjs/fabric.js/pull/11352)
