@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(svg): apply shadow filter outside translucent elements [#11302](https://github.com/fabricjs/fabric.js/pull/11302)
 - docs(demos): match the custom control hit area to its icon [#11304](https://github.com/fabricjs/fabric.js/pull/11304)
 - fix(svg): clip nested svg elements to their viewport [#11301](https://github.com/fabricjs/fabric.js/pull/11301)
 - fix(canvas): exclude CSS border and padding from pointer scaling [#11299](https://github.com/fabricjs/fabric.js/pull/11299)
