@@ -9,7 +9,11 @@ import { FILL, NONE, STROKE } from '../../constants';
 import type { FabricObject } from './FabricObject';
 import { isFiller } from '../../util/typeAssertions';
 import { invertTransform } from '../../util/misc/matrix';
-import { matrixToSVG } from '../../util/misc/svgExport';
+import {
+  getSvgShadowId,
+  isTranslucentOpacity,
+  matrixToSVG,
+} from '../../util/misc/svgExport';
 import { escapeXml } from '../../util/lang_string';
 
 export class FabricObjectSVGExportMixin {
@@ -86,7 +90,7 @@ export class FabricObjectSVGExportMixin {
    */
   getSvgFilter(this: FabricObjectSVGExportMixin & FabricObject) {
     return this.shadow
-      ? `filter: url(#SVGID_${escapeXml(this.shadow.id)});`
+      ? `filter: url(#${getSvgShadowId(this.shadow, this)});`
       : '';
   }
 
@@ -222,20 +226,25 @@ export class FabricObjectSVGExportMixin {
       additionalTransform?: string;
     } = {},
   ): string {
-    const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
-    const shadow = this.shadow;
-    const wrapWithShadow = this._hasShadowOnParent();
+    const { shadow, stroke, fill } = this;
+    const shadowOnParent = this._hasShadowOnParent();
+    // Filter the wrapper so opacity is applied before the shadow.
+    const liftShadow = !!shadow && isTranslucentOpacity(this.opacity);
+    const wrapShadow = withShadow || liftShadow || shadowOnParent;
+    const suppressZeroShadow =
+      liftShadow && !(shadow.offsetX || shadow.offsetY || shadow.blur);
+    const shadowInfo =
+      wrapShadow && !suppressZeroShadow
+        ? `style="${this.getSvgFilter()}" `
+        : '';
     const styleInfo = noStyle
       ? ''
-      : `style="${this.getSvgStyles(wrapWithShadow)}" `;
-    const shadowInfo =
-      withShadow && !wrapWithShadow ? `style="${this.getSvgFilter()}" ` : '';
+      : `style="${this.getSvgStyles(wrapShadow)}" `;
+    const clipPath = this.clipPath as FabricObjectSVGExportMixin & FabricObject;
     const vectorEffect = this.strokeUniform
       ? 'vector-effect="non-scaling-stroke" '
       : '';
     const absoluteClipPath = clipPath && clipPath.absolutePositioned;
-    const stroke = this.stroke;
-    const fill = this.fill;
     const markup = [];
     // insert commons in the markup, style and svgCommons
     const index = objectMarkup.indexOf('COMMON_PARTS');
@@ -246,31 +255,28 @@ export class FabricObjectSVGExportMixin {
         clipPath.clipPathId
       }" >\n${clipPath.toClipPathSVG(reviver)}</clipPath>\n`;
     }
-    if (wrapWithShadow) {
+    const commons =
+      (withShadow && !shadowOnParent ? shadowInfo : '') + this.getSvgCommons();
+    if (shadowOnParent) {
       // the shadow is exported in the plane of the object
-      markup.push(
-        '<g ',
-        this.getSvgTransform(false),
-        `style="${this.getSvgFilter()}" `,
-        ' >\n',
-      );
+      markup.push('<g ', this.getSvgTransform(false), shadowInfo, ' >\n');
     }
     if (absoluteClipPath) {
       markup.push(
         '<g ',
         // an absolute clip path has to stay out of the plane of the object
-        wrapWithShadow
+        shadowOnParent
           ? `transform="matrix(${invertTransform(this.calcOwnMatrix()).join(' ')})" `
           : '',
-        shadowInfo,
-        this.getSvgCommons(),
+        commons,
         ' >\n',
       );
     }
     markup.push(
       '<g ',
-      wrapWithShadow && !absoluteClipPath ? '' : this.getSvgTransform(false),
-      absoluteClipPath ? '' : shadowInfo + this.getSvgCommons(),
+      shadowOnParent && !absoluteClipPath ? '' : this.getSvgTransform(false),
+      withShadow || shadowOnParent ? '' : shadowInfo,
+      absoluteClipPath ? '' : commons,
       ' >\n',
     );
     const commonPieces = [
@@ -287,7 +293,7 @@ export class FabricObjectSVGExportMixin {
     if (isFiller(stroke) && stroke !== fill) {
       markup.push(stroke.toSVG(this));
     }
-    if (shadow) {
+    if (shadow && !suppressZeroShadow) {
       markup.push(shadow.toSVG(this));
     }
     if (clipPath) {
@@ -296,7 +302,7 @@ export class FabricObjectSVGExportMixin {
     markup.push(objectMarkup.join(''));
     markup.push('</g>\n');
     absoluteClipPath && markup.push('</g>\n');
-    wrapWithShadow && markup.push('</g>\n');
+    shadowOnParent && markup.push('</g>\n');
     return reviver ? reviver(markup.join('')) : markup.join('');
   }
 

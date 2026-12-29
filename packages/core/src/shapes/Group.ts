@@ -32,6 +32,7 @@ import {
 import type { SerializedLayoutManager } from '../LayoutManager/LayoutManager';
 import type { FitContentLayout } from '../LayoutManager';
 import type { DrawContext } from './Object/Object';
+import { createCanvasContextFor } from '../util/misc/dom';
 import { escapeXml } from '../util/lang_string';
 
 /**
@@ -472,6 +473,34 @@ export class Group
     return this.ownCaching || (!!this.parent && this.parent.isOnACache());
   }
 
+  private _drawObjectsForClipping(
+    ctx: CanvasRenderingContext2D,
+    context: DrawContext,
+  ) {
+    this._setClippingProperties(ctx);
+    const prevTransformDone = this._transformDone;
+    this._transformDone = true;
+    try {
+      for (const obj of this._objects) {
+        if (!obj.visible || obj.group !== this) {
+          continue;
+        }
+        // Isolate destination-in/out so a child's clipPath cannot erase siblings.
+        const childCtx = obj.clipPath ? createCanvasContextFor(ctx) : ctx;
+        ctx.save();
+        obj.transform(childCtx);
+        obj.drawObject(childCtx, true, context);
+        if (childCtx !== ctx) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(childCtx.canvas, 0, 0);
+        }
+        ctx.restore();
+      }
+    } finally {
+      this._transformDone = prevTransformDone;
+    }
+  }
+
   /**
    * Execute the drawing operation for an object on a specified context
    * @param {CanvasRenderingContext2D} ctx Context to render on
@@ -481,17 +510,21 @@ export class Group
     forClipping: boolean | undefined,
     context: DrawContext,
   ) {
-    this._renderBackground(ctx);
-    for (let i = 0; i < this._objects.length; i++) {
-      const obj = this._objects[i];
-      // TODO: handle rendering edge case somehow
-      if (this.canvas?.preserveObjectStacking && obj.group !== this) {
-        ctx.save();
-        ctx.transform(...invertTransform(this.calcTransformMatrix()));
-        obj.render(ctx);
-        ctx.restore();
-      } else if (obj.group === this) {
-        obj.render(ctx);
+    if (forClipping) {
+      this._drawObjectsForClipping(ctx, context);
+    } else {
+      this._renderBackground(ctx);
+      for (let i = 0; i < this._objects.length; i++) {
+        const obj = this._objects[i];
+        // TODO: handle rendering edge case somehow
+        if (this.canvas?.preserveObjectStacking && obj.group !== this) {
+          ctx.save();
+          ctx.transform(...invertTransform(this.calcTransformMatrix()));
+          obj.render(ctx);
+          ctx.restore();
+        } else if (obj.group === this) {
+          obj.render(ctx);
+        }
       }
     }
     this._drawClipPath(ctx, this.clipPath, context);
@@ -635,7 +668,6 @@ export class Group
 
   /**
    * Returns styles-string for svg-export, specific version for group
-   * @param {Boolean} skipShadow a boolean to skip shadow filter output
    * @return {String}
    */
   getSvgStyles(skipShadow?: boolean): string {

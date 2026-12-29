@@ -9,10 +9,128 @@ import { Group } from '../Group';
 import { getFabricWindow } from '../../env';
 import { parseTransformAttribute } from '../../parser/parseTransformAttribute';
 import { multiplyTransformMatrixArray } from '../../util/misc/matrix';
+import { loadSVGFromString } from '../../parser/loadSVGFromString';
 
 const MALICIOUS = 'x" /><script>alert(1)</script>';
 const MALICIOUS2 = `x" onclick="alert('svg animatetransform onbegin')"`;
 const ONCLICK_PAYLOAD = `onclick="alert('svg animatetransform onbegin')"`;
+
+describe('SVG shadow opacity', () => {
+  const parseSvg = (svg: string) =>
+    new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+
+  const expectShadowOnWrapper = (wrapper: Element) => {
+    const filter = wrapper.querySelector('filter')!;
+    expect(wrapper.getAttribute('style')).toBe(`filter: url(#${filter.id});`);
+    expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');
+  };
+
+  it.each([0.3, 0])(
+    'lifts shadow filter to wrapper <g> for opacity %s and preserves opacity on re-import',
+    async (opacity) => {
+      const shadow = new Shadow({
+        color: 'rgba(0,0,0,0.4)',
+        offsetX: 10,
+        offsetY: 10,
+        blur: 5,
+      });
+      const rect = new Rect({ width: 80, height: 60, opacity, shadow });
+      const svg = rect.toSVG();
+      const wrapper = parseSvg(svg);
+      const style = wrapper.querySelector('rect')!.getAttribute('style');
+
+      expectShadowOnWrapper(wrapper);
+      expect(style).toContain(`opacity: ${opacity};`);
+      expect(style).not.toContain('filter:');
+
+      const {
+        objects: [reimported],
+      } = await loadSVGFromString(
+        `<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`,
+      );
+      expect(reimported!.opacity).toBe(opacity);
+    },
+  );
+
+  it('omits zero-offset, zero-blur shadow filters on translucent objects', () => {
+    const rect = new Rect({ opacity: 0.5, shadow: new Shadow() });
+    const wrapper = parseSvg(rect.toSVG());
+    const style = wrapper.querySelector('rect')!.getAttribute('style');
+
+    expect(wrapper.querySelector('filter')).toBeNull();
+    expect(wrapper.getAttribute('style')).toBeNull();
+    expect(style).toContain('opacity: 0.5;');
+    expect(style).not.toContain('filter:');
+  });
+
+  it('keeps the opaque filter separate when a translucent object shares its shadow', () => {
+    const shadow = new Shadow({
+      color: 'rgba(0,0,0,0.456789)',
+      offsetX: 10,
+      offsetY: 10,
+    });
+    const rect = new Rect({ shadow, opacity: 1 });
+    const svg = rect.toSVG();
+
+    expect(svg).toContain(`opacity: 1;filter: url(#SVGID_${shadow.id});`);
+    expect(svg).toContain('flood-opacity="0.456789"');
+    expect(svg).not.toContain('color-interpolation-filters');
+    expect(rect.set({ opacity: undefined }).toSVG()).toBe(svg);
+
+    const translucent = new Rect({ shadow, opacity: 0.5 });
+    const root = parseSvg(`<svg>${svg}${translucent.toSVG()}</svg>`);
+    const [opaqueFilter, filter] = root.querySelectorAll('filter');
+    expect(filter.id).not.toBe(opaqueFilter.id);
+    expectShadowOnWrapper(root.lastElementChild!);
+  });
+
+  it('lifts group shadow filter while keeping opacity on inner group and background', () => {
+    const shadow = new Shadow({ offsetX: 12, offsetY: 12, blur: 4 });
+    const group = new Group(
+      [new Rect({ width: 40, height: 40, opacity: 0.5 })],
+      {
+        opacity: 0.4,
+        angle: 90,
+        backgroundColor: 'red',
+        shadow,
+      },
+    );
+    const outer = parseSvg(group.toSVG());
+    const inner = outer.querySelector(':scope > g')!;
+
+    expectShadowOnWrapper(outer);
+    expect(inner.getAttribute('style')).toBe('opacity: 0.4;');
+    expect(inner.querySelector('rect[for="group"]')).not.toBeNull();
+  });
+
+  it('keeps text opacity inside the filtered wrapper without duplicating filters', () => {
+    const text = new FabricText('x', {
+      opacity: 0.3,
+      shadow: new Shadow({ offsetX: 5, offsetY: 5, blur: 2 }),
+    });
+    const wrapper = parseSvg(text.toSVG());
+    const style = wrapper.querySelector('text')!.getAttribute('style');
+
+    expectShadowOnWrapper(wrapper);
+    expect(style).toContain('opacity: 0.3;');
+    expect(style).not.toContain('filter:');
+  });
+
+  it('preserves opacity when a custom getSvgFilter override is used without shadow', () => {
+    class CustomFilterRect extends Rect {
+      override getSvgFilter() {
+        return 'filter: blur(1px);';
+      }
+    }
+    const rect = new CustomFilterRect({ opacity: 0.4 });
+    const style = parseSvg(rect.toSVG())
+      .querySelector('rect')!
+      .getAttribute('style');
+
+    expect(style).toContain('opacity: 0.4;');
+    expect(style).toContain('filter: blur(1px);');
+  });
+});
 
 describe.each([MALICIOUS, MALICIOUS2])(
   'Object SVG export sanitization (%s)',
@@ -163,8 +281,13 @@ describe('Object SVG export of a shadow with a clipPath', () => {
         new FabricImage(new Image(), { ...options(), width: 50, height: 50 }),
     ],
   ])('does not clip the shadow of a %s', (_, create) => {
-    for (const absolutePositioned of [false, true]) {
-      const object = create();
+    for (const [absolutePositioned, opacity] of [
+      [false, 1],
+      [true, 1],
+      [false, 0.5],
+      [true, 0.5],
+    ] as const) {
+      const object = create().set({ opacity });
       object.clipPath = new Circle({ radius: 20, absolutePositioned });
       const root = new (getFabricWindow().DOMParser)().parseFromString(
         `<svg xmlns:xlink="http://www.w3.org/1999/xlink">${object.toSVG()}</svg>`,
@@ -184,6 +307,10 @@ describe('Object SVG export of a shadow with a clipPath', () => {
       expect(shadows).toHaveLength(1);
       const clipped = shadows[0].querySelector('[clip-path]')!;
       expect(clipped).toBeTruthy();
+      // the opacity is applied before the shadow
+      expect(!!clipped.querySelector('[style*="opacity: 0.5"]')).toBe(
+        opacity === 0.5,
+      );
       // the shadow offset is relative to the plane of the object
       const objectTransform = object.calcOwnMatrix();
       const clipTransform = absolutePositioned
