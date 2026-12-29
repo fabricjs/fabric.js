@@ -562,7 +562,6 @@ export class StaticCanvas<
       // needed to setup a couple of variables
       // todo migrate to the newer one
       path.shouldCache();
-      path._transformDone = true;
       (path as TCachedFabricObject).renderCache({ forClipping: true });
       this.drawClipPathOnCanvas(ctx, path as TCachedFabricObject);
     }
