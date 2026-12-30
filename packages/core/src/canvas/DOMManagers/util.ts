@@ -35,40 +35,51 @@ export const setCSSDimensions = (
     (el.style.height = typeof height === 'number' ? `${height}px` : height);
 };
 
+const inset = (border: string, padding: string) =>
+  (parseFloat(border) || 0) + (parseFloat(padding) || 0);
+
+/**
+ * Returns the document-relative content box, including axis-aligned CSS scaling.
+ */
+export function getElementContentBox(element: HTMLElement) {
+  const doc = element && getDocumentFromElement(element);
+  if (!doc) {
+    return { left: 0, top: 0, width: 0, height: 0 };
+  }
+
+  const { left, top, width, height } = element.getBoundingClientRect();
+  const style =
+    getWindowFromElement(element)?.getComputedStyle(element) ||
+    ({} as CSSStyleDeclaration);
+  const x = inset(style.borderLeftWidth, style.paddingLeft);
+  const y = inset(style.borderTopWidth, style.paddingTop);
+  const horizontal = x + inset(style.borderRightWidth, style.paddingRight);
+  const vertical = y + inset(style.borderBottomWidth, style.paddingBottom);
+
+  // Compare visual and layout sizes only on axes with insets.
+  const layoutWidth = horizontal && element.offsetWidth;
+  const layoutHeight = vertical && element.offsetHeight;
+  const scaleX = width && layoutWidth ? width / layoutWidth : 1;
+  const scaleY = height && layoutHeight ? height / layoutHeight : 1;
+  const root = doc.documentElement;
+  const scroll = getScrollLeftTop(element);
+
+  return {
+    left: left + scroll.left - (root.clientLeft || 0) + x * scaleX,
+    top: top + scroll.top - (root.clientTop || 0) + y * scaleY,
+    width: Math.max(0, width - horizontal * scaleX),
+    height: Math.max(0, height - vertical * scaleY),
+  };
+}
+
 /**
  * Returns offset for a given element
  * @param {HTMLElement} element Element to get offset for
  * @return {Object} Object with "left" and "top" properties
  */
 export function getElementOffset(element: HTMLElement) {
-  const doc = element && getDocumentFromElement(element);
-  const offset = { left: 0, top: 0 };
-
-  if (!doc) {
-    return offset;
-  }
-  const elemStyle: CSSStyleDeclaration =
-    getWindowFromElement(element)?.getComputedStyle(element, null) ||
-    ({} as CSSStyleDeclaration);
-  offset.left += parseInt(elemStyle.borderLeftWidth, 10) || 0;
-  offset.top += parseInt(elemStyle.borderTopWidth, 10) || 0;
-  offset.left += parseInt(elemStyle.paddingLeft, 10) || 0;
-  offset.top += parseInt(elemStyle.paddingTop, 10) || 0;
-
-  let box = { left: 0, top: 0 };
-
-  const docElem = doc.documentElement;
-  if (typeof element.getBoundingClientRect !== 'undefined') {
-    box = element.getBoundingClientRect();
-  }
-
-  const scrollLeftTop = getScrollLeftTop(element);
-
-  return {
-    left:
-      box.left + scrollLeftTop.left - (docElem.clientLeft || 0) + offset.left,
-    top: box.top + scrollLeftTop.top - (docElem.clientTop || 0) + offset.top,
-  };
+  const { left, top } = getElementContentBox(element);
+  return { left, top };
 }
 
 /**

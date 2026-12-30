@@ -1,12 +1,18 @@
-import { svgInvalidAncestors } from './constants';
+import { svgInvalidAncestors, svgValidTagNamesRegEx } from './constants';
 import { getSvgRegex } from './getSvgRegex';
 import { getTagName } from './getTagName';
 
 const svgInvalidAncestorsRegEx = getSvgRegex(svgInvalidAncestors);
 
-export function hasInvalidAncestor(element: Element) {
+export const isValidSvgTag = (el: Element) =>
+  svgValidTagNamesRegEx.test(getTagName(el));
+
+export const getSvgElements = (root: Element) =>
+  Array.from(root.getElementsByTagName('*')).filter(isValidSvgTag);
+
+export function hasInvalidAncestor(element: Element, root?: Element) {
   let _element: Element | null = element;
-  while (_element && (_element = _element.parentElement)) {
+  while (_element && (_element = _element.parentElement) && _element !== root) {
     if (
       _element &&
       _element.nodeName &&

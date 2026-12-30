@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { Point } from '../Point';
 import type { XY } from '../Point';
@@ -68,7 +68,7 @@ const apply = ({ name, args }: Transform, { x, y }: XY): XY => {
 
 describe('SVG transform property tests', () => {
   test('parsed sequences match independently applied operations across numeric spellings', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         fc.array(transform, { maxLength: 6 }),
         pivot,
@@ -102,7 +102,7 @@ describe('SVG transform property tests', () => {
   });
 
   test('rotation keeps its pivot fixed, including pivots on either axis', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(angle, pivot, (angle, [x, y]) => {
         const rotated = new Point(x, y).transform(
           parseTransformAttribute(`rotate(${angle} ${x} ${y})`),
@@ -121,7 +121,7 @@ describe('SVG transform property tests', () => {
   });
 
   test('omitted arguments match their explicit defaults', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(coordinate, scale, angle, (x, scale, angle) => {
         const shorthand = parseTransformAttribute(
           `translate(${x}) scale(${scale}) rotate(${angle})`,

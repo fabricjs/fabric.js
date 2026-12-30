@@ -9,6 +9,7 @@ import { Point } from '../Point';
 import type { TCachedFabricObject } from '../shapes/Object/Object';
 import type {
   Constructor,
+  TBBox,
   TCornerPoint,
   TDataUrlOptions,
   TFiller,
@@ -278,8 +279,8 @@ export class StaticCanvas<
    * Calculates canvas element offset relative to the document
    * This method is also attached as "resize" event handler of window
    */
-  calcOffset() {
-    return (this._offset = this.elements.calcOffset());
+  calcOffset(box?: TBBox) {
+    return (this._offset = this.elements.calcOffset(box));
   }
 
   /**
@@ -562,7 +563,6 @@ export class StaticCanvas<
       // needed to setup a couple of variables
       // todo migrate to the newer one
       path.shouldCache();
-      path._transformDone = true;
       (path as TCachedFabricObject).renderCache({ forClipping: true });
       this.drawClipPathOnCanvas(ctx, path as TCachedFabricObject);
     }
