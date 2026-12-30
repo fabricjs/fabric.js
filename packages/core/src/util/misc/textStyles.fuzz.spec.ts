@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { graphemeSplit } from '../lang_string';
 import { stylesFromArray, stylesToArray } from './textStyles';
@@ -61,7 +61,7 @@ describe('Text style property tests', () => {
   test.each(['\n', '\r\n'])(
     'preserves sparse per-grapheme styles with %j line endings',
     (newline) => {
-      fc.assert(
+      return fc.assert(
         fc.property(textCase, ({ lines, styles }) => {
           const text = lines.join(newline);
           const ranges = stylesToArray(styles, text);
@@ -80,7 +80,7 @@ describe('Text style property tests', () => {
   );
 
   test('serialization and restored style edits do not mutate inputs', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(textCase, ({ lines, styles }) => {
         const text = lines.join('\n');
         const original = structuredClone(styles);

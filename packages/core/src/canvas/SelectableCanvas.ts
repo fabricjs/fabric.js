@@ -1060,44 +1060,18 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
    * @return {Point}
    */
   protected _getPointerImpl(e: TPointerEvent, fromViewport = false): Point {
-    const upperCanvasEl = this.upperCanvasEl;
-    const bounds = upperCanvasEl.getBoundingClientRect();
-    let pointer = getPointer(e);
-    let boundsWidth = bounds.width || 0;
-    let boundsHeight = bounds.height || 0;
-
-    if (!boundsWidth || !boundsHeight) {
-      if (TOP in bounds && BOTTOM in bounds) {
-        boundsHeight = Math.abs(bounds.top - bounds.bottom);
-      }
-      if (RIGHT in bounds && LEFT in bounds) {
-        boundsWidth = Math.abs(bounds.right - bounds.left);
-      }
-    }
-
-    this.calcOffset();
-    pointer.x = pointer.x - this._offset.left;
-    pointer.y = pointer.y - this._offset.top;
-    if (!fromViewport) {
-      pointer = sendPointToPlane(pointer, undefined, this.viewportTransform);
-    }
-
-    const retinaScaling = this.getRetinaScaling();
-    if (retinaScaling !== 1) {
-      pointer.x /= retinaScaling;
-      pointer.y /= retinaScaling;
-    }
-
-    // If bounds are not available (i.e. not visible), do not apply scale.
-    const cssScale =
-      boundsWidth === 0 || boundsHeight === 0
-        ? new Point(1, 1)
-        : new Point(
-            upperCanvasEl.width / boundsWidth,
-            upperCanvasEl.height / boundsHeight,
-          );
-
-    return pointer.multiply(cssScale);
+    const box = this.elements.calcContentBox();
+    const { left, top } = this.calcOffset(box);
+    const point = getPointer(e);
+    const retina = this.getRetinaScaling();
+    const { width, height } = this.lowerCanvasEl;
+    // Keep the other axis scaled when one dimension collapses.
+    point.x = ((point.x - left) / retina) * (box.width ? width / box.width : 1);
+    point.y =
+      ((point.y - top) / retina) * (box.height ? height / box.height : 1);
+    return fromViewport
+      ? point
+      : sendPointToPlane(point, undefined, this.viewportTransform);
   }
 
   /**

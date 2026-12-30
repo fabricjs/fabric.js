@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import * as fabric from 'fabric';
+import * as fabric from '@fabricjs/browser';
 
 const Base64Prefix = 'data:application/pdf;base64,';
 function getPdfHandler() {

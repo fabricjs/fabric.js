@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { getBoundsOfCurve } from '.';
 import type { XY } from '../../Point';
@@ -40,7 +40,7 @@ const pointOnCurve = ([a, b, c, d]: readonly XY[], t: number) => {
 
 describe('Curve bounds property tests', () => {
   test('contains endpoints and sampled points, including tiny and degenerate curves', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         curve,
         fc.constantFrom(1, 1e-6),
@@ -69,7 +69,7 @@ describe('Curve bounds property tests', () => {
   });
 
   test('captures extrema close to either endpoint', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 16 }),
         fc.boolean(),
@@ -98,7 +98,7 @@ describe('Curve bounds property tests', () => {
   });
 
   test('reversing a curve preserves its bounds', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(curve, (controlPoints) => {
         const original = boundsOf(controlPoints);
         boundsOf([...controlPoints].reverse()).forEach((p, index) => {
@@ -111,7 +111,7 @@ describe('Curve bounds property tests', () => {
   });
 
   test('translating a curve translates its bounds', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(curve, point, (controlPoints, offset) => {
         const original = boundsOf(controlPoints);
         const translated = controlPoints.map(({ x, y }) => ({
@@ -128,7 +128,7 @@ describe('Curve bounds property tests', () => {
   });
 
   test('straight curves have the bounds of their endpoints', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(point, point, (start, step) => {
         const controlPoints = [0, 1, 2, 3].map((n) => ({
           x: start.x + n * step.x,

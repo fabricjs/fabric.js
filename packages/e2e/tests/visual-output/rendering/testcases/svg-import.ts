@@ -5,13 +5,13 @@ import type { renderTestType } from '../../../types';
  * These tests load SVG files and compare their rendering to golden images
  */
 
-const createTestFromSVG = (svgName: string): renderTestType => {
+const createTestFromSVG = (svgName: string, grouped = true): renderTestType => {
   if (!svgName) {
     throw new Error('SVG name is required');
   }
 
   return {
-    title: `Svg import test ${svgName}`,
+    title: `Svg import test ${svgName}${grouped ? '' : ' (ungrouped)'}`,
     golden: `${svgName}.png`,
     percentage: 0.055,
     snapshotSuffix: 'svg-import',
@@ -20,15 +20,20 @@ const createTestFromSVG = (svgName: string): renderTestType => {
       const asset = await globalThis.getAsset(`${svgName}.svg`);
       const { objects, options } = await fabric.loadSVGFromString(asset);
       const nonNullObj = objects.filter((obj) => !!obj);
-      const group = fabric.util.groupSVGElements(nonNullObj, options);
-      const dims = group._getTransformedDimensions();
-      canvas.setDimensions({
-        width: dims.x / 2 + group.left,
-        height: dims.y / 2 + group.top,
-      });
-      group.includeDefaultValues = false;
-      canvas.includeDefaultValues = false;
-      canvas.add(group);
+      if (grouped) {
+        const group = fabric.util.groupSVGElements(nonNullObj, options);
+        const dims = group._getTransformedDimensions();
+        canvas.setDimensions({
+          width: dims.x / 2 + group.left,
+          height: dims.y / 2 + group.top,
+        });
+        group.includeDefaultValues = false;
+        canvas.includeDefaultValues = false;
+        canvas.add(group);
+      } else {
+        canvas.setDimensions({ width: options.width, height: options.height });
+        canvas.add(...nonNullObj);
+      }
       canvas.renderAll();
 
       return canvas.lowerCanvasEl.toDataURL();
@@ -84,7 +89,6 @@ const svgFiles = [
   'image-rendering-attr',
   'svg-missing-images',
   'svg_style_empty_declarations',
-  // this svg below here is not correct. but we do not want additional regressions
   'nested-svgs',
   'arc1',
   'arc2',
@@ -115,6 +119,11 @@ const nestedClipPathFiles = [
 ];
 
 export const svgImportTests: renderTestType[] = [
-  ...svgFiles,
-  ...nestedClipPathFiles,
-].map(createTestFromSVG);
+  ...[...svgFiles, ...nestedClipPathFiles].map((name) =>
+    createTestFromSVG(name),
+  ),
+  ...[true, false].map((grouped) => ({
+    ...createTestFromSVG('nested-svg-viewports', grouped),
+    percentage: 0,
+  })),
+];
