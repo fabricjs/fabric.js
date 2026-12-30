@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { Point } from '../../Point';
 import {
@@ -32,7 +32,7 @@ const options = { numRuns: 1000 };
 
 describe('Matrix property tests', () => {
   test('recovers points after applying a transform and its inverse', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(matrix, point, (transform, original) => {
         const recovered = new Point(original)
           .transform(transform)
@@ -45,7 +45,7 @@ describe('Matrix property tests', () => {
   });
 
   test('preserves matrices through decomposition and recomposition', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(matrix, (original) => {
         const recomposed = composeMatrix(qrDecompose(original));
         recomposed.forEach((value, index) => {
@@ -57,7 +57,7 @@ describe('Matrix property tests', () => {
   });
 
   test('matrix multiplication matches successive point transformations', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(matrix, matrix, point, (a, b, original) => {
         const combined = new Point(original).transform(
           multiplyTransformMatrices(a, b),

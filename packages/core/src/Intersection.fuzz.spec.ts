@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { Intersection } from './Intersection';
 import { Point } from './Point';
@@ -10,7 +10,7 @@ const options = { numRuns: 1000 };
 
 describe('Intersection property tests', () => {
   test('swapping segments and reversing endpoints preserves intersections', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(point, point, point, point, (a1, a2, b1, b2) => {
         const original = Intersection.intersectSegmentSegment(a1, a2, b1, b2);
         for (const [a, b, c, d] of [
@@ -32,7 +32,7 @@ describe('Intersection property tests', () => {
   });
 
   test('nonparallel segments intersect at their shared endpoint', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(point, direction, (shared, step) => {
         const normal = new Point(-step.y, step.x);
         const result = Intersection.intersectSegmentSegment(
@@ -51,7 +51,7 @@ describe('Intersection property tests', () => {
   });
 
   test('distinct parallel segments do not intersect', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(point, direction, (start, step) => {
         const offset = new Point(-step.y, step.x);
         const result = Intersection.intersectSegmentSegment(
@@ -68,7 +68,7 @@ describe('Intersection property tests', () => {
   });
 
   test('overlapping collinear segments are coincident', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(point, direction, (start, step) => {
         const result = Intersection.intersectSegmentSegment(
           start,
@@ -83,7 +83,7 @@ describe('Intersection property tests', () => {
   });
 
   test('contains endpoints and midpoints, including zero-length segments', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(point, point, (start, end) => {
         for (const candidate of [start, end, start.midPointFrom(end)]) {
           expect(Intersection.isPointContained(candidate, start, end)).toBe(
@@ -107,7 +107,7 @@ describe('Intersection property tests', () => {
   });
 
   test('rectangle containment is independent of polygon winding and start vertex', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         point,
         fc.integer({ min: 1, max: 100 }),

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { getPathSegmentsInfo, joinPath, makePathSimpler, parsePath } from '.';
 import type { TComplexParsedCommand, TSimplePathData } from './typedefs';
@@ -50,7 +50,7 @@ const options = { numRuns: 1000 };
 
 describe('SVG path property tests', () => {
   test('parses equivalent numeric spellings and separators', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         path,
         separator,
@@ -83,7 +83,7 @@ describe('SVG path property tests', () => {
   });
 
   test('treats repeated move coordinates as line commands', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         fc.constantFrom('M', 'm'),
         fc.array(point, { minLength: 2, maxLength: 30 }),
@@ -104,7 +104,7 @@ describe('SVG path property tests', () => {
   });
 
   test('parses adjacent arc flags and coordinates', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(arc, (command) => {
         const [letter, rx, ry, rotation, large, sweep, x, y] = command;
         // A positive coordinate needs a separator; a negative sign separates itself.
@@ -117,7 +117,7 @@ describe('SVG path property tests', () => {
   });
 
   test('resets relative coordinates to the subpath start after closing', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         point,
         fc.array(point, { maxLength: 30 }),
@@ -146,7 +146,7 @@ describe('SVG path property tests', () => {
   });
 
   test('preserves simplified paths through serialization and parsing', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(path, (commands) => {
         const simplified = makePathSimpler(commands);
         expect(makePathSimpler(parsePath(joinPath(simplified)))).toEqual(
@@ -158,7 +158,7 @@ describe('SVG path property tests', () => {
   });
 
   test('produces finite coordinates and nonnegative lengths for bounded paths', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(path, (commands) => {
         const simplified = makePathSimpler(commands);
         simplified.forEach(([, ...args]) => {
