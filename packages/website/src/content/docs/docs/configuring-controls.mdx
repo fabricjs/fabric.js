@@ -178,13 +178,21 @@ You can have premade controlsets that you swap depending on your needs.
 If you change `InteractiveFabricObject.createControls`, `Textbox` does not follow. To have a control on every object, add it to both:
 
 ```js
-const { createObjectDefaultControls, createTextboxDefaultControls } = fabric.controlsUtils;
+const { createObjectDefaultControls, createTextboxDefaultControls } =
+  fabric.controlsUtils;
+const createSpecialControl = () => new fabric.Control({ x: -0.5, y: 0.25 });
 
 fabric.InteractiveFabricObject.createControls = () => ({
-  controls: { ...createObjectDefaultControls(), mySpecialControl },
+  controls: {
+    ...createObjectDefaultControls(),
+    mySpecialControl: createSpecialControl(),
+  },
 });
 fabric.Textbox.createControls = () => ({
-  controls: { ...createTextboxDefaultControls(), mySpecialControl },
+  controls: {
+    ...createTextboxDefaultControls(),
+    mySpecialControl: createSpecialControl(),
+  },
 });
 ```
 

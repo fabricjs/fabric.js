@@ -29,8 +29,13 @@ canvas.setActiveObject(text);
 
 // export only the artboard, without the overlay
 const exportArtboard = () => {
-  canvas.overlayImage = undefined;
-  const dataURL = canvas.toDataURL(artboard);
-  canvas.overlayImage = overlay;
-  return dataURL;
+  const { viewportTransform, overlayImage } = canvas;
+  try {
+    canvas.overlayImage = undefined;
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    return canvas.toDataURL(artboard);
+  } finally {
+    canvas.setViewportTransform(viewportTransform);
+    canvas.overlayImage = overlayImage;
+  }
 };

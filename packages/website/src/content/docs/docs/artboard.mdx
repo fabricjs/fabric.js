@@ -21,7 +21,11 @@ The objects outside of it are still visible under the overlay and can be selecte
 </CodeEditor>
 
 The overlay is not part of the objects of the canvas, so it can't be selected and does not get in the way of the mouse.
-It is painted in the export too, so remove it before calling `toDataURL` as `exportArtboard` does.
+It is painted in the export too, so `exportArtboard` temporarily removes it.
 
 By default the overlay moves with the viewport, so the artboard stays in place relative to the objects when you zoom or pan.
 If the user can zoom out, make the outer part of the path bigger than the canvas.
+
+The artboard bounds are in scene coordinates, while `toDataURL` crops in viewport coordinates.
+To export the same area at any zoom or pan, `exportArtboard` resets the viewport transform to the identity matrix before cropping.
+The `finally` block restores the original view and overlay even if the export fails.

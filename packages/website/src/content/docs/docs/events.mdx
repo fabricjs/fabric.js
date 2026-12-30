@@ -130,7 +130,7 @@ When more than one object is selected, `deselected` in `before:selection:cleared
 In `selection:cleared` it has the single objects.
 
 The objects also fire their own `selected` and `deselected` events.
-`e` is the mouse event, and is undefined when the selection was changed by code.
+`e` is the original mouse, touch, or pointer event, if one was supplied.
 
 ### Events list
 
@@ -148,15 +148,19 @@ canvas.on('dragover', ({ e }) => {
   e.preventDefault();
 });
 
-canvas.on('drop', ({ e, scenePoint }) => {
+canvas.on('drop:after', ({ e, scenePoint, didDrop }) => {
+  if (didDrop) return;
+
   const text = e.dataTransfer?.getData('text/plain');
   if (text) {
+    e.preventDefault();
     canvas.add(new FabricText(text, { left: scenePoint.x, top: scenePoint.y }));
   }
 });
 ```
 
-Without the `dragover` listener none of the drop events are fired. The exception is an editable text object like `IText` or `Textbox`, which accepts the drag and inserts the dropped text by itself.
+Editable objects like `IText` and `Textbox` can accept a drag and insert dropped text on their own.
+The canvas receives `drop` before the target object does. By waiting for `drop:after` and checking `didDrop`, the example creates a new text object only if the target hasn't already handled the drop.
 
 ### Custom events
 
