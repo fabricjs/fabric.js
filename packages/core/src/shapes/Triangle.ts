@@ -1,4 +1,5 @@
 import { classRegistry } from '../ClassRegistry';
+import { ALIASING_LIMIT } from '../constants';
 import { FabricObject } from './Object/FabricObject';
 import type { FabricObjectProps, SerializedObjectProps } from './Object/types';
 import type { TClassProperties, TOptions } from '../typedefs';
@@ -33,6 +34,45 @@ export class Triangle<
     super();
     Object.assign(this, Triangle.ownDefaults);
     this.setOptions(options);
+  }
+
+  _getCacheCanvasDimensions() {
+    const dims = super._getCacheCanvasDimensions();
+    if (!this.hasStroke() || this.strokeLineJoin !== 'miter') {
+      return dims;
+    }
+
+    // Uniform strokes join the sides after scaling. Otherwise the miter
+    // is formed in object space and scales with the triangle.
+    const scale = this.strokeUniform ? this.getObjectScaling() : { x: 1, y: 1 };
+    const halfBase = (this.width * scale.x) / 2;
+    const height = this.height * scale.y;
+    const side = Math.sqrt(halfBase ** 2 + height ** 2);
+
+    // Extensions in units of half the stroke width. At each base corner
+    // the miter also extends one unit down, hence the length check.
+    const top = side / halfBase;
+    const base = (side + halfBase) / height;
+    // The background can be larger than a uniform stroke in a scaled group.
+    if (top <= this.strokeMiterLimit) {
+      dims.height = Math.max(
+        dims.height,
+        Math.ceil(
+          ((height + top * this.strokeWidth) * dims.zoomY) / scale.y +
+            ALIASING_LIMIT,
+        ),
+      );
+    }
+    if (Math.sqrt(base ** 2 + 1) <= this.strokeMiterLimit) {
+      dims.width = Math.max(
+        dims.width,
+        Math.ceil(
+          ((2 * halfBase + base * this.strokeWidth) * dims.zoomX) / scale.x +
+            ALIASING_LIMIT,
+        ),
+      );
+    }
+    return dims;
   }
 
   /**
