@@ -3,6 +3,7 @@
 ## [next]
 
 - chore(deps-dev): bump fast-check from 4.10.3 to 5.0.1 [#11312](https://github.com/fabricjs/fabric.js/pull/11312)
+- docs(demos): move grouped objects off the canvas in the manage selection demo [#11306](https://github.com/fabricjs/fabric.js/pull/11306)
 - docs(demos): fix the dynamic patterns padding slider and retina tile [#11305](https://github.com/fabricjs/fabric.js/pull/11305)
 - feat(svg): add support for SVG pattern parsing [#11303](https://github.com/fabricjs/fabric.js/pull/11303)
 - fix(svg): apply shadow filter outside translucent elements [#11302](https://github.com/fabricjs/fabric.js/pull/11302)
