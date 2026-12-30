@@ -32,6 +32,7 @@ import {
 import type { SerializedLayoutManager } from '../LayoutManager/LayoutManager';
 import type { FitContentLayout } from '../LayoutManager';
 import type { DrawContext } from './Object/Object';
+import { createCanvasContextFor } from '../util/misc/dom';
 import { escapeXml } from '../util/lang_string';
 
 /**
@@ -84,7 +85,7 @@ export class Group
 {
   /**
    * Whether to include children under the pointer in the event's `subTargets`.
-   * When `false` (the default), the group skips coordinate updates for its children.
+   * When `false` (the default), the group only updates coordinates for the active child.
    * After enabling `subTargetCheck` at runtime, call `group.setCoords()` to
    * refresh the children's coordinates before the next hit test.
    * @type boolean
@@ -378,20 +379,19 @@ export class Group
     if (removeParentTransform) {
       applyGroupTransform(object, invertTransform(this.calcTransformMatrix()));
     }
-    this._shouldSetNestedCoords() && object.setCoords();
     object._set('group', this);
     object._set('canvas', this.canvas);
     this._watchObject(true, object);
-    const activeObject =
-      this.canvas &&
-      this.canvas.getActiveObject &&
-      this.canvas.getActiveObject();
+    const activeObject = this.canvas?.getActiveObject?.();
     // if we are adding the activeObject in a group
     if (
       activeObject &&
       (activeObject === object || object.isDescendantOf(activeObject))
     ) {
       this._activeObjects.push(object);
+    }
+    if (this._shouldSetNestedCoords() || activeObject === object) {
+      object.setCoords();
     }
   }
 
@@ -473,6 +473,34 @@ export class Group
     return this.ownCaching || (!!this.parent && this.parent.isOnACache());
   }
 
+  private _drawObjectsForClipping(
+    ctx: CanvasRenderingContext2D,
+    context: DrawContext,
+  ) {
+    this._setClippingProperties(ctx);
+    const prevTransformDone = this._transformDone;
+    this._transformDone = true;
+    try {
+      for (const obj of this._objects) {
+        if (!obj.visible || obj.group !== this) {
+          continue;
+        }
+        // Isolate destination-in/out so a child's clipPath cannot erase siblings.
+        const childCtx = obj.clipPath ? createCanvasContextFor(ctx) : ctx;
+        ctx.save();
+        obj.transform(childCtx);
+        obj.drawObject(childCtx, true, context);
+        if (childCtx !== ctx) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(childCtx.canvas, 0, 0);
+        }
+        ctx.restore();
+      }
+    } finally {
+      this._transformDone = prevTransformDone;
+    }
+  }
+
   /**
    * Execute the drawing operation for an object on a specified context
    * @param {CanvasRenderingContext2D} ctx Context to render on
@@ -482,31 +510,39 @@ export class Group
     forClipping: boolean | undefined,
     context: DrawContext,
   ) {
-    this._renderBackground(ctx);
-    for (let i = 0; i < this._objects.length; i++) {
-      const obj = this._objects[i];
-      // TODO: handle rendering edge case somehow
-      if (this.canvas?.preserveObjectStacking && obj.group !== this) {
-        ctx.save();
-        ctx.transform(...invertTransform(this.calcTransformMatrix()));
-        obj.render(ctx);
-        ctx.restore();
-      } else if (obj.group === this) {
-        obj.render(ctx);
+    if (forClipping) {
+      this._drawObjectsForClipping(ctx, context);
+    } else {
+      this._renderBackground(ctx);
+      for (let i = 0; i < this._objects.length; i++) {
+        const obj = this._objects[i];
+        // TODO: handle rendering edge case somehow
+        if (this.canvas?.preserveObjectStacking && obj.group !== this) {
+          ctx.save();
+          ctx.transform(...invertTransform(this.calcTransformMatrix()));
+          obj.render(ctx);
+          ctx.restore();
+        } else if (obj.group === this) {
+          obj.render(ctx);
+        }
       }
     }
     this._drawClipPath(ctx, this.clipPath, context);
   }
 
   /**
-   * Updates the group's coordinates and, when `subTargetCheck` is enabled,
-   * the coordinates of its children.
+   * Updates the coordinates of the group and its active child, or all children
+   * when `subTargetCheck` is enabled.
    * @override
    */
   setCoords() {
     super.setCoords();
-    this._shouldSetNestedCoords() &&
+    const activeObject = this.canvas?.getActiveObject?.();
+    if (this._shouldSetNestedCoords()) {
       this.forEachObject((object) => object.setCoords());
+    } else if (activeObject?.group === this) {
+      activeObject.setCoords();
+    }
   }
 
   triggerLayout(options: ImperativeLayoutOptions = {}) {
@@ -634,13 +670,14 @@ export class Group
    * Returns styles-string for svg-export, specific version for group
    * @return {String}
    */
-  getSvgStyles(): string {
+  getSvgStyles(skipShadow?: boolean): string {
     const opacity =
       typeof this.opacity !== 'undefined' && this.opacity !== 1
         ? `opacity: ${escapeXml(this.opacity)};`
         : '';
     const visibility = this.visible ? '' : ' visibility: hidden;';
-    return [opacity, this.getSvgFilter(), visibility].join('');
+    const filter = skipShadow ? '' : this.getSvgFilter();
+    return [opacity, filter, visibility].join('');
   }
 
   /**

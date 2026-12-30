@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 
 interface TestFixtures {
   canvasUtil: CanvasUtil;
+  html: string | undefined;
 }
 
 const REPO_ROOT_NODE = path.resolve(process.cwd(), '..', '..');
@@ -52,17 +53,19 @@ globalThis.getFixtureName = function (f: string) {
 globalThis.getImage = getImage;
 
 export const test = base.extend<TestFixtures>({
+  html: [undefined, { option: true }],
+
   canvasUtil: async ({ page }, use) => {
     const canvasUtil = new CanvasUtil(page);
     await use(canvasUtil);
   },
 
-  page: async ({ page }, use, testInfo) => {
+  page: async ({ page, html }, use, testInfo) => {
     const getImageFunctionString = getImage.toString();
     await page.addInitScript(
       `globalThis.getImage = ${getImageFunctionString};`,
     );
-    await setupApp(page, testInfo.file);
+    await setupApp(page, testInfo.file, html);
     await use(page);
     await page.evaluate(() => window.__teardownFabricHook());
   },

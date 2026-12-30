@@ -83,7 +83,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "commander": "15.0.0",
+    "commander": "15.1.0",
     "es-toolkit": "1.53.2",
     "fast-check": "4.10.3",
     "husky": "9.1.7",
