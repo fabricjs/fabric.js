@@ -2,12 +2,12 @@ const canvas = new fabric.Canvas(canvasEl, {
   backgroundColor: '#f5f5f5',
 });
 
-// Both factories come from `fabric/extensions`:
+// Both factories come from `@fabricjs/cropping-controls`:
 //
 //   import {
 //     createImageCroppingControls,
 //     createImageResizeControlsWithScaleToCover,
-//   } from 'fabric/extensions';
+//   } from '@fabricjs/cropping-controls';
 //
 // In this editor they are pre-imported for you as `extensions`.
 const {
