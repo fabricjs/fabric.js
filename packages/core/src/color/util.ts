@@ -72,13 +72,16 @@ export const rgb2Hsl = (
 };
 
 export const fromAlphaToFloat = (value = '1') =>
-  parseFloat(value) / (value.endsWith('%') ? 100 : 1);
+  Math.min(Math.max(parseFloat(value) / (value.endsWith('%') ? 100 : 1), 0), 1);
 
 /**
  * Convert a value in the inclusive range [0, 255] to hex
  */
 export const hexify = (value: number) =>
-  Math.min(Math.round(value), 255).toString(16).toUpperCase().padStart(2, '0');
+  Math.min(Math.max(Math.round(value), 0), 255)
+    .toString(16)
+    .toUpperCase()
+    .padStart(2, '0');
 
 /**
  * Calculate the grey average value for rgb and pass through alpha

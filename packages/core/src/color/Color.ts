@@ -215,9 +215,10 @@ export class Color {
     if (match) {
       const [r, g, b] = match.slice(1, 4).map((value) => {
         const parsedValue = parseFloat(value);
-        return value.endsWith('%')
+        const channel = value.endsWith('%')
           ? Math.round((parsedValue * 255) / 100)
           : parsedValue;
+        return Math.min(Math.max(channel, 0), 255);
       });
       return [r, g, b, fromAlphaToFloat(match[4])];
     }
@@ -256,8 +257,8 @@ export class Color {
     const match1degrees = Color.parseAngletoDegrees(match[1]);
 
     const h = (((match1degrees % 360) + 360) % 360) / 360;
-    const s = parseFloat(match[2]) / 100;
-    const l = parseFloat(match[3]) / 100;
+    const s = Math.min(Math.max(parseFloat(match[2]) / 100, 0), 1);
+    const l = Math.min(Math.max(parseFloat(match[3]) / 100, 0), 1);
     let r: number;
     let g: number;
     let b: number;

@@ -54,6 +54,12 @@ describe('Color regex and conversion tests', () => {
     expect(typeof Color.sourceFromRgb).toBe('function');
     expect(Color.sourceFromRgb('rgb(255,255,255)')).toEqual([255, 255, 255, 1]);
     expect(Color.sourceFromRgb('rgb(100,150,200)')).toEqual([100, 150, 200, 1]);
+    // CSS clamps out-of-range channels and alpha instead of keeping them.
+    expect(Color.sourceFromRgb('rgba(999,200%,0,200%)')).toEqual([
+      255, 255, 0, 1,
+    ]);
+    expect(Color.sourceFromHsl('hsla(120,200%,50%,2)')).toEqual([0, 255, 0, 1]);
+    expect(new Color('hsl(120,200%,50%)').toHex()).toBe('00FF00');
   });
 
   it('test static functions for Color class', () => {
