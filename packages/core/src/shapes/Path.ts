@@ -390,19 +390,18 @@ export class Path<
     element: HTMLElement | SVGElement,
     options?: Partial<PathProps>,
     cssRules?: CSSRules,
-  ) {
+  ): Promise<Path> {
     const { d, ...parsedAttributes } = parseAttributes(
       element,
       this.ATTRIBUTE_NAMES,
       cssRules,
     );
-    return new this(d, {
+    // we omit left and top to instruct the constructor to position the object using the bbox
+    const { left, top, ...pathOptions } = {
       ...parsedAttributes,
       ...options,
-      // we pass undefined to instruct the constructor to position the object using the bbox
-      left: undefined,
-      top: undefined,
-    });
+    };
+    return new this(d, pathOptions);
   }
 }
 

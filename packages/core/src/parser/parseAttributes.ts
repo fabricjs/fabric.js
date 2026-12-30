@@ -58,6 +58,12 @@ export function parseAttributes(
     ...parseStyleAttribute(element),
   };
 
+  // SVG viewport offsets are not inherited geometry.
+  if (element.localName === 'svg') {
+    delete ownAttributes.x;
+    delete ownAttributes.y;
+  }
+
   if (ownAttributes[cPath]) {
     element.setAttribute(cPath, ownAttributes[cPath]);
   }

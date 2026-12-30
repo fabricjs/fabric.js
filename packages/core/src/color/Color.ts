@@ -161,7 +161,7 @@ export class Color {
    */
   toBlackWhite(threshold: number) {
     const [average, , , a] = greyAverage(this.getSource());
-    const bOrW = average < (threshold || 127) ? 0 : 255;
+    const bOrW = average < (threshold ?? 127) ? 0 : 255;
     this.setSource([bOrW, bOrW, bOrW, a]);
     return this;
   }
@@ -216,7 +216,7 @@ export class Color {
       const [r, g, b] = match.slice(1, 4).map((value) => {
         const parsedValue = parseFloat(value);
         return value.endsWith('%')
-          ? Math.round(parsedValue * 2.55)
+          ? Math.round((parsedValue * 255) / 100)
           : parsedValue;
       });
       return [r, g, b, fromAlphaToFloat(match[4])];

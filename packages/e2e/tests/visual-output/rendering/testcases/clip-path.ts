@@ -317,9 +317,9 @@ export const clipPathRenderingTests: renderTestType[] = [
   },
 
   {
-    title: 'ClipPath - ClipPath can be a group with many objects',
+    title: 'ClipPath - Group clipPath ignores child opacity and fill',
     golden: 'clipping5.png',
-    percentage: 0.06,
+    percentage: 0.01,
     size: [200, 200],
     async renderFunction(canvas, fabric) {
       const clipPath = new fabric.Circle({
@@ -329,17 +329,18 @@ export const clipPathRenderingTests: renderTestType[] = [
         left: -10,
         scaleX: 2,
         skewY: 45,
+        opacity: 0.2,
       });
       clipPath.setPositionByOrigin(new Point(-10, -10), 'left', 'top');
 
       const clipPath1 = new fabric.Circle({
         radius: 15,
-        rotate: 45,
         strokeWidth: 0,
         top: -100,
         left: -50,
         scaleX: 2,
         skewY: 45,
+        fill: 'rgba(0, 0, 0, 0.1)',
       });
       clipPath1.setPositionByOrigin(new Point(-50, -100), 'left', 'top');
 
@@ -350,10 +351,13 @@ export const clipPathRenderingTests: renderTestType[] = [
         left: -20,
         scaleY: 2,
         skewX: 45,
+        fill: 'transparent',
       });
       clipPath2.setPositionByOrigin(new Point(-20, -20), 'left', 'top');
 
-      const group = new fabric.Group([clipPath, clipPath1, clipPath2]);
+      const group = new fabric.Group([clipPath, clipPath1, clipPath2], {
+        backgroundColor: '#00ff00',
+      });
 
       const obj = new fabric.Rect({
         top: 100,

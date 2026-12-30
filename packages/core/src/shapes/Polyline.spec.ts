@@ -31,6 +31,44 @@ const REFERENCE_OBJECT = createReferenceObject('Polyline', {
 
 describe('Polyline', () => {
   describe('_calcDimensions and pathOffset', () => {
+    it.each([false, true])(
+      'updates bounds after replacing points with exactBoundingBox=%s',
+      (exactBoundingBox) => {
+        const polyline = new Polyline(points, {
+          exactBoundingBox,
+          left: 40,
+          top: 50,
+          strokeWidth: 0,
+        });
+
+        const setDimensions = vi.spyOn(polyline, 'setDimensions');
+        const replacement = [
+          { x: 10, y: 10 },
+          { x: 42, y: 10 },
+          { x: 42, y: 28 },
+        ];
+        polyline.set('points', replacement);
+        polyline.setCoords();
+
+        expect(polyline.pathOffset).toEqual(new Point(26, 19));
+        expect(polyline.getBoundingRect()).toEqual({
+          left: 24,
+          top: 41,
+          width: 32,
+          height: 18,
+        });
+        expect(setDimensions).toHaveBeenCalledTimes(1);
+
+        polyline.set('points', replacement);
+        expect(setDimensions).toHaveBeenCalledTimes(1);
+
+        polyline.set({ points, skewX: 10 });
+        expect(setDimensions).toHaveBeenCalledTimes(2);
+        const { width, height, pathOffset } = polyline._calcDimensions();
+        expect(polyline).toMatchObject({ width, height, pathOffset });
+      },
+    );
+
     it('returns dimensions of the polyline regardless of transform or strokeWidth', () => {
       const polyline = new Polyline(points, {
         scaleX: 2,
