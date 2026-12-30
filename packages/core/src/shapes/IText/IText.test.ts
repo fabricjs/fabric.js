@@ -463,6 +463,28 @@ describe('IText', () => {
     iText.abortCursorAnimation();
   });
 
+  it('limits the editing cursor to the text object', () => {
+    const iText = new IText('test', { hoverCursor: 'pointer' });
+    const el = canvas.upperCanvasEl;
+    canvas.set({ defaultCursor: 'crosshair', moveCursor: 'grab' });
+    canvas.add(iText);
+
+    iText.enterEditing();
+    el.dispatchEvent(new MouseEvent('mousemove'));
+    expect(el.style.cursor).toBe('text');
+    el.dispatchEvent(new MouseEvent('mousemove', { clientX: 200 }));
+    expect(el.style.cursor).toBe('crosshair');
+    expect(canvas.moveCursor).toBe('grab');
+
+    canvas.defaultCursor = 'wait';
+    iText.set('moveCursor', 'copy');
+    iText.exitEditing();
+    expect(iText.hoverCursor).toBe('pointer');
+    expect(iText.moveCursor).toBe('copy');
+    expect(canvas.defaultCursor).toBe('wait');
+    expect(canvas.moveCursor).toBe('grab');
+  });
+
   it('enterEditing, exitEditing and saved props', () => {
     const iText = new IText('test');
 
@@ -473,8 +495,6 @@ describe('IText', () => {
       lockMovementY: iText.lockMovementY,
       hoverCursor: iText.hoverCursor,
       selectable: iText.selectable,
-      defaultCursor: iText.canvas && iText.canvas.defaultCursor,
-      moveCursor: iText.canvas && iText.canvas.moveCursor,
     };
 
     iText.enterEditing();
