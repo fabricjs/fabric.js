@@ -65,8 +65,23 @@ describe('FabricText', () => {
     );
   });
 
-  describe('caching of decorated text with a shadow', () => {
+  describe('caching of text with a shadow', () => {
     const shadow = () => new Shadow({ color: 'red', offsetX: 8, offsetY: 8 });
+
+    it('keeps the shadow on the text background alone', () => {
+      const text = new FabricText('S', {
+        objectCaching: false,
+        stroke: 'black',
+        shadow: new Shadow({ affectStroke: true, offsetX: 10 }),
+        textBackgroundColor: 'rgba(255,0,0,0.2)',
+      });
+      expect(text.shouldCache()).toBe(false);
+      text.set({
+        textBackgroundColor: '',
+        styles: { 0: { 0: { textBackgroundColor: 'red' } } },
+      });
+      expect(text.shouldCache()).toBe(false);
+    });
 
     it.each(['underline', 'overline', 'linethrough'] as const)(
       'needs its own cache with %s and a shadow',
@@ -89,6 +104,9 @@ describe('FabricText', () => {
       });
       expect(text.needsItsOwnCache()).toBe(true);
       expect(text.shouldCache()).toBe(true);
+      text.set({ stroke: 'black', shadow: new Shadow({ affectStroke: true }) });
+      text.dirty = false;
+      expect(text.isCacheDirty()).toBe(false);
     });
 
     it('needs its own cache inside a cached parent', () => {

@@ -107,6 +107,48 @@ const shadownonscaling: renderTestType = {
   },
 };
 
+// #2803: the SVG reference casts one shadow from the combined fill and stroke.
+const strokeShadow = (shape: 'rect' | 'text'): renderTestType => ({
+  title: `Uncached ${shape} casts a single shadow behind its fill and stroke`,
+  golden: `strokeShadow-${shape}.png`,
+  percentage: 0.001,
+  size: [340, 240],
+  async renderFunction(canvas, fabric) {
+    canvas.backgroundColor = 'white';
+    const options = {
+      left: 148,
+      fill: '#00ff00',
+      stroke: 'black',
+      objectCaching: false,
+      shadow: new fabric.Shadow({
+        color: 'rgba(200, 0, 0, 0.5)',
+        offsetX: 40,
+        offsetY: 40,
+        affectStroke: true,
+      }),
+    };
+    canvas.add(
+      shape === 'rect'
+        ? new fabric.Rect({
+            ...options,
+            top: 108,
+            width: 200,
+            height: 120,
+            strokeWidth: 16,
+          })
+        : new fabric.FabricText('S', {
+            ...options,
+            top: 100,
+            fontFamily: 'Arial',
+            fontSize: 180,
+            fontWeight: 'bold',
+            strokeWidth: 10,
+          }),
+    );
+    canvas.renderAll();
+  },
+});
+
 const polygonWithStroke: renderTestType = {
   title: 'polygon position independently from strokeWidth and origin',
   golden: 'polygonWithStroke.png',
@@ -764,6 +806,8 @@ export const genericRenderingTests = [
   generic1,
   renderStrokeWithNegativeScale,
   shadownonscaling,
+  strokeShadow('rect'),
+  strokeShadow('text'),
   polygonWithStroke,
   backgroundWithGradient,
   backgroundWithGradientZoom,

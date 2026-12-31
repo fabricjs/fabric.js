@@ -775,6 +775,26 @@ export class FabricObject<
     return !!this.fill && this.fill !== 'transparent';
   }
 
+  // Canvas casts a shadow per draw call. When the stroke follows the fill,
+  // its shadow would cover the fill and darken the first shadow.
+  protected _needsStrokeShadowCache() {
+    return (
+      !!this.shadow?.affectStroke &&
+      this.paintFirst === FILL &&
+      !this.backgroundColor &&
+      this.hasFill() &&
+      this.hasStroke()
+    );
+  }
+
+  private _isCachingForStrokeShadow() {
+    return (
+      !this.clipPath &&
+      (!this.objectCaching || !!this.parent?.isOnACache()) &&
+      this._needsStrokeShadowCache()
+    );
+  }
+
   /**
    * When returns `true`, force the object to have its own cache, even if it is inside a group
    * it may be needed when your object behave in a particular way on the cache and always needs
@@ -784,19 +804,14 @@ export class FabricObject<
    * @returns Boolean
    */
   needsItsOwnCache() {
-    // TODO re-evaluate this shadow condition
-    if (
-      this.paintFirst === STROKE &&
-      this.hasFill() &&
-      this.hasStroke() &&
-      !!this.shadow
-    ) {
-      return true;
-    }
-    if (this.clipPath) {
-      return true;
-    }
-    return false;
+    return (
+      !!this.clipPath ||
+      (this.paintFirst === STROKE &&
+        !!this.shadow &&
+        this.hasFill() &&
+        this.hasStroke()) ||
+      this._needsStrokeShadowCache()
+    );
   }
 
   /**
@@ -907,6 +922,21 @@ export class FabricObject<
    */
   drawCacheOnCanvas(this: TCachedFabricObject, ctx: CanvasRenderingContext2D) {
     ctx.scale(1 / this.zoomX, 1 / this.zoomY);
+    // node-canvas transforms drawImage shadow offsets along with the bitmap.
+    // Keep the offset in device space as it was for the uncached path.
+    if (
+      'textDrawingMode' in ctx &&
+      (ctx.shadowOffsetX || ctx.shadowOffsetY) &&
+      this._isCachingForStrokeShadow()
+    ) {
+      const { x, y } = ctx.getTransform().inverse().transformPoint({
+        x: ctx.shadowOffsetX,
+        y: ctx.shadowOffsetY,
+        w: 0,
+      });
+      ctx.shadowOffsetX = x;
+      ctx.shadowOffsetY = y;
+    }
     ctx.drawImage(
       this._cacheCanvas,
       -this.cacheTranslationX,
@@ -932,7 +962,12 @@ export class FabricObject<
       // in this case the context is already cleared.
       return true;
     } else {
-      if (this.dirty || (this.clipPath && this.clipPath.absolutePositioned)) {
+      if (
+        this.dirty ||
+        // A canvas or video source can change between draws without a set().
+        this._isCachingForStrokeShadow() ||
+        this.clipPath?.absolutePositioned
+      ) {
         if (canvas && ctx && !skipCanvas) {
           ctx.save();
           ctx.setTransform(1, 0, 0, 1, 0, 0);

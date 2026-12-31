@@ -649,16 +649,26 @@ export class FabricText<
     return dims;
   }
 
+  protected _needsStrokeShadowCache() {
+    // Text backgrounds clear the shadow before the glyphs are drawn.
+    // Decorated or composited text may already need its own cache.
+    return (
+      super._needsStrokeShadowCache() &&
+      !this.textBackgroundColor &&
+      !this.styleHas('textBackgroundColor') &&
+      !this._needsTextCache()
+    );
+  }
+
   /**
    * Only three composite operations preserve the result of painting overlapping
    * text passes separately at full opacity. Composite the rest in one pass.
    * Decorations clear the shadow from the context once drawn, so glyphs
    * painted after them would cast none without a cache.
    */
-  needsItsOwnCache() {
+  private _needsTextCache() {
     const { globalCompositeOperation } = this;
     return (
-      super.needsItsOwnCache() ||
       (!!globalCompositeOperation &&
         globalCompositeOperation !== 'source-over' &&
         globalCompositeOperation !== 'source-atop' &&
@@ -671,6 +681,10 @@ export class FabricText<
           this.styleHas('overline') ||
           this.styleHas('linethrough')))
     );
+  }
+
+  needsItsOwnCache() {
+    return super.needsItsOwnCache() || this._needsTextCache();
   }
 
   /**

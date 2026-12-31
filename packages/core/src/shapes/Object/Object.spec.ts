@@ -11,6 +11,7 @@ import {
   config,
   FabricImage,
   Gradient,
+  Line,
   Pattern,
   Point,
   runningAnimations,
@@ -157,6 +158,53 @@ describe('Object', () => {
       rect.stroke = 'black';
       rect.shadow = new Shadow({ color: 'green' });
       expect(rect.needsItsOwnCache()).toBe(true);
+    });
+    it('isolates a fill-first shadow only when both passes cast it', () => {
+      const shadow = new Shadow({ blur: 4 });
+      const rect = new Rect({
+        objectCaching: false,
+        stroke: 'black',
+        shadow,
+      });
+      expect(rect.shouldCache()).toBe(false);
+      shadow.affectStroke = true;
+      expect(rect.shouldCache()).toBe(true);
+      rect.set('backgroundColor', 'white');
+      expect(rect.shouldCache()).toBe(false);
+      rect.set({ backgroundColor: '', strokeWidth: 0 });
+      expect(rect.shouldCache()).toBe(false);
+      rect.set({ strokeWidth: 1, fill: null });
+      expect(rect.shouldCache()).toBe(false);
+    });
+    it('keeps the existing stroke-first cache for lines', () => {
+      const line = new Line([0, 0, 10, 10], {
+        stroke: 'black',
+        objectCaching: false,
+        shadow: new Shadow({ offsetX: 10, affectStroke: true }),
+      });
+      expect(line.shouldCache()).toBe(false);
+      line.set({ paintFirst: 'stroke', shadow: new Shadow({ offsetX: 10 }) });
+      expect(line.shouldCache()).toBe(true);
+    });
+    it('keeps an uncached image live when isolating its stroke shadow', () => {
+      const source = createCanvasElementFor({ width: 20, height: 20 });
+      const ctx = source.getContext('2d')!;
+      const target = createCanvasElementFor(source).getContext('2d')!;
+      const image = new FabricImage(source, {
+        left: 10,
+        top: 10,
+        stroke: 'black',
+        strokeWidth: 2,
+        shadow: new Shadow({ offsetX: 10, affectStroke: true }),
+      });
+      for (const color of ['red', 'lime']) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 20, 20);
+        image.render(target);
+        expect(target.getImageData(10, 10, 1, 1).data).toEqual(
+          ctx.getImageData(10, 10, 1, 1).data,
+        );
+      }
     });
     it('returns false when paintFirst is stroke and there is no shadow', () => {
       const rect = new Rect({ width: 100, height: 100 });
