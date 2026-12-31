@@ -463,6 +463,10 @@ export class FabricObject<
     };
   }
 
+  protected _isCacheResizeDeferred() {
+    return false;
+  }
+
   /**
    * Update width and height of the canvas for cache
    * returns true or false if canvas needed resize.
@@ -928,7 +932,13 @@ export class FabricObject<
     }
     const canvas = this._cacheCanvas;
     const ctx = this._cacheContext;
-    if (canvas && ctx && !skipCanvas && this._updateCacheCanvas()) {
+    if (
+      canvas &&
+      ctx &&
+      !skipCanvas &&
+      !this._isCacheResizeDeferred() &&
+      this._updateCacheCanvas()
+    ) {
       // in this case the context is already cleared.
       return true;
     } else {

@@ -66,6 +66,15 @@ import { normalizeWs } from '../../util/internals/normalizeWhiteSpace';
 let measuringContext: CanvasRenderingContext2D | null;
 let measuringContextDocument: Document | null;
 
+function needsPatternCanvas(filler: TFiller | string | null = null) {
+  return (
+    isFiller(filler) &&
+    ((filler as Gradient<'linear'>).gradientUnits === 'percentage' ||
+      !!(filler as Gradient<'linear'>).gradientTransform ||
+      !!(filler as Pattern).patternTransform)
+  );
+}
+
 /**
  * Return a context for measurement of text string.
  * if created it gets stored for reuse
@@ -647,6 +656,46 @@ export class FabricText<
     dims.width += fontSize * dims.zoomX;
     dims.height += fontSize * dims.zoomY;
     return dims;
+  }
+
+  shouldCache() {
+    if (!super.shouldCache()) {
+      return false;
+    }
+    // Keep the current cache choice while scaling. Otherwise avoid stretching
+    // a reduced bitmap when we can draw the text directly.
+    const useCache = this._isCacheResizeDeferred()
+      ? !!this._cacheCanvas
+      : !this._limitCacheSize(this._getCacheCanvasDimensions()).capped;
+    this.ownCaching =
+      useCache || this.needsItsOwnCache() || this._shouldKeepTextCache();
+    return this.ownCaching;
+  }
+
+  private _shouldKeepTextCache() {
+    // Apply opacity and shadows once to all overlapping text passes.
+    if (this.shadow || this.group?.shadow || this.getObjectOpacity() !== 1) {
+      return true;
+    }
+    // An active selection can have a different shadow from the original parent.
+    for (let parent = this.parent; parent; parent = parent.parent) {
+      if (parent.shadow || parent.group?.shadow) {
+        return true;
+      }
+    }
+    // These paints would allocate an object-sized canvas on every redraw.
+    if (needsPatternCanvas(this.fill) || needsPatternCanvas(this.stroke)) {
+      return true;
+    }
+    for (const line in this.styles) {
+      for (const index in this.styles[line]) {
+        const { fill, stroke } = this.styles[line][index];
+        if (needsPatternCanvas(fill) || needsPatternCanvas(stroke)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
@@ -1354,11 +1403,7 @@ export class FabricText<
     let offsetX: number;
     let offsetY: number;
     if (isFiller(filler)) {
-      if (
-        (filler as Gradient<'linear'>).gradientUnits === 'percentage' ||
-        (filler as Gradient<'linear'>).gradientTransform ||
-        (filler as Pattern).patternTransform
-      ) {
+      if (needsPatternCanvas(filler)) {
         // need to transform gradient in a pattern.
         // this is a slow process. If you are hitting this codepath, and the object
         // is not using caching, you should consider switching it on.
