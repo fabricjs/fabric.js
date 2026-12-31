@@ -2,6 +2,8 @@
 
 ## [next]
 
+- fix(object): render shadows of objects that are off screen [#11313](https://github.com/fabricjs/fabric.js/pull/11313)
+- docs(): explain artboards, canvas events, controls and configuration [#11344](https://github.com/fabricjs/fabric.js/pull/11344)
 - chore(deps-dev): bump fast-check from 4.10.3 to 5.0.1 [#11312](https://github.com/fabricjs/fabric.js/pull/11312)
 - fix(itext): keep the editing cursor inside the text object [#11307](https://github.com/fabricjs/fabric.js/pull/11307)
 - docs(demos): move grouped objects off the canvas in the manage selection demo [#11306](https://github.com/fabricjs/fabric.js/pull/11306)
