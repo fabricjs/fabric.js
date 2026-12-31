@@ -75,6 +75,15 @@ export const workspacePackages = [
     typeStage: 'package',
   },
   {
+    directory: 'distance-guide',
+    importName: '@fabricjs/distance-guide',
+    bundle: {
+      external: ['@fabricjs/core'],
+      transform: true,
+    },
+    typeStage: 'package',
+  },
+  {
     directory: 'westures-integration',
     importName: '@fabricjs/westures-integration',
     bundle: {

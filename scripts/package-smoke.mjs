@@ -208,6 +208,7 @@ function verifyRootPackageManifest(pkg) {
     '@fabricjs/browser',
     '@fabricjs/cropping-controls',
     '@fabricjs/data-updaters',
+    '@fabricjs/distance-guide',
     '@fabricjs/gradient-controls',
     '@fabricjs/westures-integration',
   ]) {
@@ -464,7 +465,7 @@ try {
   smokeImport(
     rootProject,
     'fabric/extensions',
-    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
+    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, DistanceGuide, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof DistanceGuide !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
   );
   smokeTypecheck(
     rootProject,
@@ -506,6 +507,11 @@ try {
     splitProject,
     '@fabricjs/data-updaters',
     "import { installGradientUpdater, installOriginWrapperUpdater } from '@fabricjs/data-updaters'; if (typeof installGradientUpdater !== 'function' || typeof installOriginWrapperUpdater !== 'function') throw new Error('@fabricjs/data-updaters import failed');",
+  );
+  smokeImport(
+    splitProject,
+    '@fabricjs/distance-guide',
+    "import { DistanceGuide } from '@fabricjs/distance-guide'; if (typeof DistanceGuide !== 'function') throw new Error('@fabricjs/distance-guide import failed');",
   );
   smokeImport(
     splitProject,
