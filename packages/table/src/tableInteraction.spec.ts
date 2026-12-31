@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { Canvas, getFabricDocument, Point } from 'fabric';
+import { Canvas, getFabricDocument, Point } from '@fabricjs/core';
 import { Table } from './Table';
 import { initTableInteraction } from './tableInteraction';
 

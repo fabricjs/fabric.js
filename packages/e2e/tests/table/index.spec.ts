@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures/base';
-import type { Table } from 'fabric/extensions';
+import type { Table } from '@fabricjs/table';
 import { ObjectUtil } from '../../utils/ObjectUtil';
 
 test('Table renders correctly', async ({ page, canvasUtil }) => {

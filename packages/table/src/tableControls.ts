@@ -1,4 +1,8 @@
-import { Control, controlsUtils, type TransformActionHandler } from 'fabric';
+import {
+  Control,
+  controlsUtils,
+  type TransformActionHandler,
+} from '@fabricjs/core';
 import type { Table } from './Table';
 import {
   renderTableSegmentControl,

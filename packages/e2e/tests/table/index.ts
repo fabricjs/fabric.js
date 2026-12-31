@@ -1,9 +1,4 @@
-/**
- * Runs in the **BROWSER**
- * Imports are defined in 'e2e/imports.ts'
- */
-
-import { Table } from 'fabric/extensions';
+import { Table } from '@fabricjs/table';
 import { beforeAll } from '../test';
 
 beforeAll(async (canvas) => {
@@ -15,14 +10,13 @@ beforeAll(async (canvas) => {
     cellPadding: 8,
     cellFill: '#ffffff',
     cellStroke: '#e0e0e0',
-    borderWidth: 1,
+    cellStrokeWidth: 1,
   });
 
   canvas.add(table);
   canvas.centerObject(table);
   canvas.setActiveObject(table);
 
-  const cell = table.getCell(0, 0);
   const text = table.getCellText(0, 0);
   if (text) {
     text.set('text', 'A1');

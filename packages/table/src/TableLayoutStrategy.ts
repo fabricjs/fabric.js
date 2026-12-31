@@ -1,7 +1,7 @@
-import { Point, classRegistry } from 'fabric';
-import type { FabricObject } from 'fabric';
-import type { LayoutStrategyResult, StrictLayoutContext } from 'fabric';
-import { LayoutStrategy } from 'fabric';
+import { Point, classRegistry } from '@fabricjs/core';
+import type { FabricObject } from '@fabricjs/core';
+import type { LayoutStrategyResult, StrictLayoutContext } from '@fabricjs/core';
+import { LayoutStrategy } from '@fabricjs/core';
 
 export interface TableCell extends FabricObject {
   _isCell: true;
@@ -156,7 +156,7 @@ export class TableLayoutStrategy extends LayoutStrategy {
       const manualHeight = this.manualRowHeights[r];
       const textNeeds = maxTextHeight + this.cellPadding * 2;
       const baseHeight =
-        manualHeight !== null ? manualHeight : this.minCellHeight;
+        manualHeight === null ? this.minCellHeight : manualHeight;
       heights.push(Math.max(baseHeight, textNeeds));
     }
     return heights;

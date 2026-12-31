@@ -75,6 +75,15 @@ export const workspacePackages = [
     typeStage: 'package',
   },
   {
+    directory: 'table',
+    importName: '@fabricjs/table',
+    bundle: {
+      external: ['@fabricjs/core'],
+      transform: true,
+    },
+    typeStage: 'package',
+  },
+  {
     directory: 'westures-integration',
     importName: '@fabricjs/westures-integration',
     bundle: {

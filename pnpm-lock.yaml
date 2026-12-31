@@ -54,6 +54,9 @@ importers:
       '@fabricjs/gradient-controls':
         specifier: workspace:^
         version: link:packages/gradient-controls
+      '@fabricjs/table':
+        specifier: workspace:^
+        version: link:packages/table
       '@fabricjs/westures-integration':
         specifier: workspace:^
         version: link:packages/westures-integration
@@ -169,6 +172,9 @@ importers:
       '@fabricjs/node':
         specifier: workspace:^
         version: link:../node
+      '@fabricjs/table':
+        specifier: workspace:^
+        version: link:../table
       fabric:
         specifier: workspace:*
         version: link:../..
@@ -203,6 +209,12 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 26.1.0(canvas@3.2.3)
+
+  packages/table:
+    dependencies:
+      '@fabricjs/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/website:
     dependencies:

@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach } from 'vitest';
-import { Canvas, Control, Group } from 'fabric';
+import { Canvas, Control, Group } from '@fabricjs/core';
 import { Table } from './Table';
 import { TableLayoutStrategy } from './TableLayoutStrategy';
 

@@ -14,14 +14,15 @@ import {
   type SerializedGroupProps,
   type TOriginX,
   type TOriginY,
-  type TOCoord,
-} from 'fabric';
+} from '@fabricjs/core';
 import {
   TableLayoutStrategy,
   type TableCell,
   type TableCellText,
 } from './TableLayoutStrategy';
 import { createTableControls } from './tableControls';
+
+type TOCoord = Group['oCoords'][string];
 
 export interface TableDefaults {
   cellWidth: number;
@@ -460,8 +461,8 @@ export class Table extends Group {
     const sourceRow =
       position > 0 ? position - 1 : position < this.rows ? position : null;
     const sourceData = Array.from({ length: this.cols }, (_, c) => ({
-      cell: sourceRow !== null ? this.getCell(sourceRow, c) : undefined,
-      text: sourceRow !== null ? this.getCellText(sourceRow, c) : undefined,
+      cell: sourceRow === null ? undefined : this.getCell(sourceRow, c),
+      text: sourceRow === null ? undefined : this.getCellText(sourceRow, c),
       width: this.getColumnWidth(c),
     }));
     this.shiftIndices('_row', position, 1);
@@ -492,12 +493,12 @@ export class Table extends Group {
     const sourceCol =
       position > 0 ? position - 1 : position < this.cols ? position : null;
     const sourceWidth =
-      sourceCol !== null
-        ? this.getColumnWidth(sourceCol)
-        : Table.defaults.cellWidth;
+      sourceCol === null
+        ? Table.defaults.cellWidth
+        : this.getColumnWidth(sourceCol);
     const sourceData = Array.from({ length: this.rows }, (_, r) => ({
-      cell: sourceCol !== null ? this.getCell(r, sourceCol) : undefined,
-      text: sourceCol !== null ? this.getCellText(r, sourceCol) : undefined,
+      cell: sourceCol === null ? undefined : this.getCell(r, sourceCol),
+      text: sourceCol === null ? undefined : this.getCellText(r, sourceCol),
     }));
     this.shiftIndices('_col', position, 1);
     for (let r = 0; r < this.rows; r++) {
@@ -527,7 +528,10 @@ export class Table extends Group {
 
   removeColumn(position = this.cols - 1) {
     if (this.cols <= 1 || !this.strategy) return;
-    const totalWidth = this.strategy.columnWidths.reduce((sum, w) => sum + w, 0);
+    const totalWidth = this.strategy.columnWidths.reduce(
+      (sum, w) => sum + w,
+      0,
+    );
     this.removeAtIndex('_col', position);
     this.shiftIndices('_col', position, -1);
     this.strategy.cols--;
@@ -1395,7 +1399,7 @@ export class Table extends Group {
     if (!this.canvas) return undefined;
 
     const vpt = this.canvas.viewportTransform;
-    const pt = pointer instanceof Point ? pointer : new Point(pointer.x, pointer.y);
+    const pt = new Point(pointer);
     const scenePoint = pt.transform(util.invertTransform(vpt));
     const result = this.getBorderOrIndicatorAtPoint(scenePoint);
 
@@ -1415,9 +1419,7 @@ export class Table extends Group {
       this.__corner = key;
       const r = this.indicatorRadius;
       const tr = this.indicatorHitRadius;
-      const dummyCoord: TOCoord = {
-        x: pointer.x,
-        y: pointer.y,
+      const dummyCoord: TOCoord = Object.assign(pt, {
         corner: {
           tl: new Point(pointer.x - r, pointer.y - r),
           tr: new Point(pointer.x + r, pointer.y - r),
@@ -1430,7 +1432,7 @@ export class Table extends Group {
           bl: new Point(pointer.x - tr, pointer.y + tr),
           br: new Point(pointer.x + tr, pointer.y + tr),
         },
-      };
+      });
       return { key, control: this.controls[key], coord: dummyCoord };
     }
 
@@ -1460,9 +1462,9 @@ export class Table extends Group {
           text: text?.text ?? '',
           textFill: text?.fill as string,
           fontSize: text?.fontSize,
-          fontWeight: text?.fontWeight as string,
-          fontStyle: text?.fontStyle as string,
-          textAlign: text?.textAlign as string,
+          fontWeight: text?.fontWeight,
+          fontStyle: text?.fontStyle,
+          textAlign: text?.textAlign,
           verticalAlign: text?.verticalAlign ?? 'middle',
           colspan: cell?._colspan ?? 1,
           rowspan: cell?._rowspan ?? 1,

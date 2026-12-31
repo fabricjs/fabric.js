@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { Control, controlsUtils } from 'fabric';
+import { Control, controlsUtils } from '@fabricjs/core';
 import { createTableControls } from './tableControls';
 import { getBorderCursor } from './tableInteraction';
 

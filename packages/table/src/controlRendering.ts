@@ -3,7 +3,7 @@ import {
   type InteractiveFabricObject,
   util,
   type Control,
-} from 'fabric';
+} from '@fabricjs/core';
 
 const { degreesToRadians } = util;
 const twoMathPi = Math.PI * 2;
@@ -22,14 +22,14 @@ export function renderTableCircleControl(
 ) {
   ctx.save();
   const { stroke, xSize } = this.commonRenderProps(
-      ctx,
-      left,
-      top,
-      fabricObject,
-      styleOverride,
-    ),
-    radius = xSize / 2,
-    strokeWidth = fabricObject.borderScaleFactor * 2;
+    ctx,
+    left,
+    top,
+    fabricObject,
+    styleOverride,
+  );
+  const radius = xSize / 2;
+  const strokeWidth = fabricObject.borderScaleFactor * 2;
 
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, twoMathPi, false);
@@ -57,16 +57,16 @@ export function renderTableSegmentControl(
 ) {
   ctx.save();
   const { stroke, xSize, ySize } = this.commonRenderProps(
-      ctx,
-      left,
-      top,
-      fabricObject,
-      styleOverride,
-    ),
-    length = Math.max(xSize, ySize),
-    thickness = Math.min(xSize, ySize),
-    halfLength = length / 2,
-    strokeWidth = fabricObject.borderScaleFactor * 2;
+    ctx,
+    left,
+    top,
+    fabricObject,
+    styleOverride,
+  );
+  const length = Math.max(xSize, ySize);
+  const thickness = Math.min(xSize, ySize);
+  const halfLength = length / 2;
+  const strokeWidth = fabricObject.borderScaleFactor * 2;
 
   ctx.rotate(degreesToRadians(this.angle));
   ctx.lineCap = 'round';

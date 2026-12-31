@@ -24,7 +24,7 @@ When rows/columns are added, the table expands. The `reflowOriginX` and `reflowO
 ```typescript
 // Default: top-left stays fixed, table grows down and right
 const table = new Table(3, 3);
-table.addRow();  // top-left corner doesn't move
+table.addRow(); // top-left corner doesn't move
 
 // Center stays fixed, table expands equally in all directions
 const centeredTable = new Table(3, 3, {
@@ -111,23 +111,24 @@ Developer-level options (not serialized):
 ```typescript
 const table = new Table(3, 3, {
   // Indicators
-  showInsertIndicators: true,   // Show "+" buttons for adding rows/cols
-  showDeleteIndicators: true,   // Show "-" buttons for removing rows/cols
+  showInsertIndicators: true, // Show "+" buttons for adding rows/cols
+  showDeleteIndicators: true, // Show "-" buttons for removing rows/cols
 
   // Column insert behavior
   columnInsertMode: 'redistribute', // 'redistribute' keeps total width, divides equally
-                                    // 'expand' adds column at adjacent width, table grows
+  // 'expand' adds column at adjacent width, table grows
 
   // Edge resize behavior
-  edgeResizeMode: 'single',     // 'single' resizes only edge row/col
-                                // 'proportional' scales all rows/cols
+  edgeResizeMode: 'single', // 'single' resizes only edge row/col
+  // 'proportional' scales all rows/cols
 });
 ```
 
 These can be changed at runtime:
+
 ```typescript
-table.showDeleteIndicators = false;  // Hide delete indicators
-table.columnInsertMode = 'expand';   // Switch to expand mode
+table.showDeleteIndicators = false; // Hide delete indicators
+table.columnInsertMode = 'expand'; // Switch to expand mode
 ```
 
 ## TODO (extension)
