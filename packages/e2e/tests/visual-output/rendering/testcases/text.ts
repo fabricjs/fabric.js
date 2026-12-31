@@ -548,6 +548,46 @@ const cases: renderTestType[] = [
     },
   },
 
+  ...(['pixels', 'percentage'] as const).map(
+    (gradientUnits): renderTestType => ({
+      title: `Text decorations follow the gradient fill in ${gradientUnits} (#9726)`,
+      golden: `textDecorationGradient-${gradientUnits}.png`,
+      percentage: 0.002,
+      size: [420, 240],
+      async renderFunction(canvas, fabric) {
+        canvas.backgroundColor = 'white';
+        const text = new fabric.FabricText('Gradient\nunderline', {
+          left: 20,
+          top: 20,
+          originX: 'left',
+          originY: 'top',
+          fontSize: 80,
+          objectCaching: false,
+          underline: true,
+          linethrough: true,
+        });
+        text.set(
+          'fill',
+          new fabric.Gradient({
+            type: 'linear',
+            gradientUnits,
+            coords:
+              gradientUnits === 'pixels'
+                ? { x1: 0, y1: 0, x2: text.width, y2: text.height }
+                : { x1: 0, y1: 0, x2: 1, y2: 0 },
+            colorStops: [
+              { offset: 0, color: 'red' },
+              { offset: 0.5, color: 'lime' },
+              { offset: 1, color: 'blue' },
+            ],
+          }),
+        );
+        canvas.add(text);
+        canvas.renderAll();
+      },
+    }),
+  ),
+
   {
     title: 'Text with negative scaling',
     golden: 'text8.png',

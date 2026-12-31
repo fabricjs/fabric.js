@@ -10,7 +10,9 @@ import {
   FabricObject,
   getEnv,
   getFabricDocument,
+  Gradient,
   IText,
+  Pattern,
   setEnv,
   Textbox,
 } from '../../../../../fabric';
@@ -63,6 +65,59 @@ describe('FabricText', () => {
     expect((await FabricText.fromObject({ text: 'text' })).toObject()).toEqual(
       new FabricText('text').toObject(),
     );
+  });
+
+  it('keeps a transformed gradient aligned across a decoration color override', () => {
+    const text = new FabricText('xxx', {
+      linethrough: true,
+      textDecorationThickness: 200,
+      fill: new Gradient({
+        type: 'linear',
+        gradientUnits: 'percentage',
+        coords: { x2: 1 },
+        gradientTransform: [-1, 0, 0, 1, 1, 0],
+        colorStops: [
+          { offset: 0, color: 'red' },
+          { offset: 1, color: 'blue' },
+        ],
+      }),
+      styles: { 0: { 1: { textDecorationColor: 'lime' } } },
+    });
+    const ctx = getFabricDocument().createElement('canvas').getContext('2d')!;
+    ctx.translate(text.width / 2, 50);
+    text._renderTextDecoration(ctx, 'linethrough');
+
+    // Sample the middle of each character along the reversed gradient.
+    const pixel = (index: number) =>
+      ctx.getImageData(((index + 0.5) * text.width) / 3, 50, 1, 1).data;
+    expect(pixel(0)[2]).toBeGreaterThan(200);
+    expect(pixel(1)[1]).toBe(255);
+    expect(pixel(2)[0]).toBeGreaterThan(200);
+  });
+
+  it('paints only the decorated characters on a path with a pattern', () => {
+    const ctx = getFabricDocument().createElement('canvas').getContext('2d')!;
+    const tile = getFabricDocument().createElement('canvas').getContext('2d')!;
+    tile.fillStyle = 'lime';
+    tile.fillRect(0, 0, tile.canvas.width, tile.canvas.height);
+    const text = new FabricText('xxx', {
+      path: new Path('M 0 0 V 120'),
+      overline: true,
+      textDecorationThickness: 200,
+      fill: new Pattern({
+        source: tile.canvas,
+        patternTransform: [1, 0, 0, 1, 7, 3],
+      }),
+      styles: { 0: { 1: { overline: false } } },
+    });
+    ctx.translate(20, 60);
+    text._renderTextDecoration(ctx, 'overline');
+
+    // The overline runs down the right side of the vertical path.
+    const green = (x: number, y: number) =>
+      ctx.getImageData(x, y, 1, 1).data[1];
+    expect([5, 25, 45].map((y) => green(56, y))).toEqual([255, 0, 255]);
+    expect(green(30, 1), 'no horizontal bar').toBe(0);
   });
 
   describe('caching of decorated text with a shadow', () => {

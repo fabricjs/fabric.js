@@ -57,14 +57,17 @@ import {
   TEXT_DECORATION_THICKNESS,
 } from './constants';
 
-import { isFiller } from '../../util/typeAssertions';
-import type { Gradient } from '../../gradient/Gradient';
-import type { Pattern } from '../../Pattern';
+import { isFiller, isPattern } from '../../util/typeAssertions';
 import type { CSSRules } from '../../parser/typedefs';
 import { normalizeWs } from '../../util/internals/normalizeWhiteSpace';
 
 let measuringContext: CanvasRenderingContext2D | null;
 let measuringContextDocument: Document | null;
+
+const needsPatternForText = (filler: TFiller) =>
+  isPattern(filler)
+    ? !!filler.patternTransform
+    : filler.gradientUnits === 'percentage' || !!filler.gradientTransform;
 
 /**
  * Return a context for measurement of text string.
@@ -1354,11 +1357,7 @@ export class FabricText<
     let offsetX: number;
     let offsetY: number;
     if (isFiller(filler)) {
-      if (
-        (filler as Gradient<'linear'>).gradientUnits === 'percentage' ||
-        (filler as Gradient<'linear'>).gradientTransform ||
-        (filler as Pattern).patternTransform
-      ) {
+      if (needsPatternForText(filler)) {
         // need to transform gradient in a pattern.
         // this is a slow process. If you are hitting this codepath, and the object
         // is not using caching, you should consider switching it on.
@@ -1619,6 +1618,38 @@ export class FabricText<
     return (charStyle[property] ?? this[property]) as this[T];
   }
 
+  private renderDecorationRect(
+    ctx: CanvasRenderingContext2D,
+    fill: string | TFiller,
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    charBox?: Required<GraphemeBBox>,
+  ) {
+    ctx.save();
+    if (charBox) {
+      ctx.translate(charBox.renderLeft, charBox.renderTop);
+      ctx.rotate(charBox.angle);
+    }
+    if (isFiller(fill)) {
+      // Define the rectangle before transforming the paint. Unlike glyphs,
+      // it can be filled directly without rasterizing a text-sized pattern.
+      ctx.beginPath();
+      ctx.rect(left, top, width, height);
+      if (needsPatternForText(fill)) {
+        // Match the padding in _applyPatternGradientTransformText.
+        ctx.translate(this.strokeWidth / 2, this.strokeWidth / 2);
+      }
+      super._setFillStyles(ctx, { fill });
+      ctx.fill();
+    } else {
+      ctx.fillStyle = fill;
+      ctx.fillRect(left, top, width, height);
+    }
+    ctx.restore();
+  }
+
   /**
    * @private
    * @param {CanvasRenderingContext2D} ctx Context to render on
@@ -1677,20 +1708,24 @@ export class FabricText<
         );
         const currentSize = this.getHeightOfChar(i, j);
         const currentDy = this.getValueOfPropertyAt(i, j, 'deltaY');
-        if (path && currentDecoration && currentFill) {
+        if (path) {
+          if (
+            !currentDecoration ||
+            !currentDecorationColor ||
+            !currentTickness
+          ) {
+            continue;
+          }
           const finalTickness = (this.fontSize * currentTickness) / 1000;
-          ctx.save();
-          // bug? verify currentDecorationColor is a valid fill here.
-          ctx.fillStyle = currentDecorationColor as string;
-          ctx.translate(charBox.renderLeft, charBox.renderTop);
-          ctx.rotate(charBox.angle);
-          ctx.fillRect(
+          this.renderDecorationRect(
+            ctx,
+            currentDecorationColor,
             -charBox.kernedWidth / 2,
             offsetY * currentSize + currentDy - offsetAligner * finalTickness,
             charBox.kernedWidth,
             finalTickness,
+            charBox,
           );
-          ctx.restore();
         } else if (
           (currentDecoration !== lastDecoration ||
             currentFill !== lastFill ||
@@ -1706,9 +1741,9 @@ export class FabricText<
             drawStart = this.width - drawStart - boxWidth;
           }
           if (lastDecoration && lastDecorationColor && lastTickness) {
-            // bug? verify lastDecorationColor is a valid fill here.
-            ctx.fillStyle = lastDecorationColor as string;
-            ctx.fillRect(
+            this.renderDecorationRect(
+              ctx,
+              lastDecorationColor,
               drawStart,
               top + offsetY * size + dy - offsetAligner * finalTickness,
               boxWidth,
@@ -1727,21 +1762,27 @@ export class FabricText<
           boxWidth += charBox.kernedWidth;
         }
       }
-      let drawStart = leftOffset + lineLeftOffset + boxStart;
-      if (this.direction === RTL) {
-        drawStart = this.width - drawStart - boxWidth;
-      }
-      ctx.fillStyle = currentDecorationColor as string;
-      const finalTickness = (this.fontSize * currentTickness) / 1000;
-      currentDecoration &&
+      if (
+        !path &&
+        line.length &&
+        currentDecoration &&
         currentDecorationColor &&
-        currentTickness &&
-        ctx.fillRect(
+        currentTickness
+      ) {
+        let drawStart = leftOffset + lineLeftOffset + boxStart;
+        if (this.direction === RTL) {
+          drawStart = this.width - drawStart - boxWidth;
+        }
+        const finalTickness = (this.fontSize * currentTickness) / 1000;
+        this.renderDecorationRect(
+          ctx,
+          currentDecorationColor,
           drawStart,
           top + offsetY * size + dy - offsetAligner * finalTickness,
           boxWidth - charSpacing,
           finalTickness,
         );
+      }
       topOffset += heightOfLine;
     }
     // if there is text background color no
