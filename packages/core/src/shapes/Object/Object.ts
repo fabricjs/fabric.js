@@ -19,7 +19,6 @@ import type {
   TDegree,
   TFiller,
   TCacheCanvasDimensions,
-  TCornerPoint,
   Abortable,
   TOptions,
   ImageFormat,
@@ -662,21 +661,38 @@ export class FabricObject<
     );
   }
 
+  protected _shouldSkipOffscreen() {
+    const { canvas, shadow } = this;
+    if (!canvas?.skipOffscreen || this.group || this.isOnScreen()) {
+      return false;
+    }
+    if (!shadow) {
+      return true;
+    }
+    const { tl, br } = canvas.vptCoords;
+    const { left, top, width, height } = this.getBoundingRect();
+    const x = shadow.nonScaling ? 1 : Math.abs(this.scaleX);
+    const y = shadow.nonScaling ? 1 : Math.abs(this.scaleY);
+    const dx = shadow.offsetX * x;
+    const dy = shadow.offsetY * y;
+    const blur = Math.max(0, shadow.blur) * config.browserShadowBlurConstant;
+    // Allow three standard deviations of blur in scene units.
+    const padding = 1.5 * blur * ((x + y) / 2);
+    return (
+      left + dx + width < tl.x - padding ||
+      top + dy + height < tl.y - padding ||
+      left + dx > br.x + padding ||
+      top + dy > br.y + padding
+    );
+  }
+
   /**
    * Renders an object on a specified context
    * @param {CanvasRenderingContext2D} ctx Context to render on
    */
   render(ctx: CanvasRenderingContext2D) {
     // do not render if width/height are zeros or object is not visible
-    if (this.isNotVisible()) {
-      return;
-    }
-    if (
-      this.canvas &&
-      this.canvas.skipOffscreen &&
-      !this.group &&
-      !this.isOnScreen()
-    ) {
+    if (this.isNotVisible() || this._shouldSkipOffscreen()) {
       return;
     }
     ctx.save();
@@ -809,33 +825,6 @@ export class FabricObject<
     return (
       !!this.shadow && (this.shadow.offsetX !== 0 || this.shadow.offsetY !== 0)
     );
-  }
-
-  /**
-   * Grows the viewport by the space the shadow can cover, on all sides.
-   * The viewport zoom scales object and shadow alike, so it has no effect in the scene plane.
-   */
-  protected _getOnScreenRect(vptCoords: TCornerPoint) {
-    const rect = super._getOnScreenRect(vptCoords);
-    const { shadow } = this;
-    if (!shadow) {
-      return rect;
-    }
-    const scaling = shadow.nonScaling
-      ? new Point(1, 1)
-      : this.getObjectScaling();
-    // same blur as _setShadow. The blur is a gaussian with a standard deviation
-    // of blur / 2, that fades out after 3 standard deviations. The canvas ignores a negative blur
-    const blur =
-      1.5 *
-      Math.max(0, shadow.blur) *
-      config.browserShadowBlurConstant *
-      ((scaling.x + scaling.y) / 2);
-    const reach = new Point(
-      Math.abs(shadow.offsetX) * scaling.x + blur,
-      Math.abs(shadow.offsetY) * scaling.y + blur,
-    );
-    return { tl: rect.tl.subtract(reach), br: rect.br.add(reach) };
   }
 
   /**
