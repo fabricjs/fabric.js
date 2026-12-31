@@ -366,6 +366,8 @@ export class Group
    */
   enterGroup(object: FabricObject, removeParentTransform?: boolean) {
     object.group && object.group.remove(object);
+    // A top-level child would be rendered and serialized twice.
+    object.canvas?.remove(object);
     object._set('parent', this);
     this._enterGroup(object, removeParentTransform);
   }

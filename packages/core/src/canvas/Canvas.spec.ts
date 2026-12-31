@@ -1299,6 +1299,13 @@ describe('Canvas', () => {
     const jsonWithActiveGroup = JSON.stringify(canvas);
 
     expect(json).toBe(jsonWithActiveGroup);
+    expect(canvas.getObjects()).toEqual([rect, circle]);
+
+    const group = new Group(activeSelection.removeAll());
+    canvas.add(group);
+    expect(canvas.getObjects()).toEqual([group]);
+    expect(group.getObjects()).toEqual([rect, circle]);
+    expect(canvas.toJSON().objects).toEqual([group.toObject()]);
   });
 
   it('serializes to dataless JSON with toDatalessJSON', () => {
