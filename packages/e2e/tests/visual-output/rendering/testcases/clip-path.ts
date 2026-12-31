@@ -676,4 +676,53 @@ export const clipPathRenderingTests: renderTestType[] = [
       await canvas.loadFromJSON(jsonData);
     },
   },
+
+  ...[false, true].map<renderTestType>((swapOrder) => ({
+    title: swapOrder
+      ? "merge clip paths: order doesn't matter"
+      : 'merge clip paths',
+    golden: 'merged-clippath.png',
+    percentage: 0.01,
+    size: [300, 300],
+    async renderFunction(canvas, fabric) {
+      const a = new fabric.Circle({ radius: 200, left: 50, top: -50 });
+      const b = new fabric.Circle({ radius: 200, left: -50, top: 50 });
+      const c = new fabric.Circle({ radius: 50, inverted: true });
+      const d = new fabric.Circle({
+        radius: 50,
+        left: 50,
+        top: -75,
+        inverted: true,
+      });
+      const circle = new fabric.Circle({
+        radius: 200,
+        originX: 'left',
+        originY: 'top',
+        left: -50,
+        top: -50,
+        clipPath: swapOrder
+          ? fabric.util.mergeClipPaths(a, c, b, d)
+          : fabric.util.mergeClipPaths(a, b, c, d),
+      });
+      canvas.add(circle);
+    },
+  })),
+
+  {
+    title: 'merge clip paths: single',
+    golden: 'merged-clippath-single.png',
+    percentage: 0.01,
+    size: [350, 350],
+    async renderFunction(canvas, fabric) {
+      const a = new fabric.Circle({ radius: 200, left: 50, top: -50 });
+      const circle = new fabric.Circle({
+        radius: 200,
+        originX: 'left',
+        originY: 'top',
+        left: -50,
+        clipPath: fabric.util.mergeClipPaths(a),
+      });
+      canvas.add(circle);
+    },
+  },
 ];
