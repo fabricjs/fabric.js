@@ -661,21 +661,38 @@ export class FabricObject<
     );
   }
 
+  protected _shouldSkipOffscreen() {
+    const { canvas, shadow } = this;
+    if (!canvas?.skipOffscreen || this.group || this.isOnScreen()) {
+      return false;
+    }
+    if (!shadow) {
+      return true;
+    }
+    const { tl, br } = canvas.vptCoords;
+    const { left, top, width, height } = this.getBoundingRect();
+    const x = shadow.nonScaling ? 1 : Math.abs(this.scaleX);
+    const y = shadow.nonScaling ? 1 : Math.abs(this.scaleY);
+    const dx = shadow.offsetX * x;
+    const dy = shadow.offsetY * y;
+    const blur = Math.max(0, shadow.blur) * config.browserShadowBlurConstant;
+    // Allow three standard deviations of blur in scene units.
+    const padding = 1.5 * blur * ((x + y) / 2);
+    return (
+      left + dx + width < tl.x - padding ||
+      top + dy + height < tl.y - padding ||
+      left + dx > br.x + padding ||
+      top + dy > br.y + padding
+    );
+  }
+
   /**
    * Renders an object on a specified context
    * @param {CanvasRenderingContext2D} ctx Context to render on
    */
   render(ctx: CanvasRenderingContext2D) {
     // do not render if width/height are zeros or object is not visible
-    if (this.isNotVisible()) {
-      return;
-    }
-    if (
-      this.canvas &&
-      this.canvas.skipOffscreen &&
-      !this.group &&
-      !this.isOnScreen()
-    ) {
+    if (this.isNotVisible() || this._shouldSkipOffscreen()) {
       return;
     }
     ctx.save();
