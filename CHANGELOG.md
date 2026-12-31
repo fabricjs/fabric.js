@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(filters): apply the alpha option in BlendImage [#11314](https://github.com/fabricjs/fabric.js/pull/11314)
 - fix(object): render shadows of objects that are off screen [#11313](https://github.com/fabricjs/fabric.js/pull/11313)
 - docs(): explain artboards, canvas events, controls and configuration [#11344](https://github.com/fabricjs/fabric.js/pull/11344)
 - chore(deps-dev): bump fast-check from 4.10.3 to 5.0.1 [#11312](https://github.com/fabricjs/fabric.js/pull/11312)
