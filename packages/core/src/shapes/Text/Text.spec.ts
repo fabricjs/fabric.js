@@ -7,15 +7,20 @@ import { FabricText } from './Text';
 
 import { describe, expect, it, afterEach, vi } from 'vitest';
 import {
+  ActiveSelection,
+  Canvas,
   FabricObject,
   getEnv,
   getFabricDocument,
+  Gradient,
+  Group,
   IText,
   setEnv,
   Textbox,
 } from '../../../../../fabric';
 import { toFixed } from '../../util';
 import {
+  createPointerEvent,
   createReferenceObject,
   createSVGElement,
 } from '../../../../../test/utils';
@@ -63,6 +68,97 @@ describe('FabricText', () => {
     expect((await FabricText.fromObject({ text: 'text' })).toObject()).toEqual(
       new FabricText('text').toObject(),
     );
+  });
+
+  describe('oversized text caches', () => {
+    it('drops the cache at either limit and restores it when the text fits', () => {
+      const text = new Textbox('Hello', {
+        width: 500,
+        fontSize: 100,
+        objectCaching: true,
+      });
+      const ctx = getFabricDocument().createElement('canvas').getContext('2d')!;
+      text.render(ctx);
+      expect(text._cacheCanvas).toBeDefined();
+
+      text.set({ scaleX: 7 }); // only the width exceeds the side limit
+      text.render(ctx);
+      expect(text._cacheCanvas).toBeUndefined();
+      expect(text.ownCaching).toBe(false);
+      expect(text.objectCaching).toBe(true);
+
+      text.scale(5); // both sides fit, but the area exceeds the limit
+      expect(text.shouldCache()).toBe(false);
+      text.scale(1);
+      text.render(ctx);
+      expect(text._cacheCanvas).toBeDefined();
+    });
+
+    it('keeps the cache for clipping, compositing, opacity and shadows', () => {
+      const text = new FabricText('Hello', { objectCaching: true });
+      text.scale(100);
+      expect(text.shouldCache()).toBe(false);
+      text.set({ clipPath: new Path('M 0 0 L 10 10') });
+      expect(text.shouldCache()).toBe(true);
+      text.set({ clipPath: undefined, globalCompositeOperation: 'darken' });
+      expect(text.shouldCache()).toBe(true);
+      text.set({ globalCompositeOperation: 'source-over', opacity: 0.5 });
+      expect(text.shouldCache()).toBe(true);
+      text.set({ opacity: 1, shadow: new Shadow({ offsetX: 5 }) });
+      expect(text.shouldCache()).toBe(true);
+
+      text.set({ shadow: null });
+      const group = new Group([text], { objectCaching: false });
+      expect(text.shouldCache()).toBe(false);
+      group.set({ shadow: new Shadow({ offsetX: 5 }) });
+      expect(text.shouldCache()).toBe(true);
+      const selection = new ActiveSelection([text]);
+      expect(text.shouldCache()).toBe(true);
+      group.set({ shadow: null });
+      selection.set({ shadow: new Shadow({ offsetX: 5 }) });
+      expect(text.shouldCache()).toBe(true);
+    });
+
+    it('keeps the cache for paints that allocate a pattern canvas', () => {
+      const fill = new Gradient({ gradientUnits: 'percentage' });
+      const text = new FabricText('Hello', { objectCaching: true, fill });
+      text.scale(100);
+      expect(text.shouldCache()).toBe(true);
+      text.set({ fill: 'black', styles: { 0: { 1: { stroke: fill } } } });
+      expect(text.shouldCache()).toBe(true);
+      text.set({ objectCaching: false });
+      expect(text.shouldCache()).toBe(false);
+    });
+
+    it('defers switching caches until a noScaleCache gesture ends', async () => {
+      const canvas = new Canvas(undefined, { renderOnAddRemove: false });
+      const text = new IText('Hello', { objectCaching: true });
+      canvas.add(text);
+      canvas.renderAll();
+      const cache = text._cacheCanvas;
+      expect(cache).toBeDefined();
+      text.__corner = 'br';
+      canvas._setupCurrentTransform(createPointerEvent(), text, true);
+      text.scale(100);
+      canvas.renderAll();
+      expect(text._cacheCanvas).toBe(cache);
+      canvas.endCurrentTransform();
+      canvas.renderAll();
+      expect(text._cacheCanvas).toBeUndefined();
+
+      canvas._setupCurrentTransform(createPointerEvent(), text, true);
+      text.scale(1);
+      canvas.renderAll();
+      expect(text._cacheCanvas).toBeUndefined();
+      // Changing opacity during the gesture now requires an initialized cache.
+      text.set({ opacity: 0.5 });
+      canvas.renderAll();
+      expect(text._cacheCanvas?.width).toBe(cache?.width);
+      canvas.endCurrentTransform();
+      canvas.renderAll();
+      expect(text._cacheCanvas).toBeDefined();
+      await canvas.dispose();
+    });
   });
 
   describe('caching of decorated text with a shadow', () => {

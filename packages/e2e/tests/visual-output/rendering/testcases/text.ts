@@ -175,6 +175,34 @@ function addCharSpacingBackgroundScene(
 }
 
 const cases: renderTestType[] = [
+  ...[1, 10].map((scale): renderTestType => ({
+    title: `Large textbox stays sharp at ${scale}x scale`,
+    golden: 'largeTextbox.png',
+    percentage: 0.02,
+    size: [400, 300],
+    async renderFunction(canvas, fabric) {
+      canvas.backgroundColor = 'white';
+      canvas.add(
+        new fabric.Textbox(
+          'The quick brown fox jumps over the lazy dog. '.repeat(60),
+          {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: 150 / scale,
+            width: 5000 / scale,
+            strokeWidth: 1 / scale,
+            scaleX: scale,
+            scaleY: scale,
+            originX: 'left',
+            originY: 'top',
+            left: -20,
+            top: -20,
+            objectCaching: true,
+          },
+        ),
+      );
+      canvas.renderAll();
+    },
+  })),
   {
     title:
       'Decorated text casts the same shadow with and without object caching',

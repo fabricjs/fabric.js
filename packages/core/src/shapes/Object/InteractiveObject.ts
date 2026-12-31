@@ -171,27 +171,13 @@ export class InteractiveFabricObject<
     return { controls: createObjectDefaultControls() };
   }
 
-  /**
-   * Update width and height of the canvas for cache
-   * returns true or false if canvas needed resize.
-   * @private
-   * @return {Boolean} true if the canvas has been resized
-   */
-  _updateCacheCanvas() {
-    const targetCanvas = this.canvas;
-    if (this.noScaleCache && targetCanvas && targetCanvas._currentTransform) {
-      const transform = targetCanvas._currentTransform;
-      const target = transform.target;
-      const action = transform.action;
-      if (
-        this === (target as unknown as this) &&
-        action &&
-        action.startsWith(SCALE)
-      ) {
-        return false;
-      }
-    }
-    return super._updateCacheCanvas();
+  protected _isCacheResizeDeferred() {
+    const transform = this.canvas?._currentTransform;
+    return (
+      this.noScaleCache &&
+      this === (transform?.target as unknown as this) &&
+      !!transform?.action?.startsWith(SCALE)
+    );
   }
 
   getActiveControl() {
