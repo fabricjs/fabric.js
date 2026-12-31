@@ -66,6 +66,15 @@ export const workspacePackages = [
     typeStage: 'package',
   },
   {
+    directory: 'centering-guidelines',
+    importName: '@fabricjs/centering-guidelines',
+    bundle: {
+      external: ['@fabricjs/core'],
+      transform: true,
+    },
+    typeStage: 'package',
+  },
+  {
     directory: 'data-updaters',
     importName: '@fabricjs/data-updaters',
     bundle: {
