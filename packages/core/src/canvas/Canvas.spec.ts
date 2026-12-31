@@ -1287,7 +1287,7 @@ describe('Canvas', () => {
     expect(canvas.toJSON()).toEqual(RECT_JSON);
   });
 
-  it('serializes to JSON with active selection', () => {
+  it('serializes an active selection and round-trips its objects as a group', async () => {
     const rect = new Rect({ width: 50, height: 50, left: 100, top: 100 });
     const circle = new Circle({ radius: 50, left: 50, top: 50 });
     canvas.add(rect, circle);
@@ -1299,6 +1299,21 @@ describe('Canvas', () => {
     const jsonWithActiveGroup = JSON.stringify(canvas);
 
     expect(json).toBe(jsonWithActiveGroup);
+    expect(canvas.getObjects()).toEqual([rect, circle]);
+
+    const group = new Group(activeSelection.removeAll());
+    canvas.add(group);
+    expect(canvas.getObjects()).toEqual([group]);
+    expect(group.getObjects()).toEqual([rect, circle]);
+    expect(canvas.toJSON().objects).toEqual([group.toObject()]);
+
+    await canvas.loadFromJSON(JSON.stringify(canvas));
+    expect(canvas.size()).toBe(1);
+    const restored = canvas.item(0) as Group;
+    expect(restored).toBeInstanceOf(Group);
+    canvas.remove(restored);
+    canvas.add(...restored.removeAll());
+    expect(JSON.stringify(canvas)).toBe(json);
   });
 
   it('serializes to dataless JSON with toDatalessJSON', () => {
