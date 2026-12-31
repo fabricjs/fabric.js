@@ -657,6 +657,73 @@ describe('Selectable Canvas', () => {
       }
     });
 
+    it('fits the bitmap before CSS transforms and accounts for retina and zoom', async () => {
+      const el = getFabricDocument().createElement('canvas');
+      getFabricDocument().body.appendChild(el);
+      const canvas = new Canvas(el);
+      try {
+        vi.spyOn(canvas, 'getRetinaScaling').mockReturnValue(2);
+        canvas.setDimensions({ width: 400, height: 400 });
+        canvas.setViewportTransform([2, 0, 0, 2, 20, 40]);
+        el.style.objectFit = 'contain';
+        el.style.border = '10px solid black';
+        el.style.padding = '5px';
+        // A 700 x 300 content box scaled by 2 along x only.
+        mockGeometry(el, new DOMRect(20, 30, 1460, 330), 730, 330);
+        const checkPoint = (clientX: number, clientY: number) => {
+          const event = new MouseEvent('mousedown', { clientX, clientY });
+          expect(canvas.getViewportPoint(event)).toEqual(new Point(60, 200));
+          expect(canvas.getScenePoint(event)).toEqual(new Point(20, 80));
+        };
+        checkPoint(540, 195);
+
+        el.style.objectPosition = '50% 25%';
+        mockGeometry(el, new DOMRect(20, 30, 660, 630), 330, 630);
+        checkPoint(140, 270);
+      } finally {
+        await canvas.dispose();
+        el.remove();
+      }
+    });
+
+    it('resolves edge offsets against the space left by object-fit', async () => {
+      const el = getFabricDocument().createElement('canvas');
+      getFabricDocument().body.appendChild(el);
+      const canvas = new Canvas(el, {
+        width: 200,
+        height: 100,
+        enableRetinaScaling: false,
+      });
+      try {
+        mockGeometry(el, new DOMRect(0, 0, 600, 300), 300, 300);
+        el.style.objectPosition = 'calc(100% - 10px) 15px';
+        const event = new MouseEvent('mousedown', {
+          clientX: 280,
+          clientY: 75,
+        });
+        for (const [fit, x, y] of [
+          ['contain', 100, 40],
+          ['cover', 150, 20],
+          ['none', 50, 60],
+          ['scale-down', 50, 60],
+        ] as const) {
+          el.style.objectFit = fit;
+          expect(canvas.getViewportPoint(event), fit).toEqual(new Point(x, y));
+        }
+
+        mockGeometry(el, new DOMRect(0, 0, 200, 100), 100, 100);
+        el.style.objectFit = 'scale-down';
+        const scaled = new MouseEvent('mousedown', {
+          clientX: 80,
+          clientY: 45,
+        });
+        expect(canvas.getViewportPoint(scaled)).toEqual(new Point(100, 60));
+      } finally {
+        await canvas.dispose();
+        el.remove();
+      }
+    });
+
     it('keeps valid axis scaling when only one content dimension collapses under DPR', async () => {
       const canvasEl = getFabricDocument().createElement('canvas');
       canvasEl.width = 20;
