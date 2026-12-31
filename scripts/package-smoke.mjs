@@ -209,6 +209,7 @@ function verifyRootPackageManifest(pkg) {
     '@fabricjs/cropping-controls',
     '@fabricjs/data-updaters',
     '@fabricjs/gradient-controls',
+    '@fabricjs/scrollbars',
     '@fabricjs/westures-integration',
   ]) {
     expectDependency(pkg, dependency, 'fabric');
@@ -464,7 +465,7 @@ try {
   smokeImport(
     rootProject,
     'fabric/extensions',
-    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
+    "import { AligningGuidelines, createImageCroppingControls, installOriginWrapperUpdater, Scrollbars, makeMouseWheel, addGestures } from 'fabric/extensions'; if (typeof AligningGuidelines !== 'function' || typeof createImageCroppingControls !== 'function' || typeof installOriginWrapperUpdater !== 'function' || typeof Scrollbars !== 'function' || typeof makeMouseWheel !== 'function' || typeof addGestures !== 'function') throw new Error('fabric/extensions import failed');",
   );
   smokeTypecheck(
     rootProject,
@@ -516,6 +517,11 @@ try {
     splitProject,
     '@fabricjs/node',
     "import { StaticCanvas, Rect } from '@fabricjs/node'; const canvas = new StaticCanvas(undefined, { width: 10, height: 10 }); canvas.add(new Rect({ width: 1, height: 1 })); if (canvas.getObjects().length !== 1) throw new Error('@fabricjs/node import failed');",
+  );
+  smokeImport(
+    splitProject,
+    '@fabricjs/scrollbars',
+    "import { Scrollbars, makeMouseWheel } from '@fabricjs/scrollbars'; if (typeof Scrollbars !== 'function' || typeof makeMouseWheel !== 'function') throw new Error('@fabricjs/scrollbars import failed');",
   );
   smokeImport(
     splitProject,

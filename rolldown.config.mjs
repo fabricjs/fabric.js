@@ -168,6 +168,7 @@ export default [
       '@fabricjs/cropping-controls',
       '@fabricjs/data-updaters',
       '@fabricjs/gradient-controls',
+      '@fabricjs/scrollbars',
       '@fabricjs/westures-integration',
     ],
     tsconfig: './tsconfig-extensions.json',

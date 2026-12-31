@@ -103,6 +103,7 @@
     "@fabricjs/cropping-controls": "workspace:^",
     "@fabricjs/data-updaters": "workspace:^",
     "@fabricjs/gradient-controls": "workspace:^",
+    "@fabricjs/scrollbars": "workspace:^",
     "@fabricjs/westures-integration": "workspace:^"
   },
   "engines": {
