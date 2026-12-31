@@ -1,4 +1,4 @@
-import { getActionFromCorner } from '../controls/util';
+import { getActionFromCorner, invertOrigin } from '../controls/util';
 import { Point } from '../Point';
 import type { FabricObject } from '../shapes/Object/FabricObject';
 import type {
@@ -27,6 +27,7 @@ import type { IText } from '../shapes/IText/IText';
 import type { BaseBrush } from '../brushes/BaseBrush';
 import { pick } from '../util/misc/pick';
 import { sendPointToPlane } from '../util/misc/planeChange';
+import { isMirroredPlane } from '../util/misc/matrix';
 import { cos, createCanvasElement, sin } from '../util';
 import { CanvasDOMManager } from './DOMManagers/CanvasDOMManager';
 import {
@@ -640,6 +641,14 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
     const origin = this._shouldCenterTransform(target, action, altKey)
       ? ({ x: CENTER, y: CENTER } as const)
       : this._getOriginFromCorner(target, corner);
+    // Controls are laid out from the rotation of the object only. When the group
+    // mirrors its plane they face the opposite vertical side of the target.
+    const originY =
+      corner &&
+      target.group &&
+      isMirroredPlane(target.group.calcTransformMatrix())
+        ? invertOrigin(origin.y)
+        : origin.y;
     const {
       scaleX,
       scaleY,
@@ -670,7 +679,7 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
       offsetX: pointer.x - left,
       offsetY: pointer.y - top,
       originX: origin.x,
-      originY: origin.y,
+      originY,
       ex: pointer.x,
       ey: pointer.y,
       lastX: pointer.x,
@@ -683,7 +692,7 @@ export class SelectableCanvas<EventSpec extends CanvasEvents = CanvasEvents>
       original: {
         ...saveObjectTransform(target),
         originX: origin.x,
-        originY: origin.y,
+        originY,
         cropX,
         cropY,
       },

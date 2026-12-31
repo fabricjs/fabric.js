@@ -125,6 +125,12 @@ export const calcPlaneZoom = ([a, b]: TMat2D) => Math.sqrt(a * a + b * b);
 export const calcPlaneScaleY = ([, , c, d]: TMat2D) => Math.sqrt(c * c + d * d);
 
 /**
+ * Returns true if the matrix flips the plane on one axis only.
+ * A flip on both axes is a rotation by 180 degrees, so it does not count.
+ */
+export const isMirroredPlane = ([a, b, c, d]: TMat2D) => a * d - b * c < 0;
+
+/**
  * Decomposes standard 2x3 matrix into transform components
  * @param  {TMat2D} a transformMatrix
  * @return {Object} Components of transform
