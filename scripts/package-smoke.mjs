@@ -209,6 +209,7 @@ function verifyRootPackageManifest(pkg) {
     '@fabricjs/cropping-controls',
     '@fabricjs/data-updaters',
     '@fabricjs/gradient-controls',
+    '@fabricjs/table',
     '@fabricjs/westures-integration',
   ]) {
     expectDependency(pkg, dependency, 'fabric');
@@ -516,6 +517,11 @@ try {
     splitProject,
     '@fabricjs/node',
     "import { StaticCanvas, Rect } from '@fabricjs/node'; const canvas = new StaticCanvas(undefined, { width: 10, height: 10 }); canvas.add(new Rect({ width: 1, height: 1 })); if (canvas.getObjects().length !== 1) throw new Error('@fabricjs/node import failed');",
+  );
+  smokeImport(
+    splitProject,
+    '@fabricjs/table',
+    "import { Table, initTableInteraction } from '@fabricjs/table'; if (typeof Table !== 'function' || typeof initTableInteraction !== 'function') throw new Error('@fabricjs/table import failed');",
   );
   smokeImport(
     splitProject,
