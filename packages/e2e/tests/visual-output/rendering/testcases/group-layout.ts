@@ -310,6 +310,32 @@ const clipPathLayout: renderTestType = {
   },
 };
 
+const clipPathLayoutFirstAdd: renderTestType = {
+  title: 'clip-path layout centers an empty group on its first child',
+  golden: 'clip-path-first-add.png',
+  percentage: 0.005,
+  size: [300, 220],
+  async renderFunction(canvas, fabric) {
+    canvas.backgroundColor = 'white';
+    const group = new fabric.Group([], {
+      clipPath: new fabric.Circle({ radius: 80 }),
+      layoutManager: new fabric.LayoutManager(new fabric.ClipPathLayout()),
+    });
+    group.add(
+      new fabric.Rect({
+        left: 140,
+        top: 110,
+        width: 240,
+        height: 180,
+        fill: 'red',
+      }),
+    );
+    canvas.add(group);
+    canvas.setActiveObject(group);
+    canvas.renderAll();
+  },
+};
+
 const clipPathLayoutWithScale: renderTestType = {
   title: 'clip-path layout scaleX value',
   golden: 'clip-path1.png',
@@ -437,6 +463,7 @@ export const groupLayoutTests: renderTestType[] = [
   fitContentLayoutChange,
   fitContentLayoutAdd,
   clipPathLayout,
+  clipPathLayoutFirstAdd,
   clipPathLayoutWithScale,
   clipPathLayout2,
   absClipPathLayout,
