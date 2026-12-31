@@ -7,6 +7,7 @@ import {
   afterEach,
   beforeEach,
 } from 'vitest';
+import { isJSDOM } from '../../../../../vitest.extend';
 import { Canvas } from '../../canvas/Canvas';
 import { IText } from './IText';
 import { Group } from '../Group';
@@ -226,6 +227,75 @@ describe('iText click interaction', () => {
       'right click should be at a lower index than left click for RTL',
     ).toBeLessThan(leftIndex);
   });
+
+  test.skipIf(isJSDOM())(
+    'places the Arabic caret and selection on the shaped word',
+    () => {
+      const value = 'المهنة';
+      const text = new IText(value, {
+        fontFamily: 'Arial',
+        fontSize: 48,
+        direction: 'rtl',
+        textAlign: 'right',
+        strokeWidth: 0,
+        canvas,
+      });
+      text.setPositionByOrigin(new Point(200, 0), 'right', 'top');
+      const doc = canvas.upperCanvasEl.ownerDocument;
+      const span = doc.createElement('span');
+      span.dir = 'rtl';
+      span.style.cssText =
+        'display:inline-block;white-space:pre;font:48px Arial';
+      span.textContent = value;
+      doc.body.appendChild(span);
+      try {
+        const range = doc.createRange();
+        const right = span.getBoundingClientRect().right;
+        for (let i = 0; i <= value.length; i++) {
+          range.setStart(span.firstChild!, i);
+          range.collapse(true);
+          const advance = right - range.getBoundingClientRect().left;
+          expect(Math.abs(text.__charBounds[0][i].left - advance)).toBeLessThan(
+            1,
+          );
+          const click = createPointerEvent({
+            target: canvas.upperCanvasEl,
+            clientX: 200 - advance,
+            clientY: 20,
+          });
+          expect(text.getSelectionStartFromPointer(click)).toBe(i);
+        }
+      } finally {
+        span.remove();
+      }
+    },
+  );
+
+  test.skipIf(isJSDOM())(
+    'preserves Arabic caret positions after moving text with its complete styles',
+    () => {
+      const value = 'المهنة مهندس ماهر وهذه جملة عربية';
+      const options = {
+        fontFamily: 'Arial',
+        fontSize: 48,
+        direction: 'rtl',
+      } as const;
+      const text = new IText(value, options);
+      const word = 'مهندس';
+      const start = value.indexOf(word);
+      const end = start + word.length;
+      const insertAt = value.indexOf('عربية') - word.length;
+      const styles = text.getSelectionStyles(start, end, true);
+      text.removeChars(start, end);
+      text.insertChars(word, styles, insertAt);
+
+      const plain = new IText(text.text, options);
+      expect(text.isEmptyStyles(0)).toBe(false);
+      expect(text.__charBounds[0].map((box) => box.left)).toEqual(
+        plain.__charBounds[0].map((box) => box.left),
+      );
+    },
+  );
 
   test('mouse down aborts cursor animation', () => {
     const iText = new IText('test need some word\nsecond line', {
