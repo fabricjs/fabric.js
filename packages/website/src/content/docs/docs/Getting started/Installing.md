@@ -8,22 +8,39 @@ sidebar:
 
 ## Installation
 
-Fabric.js can be made available via following approaches as suited by your project
+Choose the package for your runtime. These examples use Fabric.js 7.5 beta 2.
 
-### Using from CDN via script tag
-
-Include a script tag within your HTML page, from any cdn that offers this service like [cdnjs](https://cdnjs.com/libraries/fabric.js), [jsdelivr](https://www.jsdelivr.com/package/npm/fabric), [unpkg](https://unpkg.com/)
-
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/fabric@latest/dist/index.min.js"></script>
-```
-
-### Installing from npm
+### Browser
 
 ```shell
-npm i --save fabric
+npm install @fabricjs/browser@7.5.0-beta.2
 ```
+
+```js
+import { Canvas, Rect } from '@fabricjs/browser';
+```
+
+To use a browser module directly from a CDN, include this in your HTML.
+
+```html
+<script type="module">
+  import { Canvas, Rect } from 'https://cdn.jsdelivr.net/npm/@fabricjs/browser@7.5.0-beta.2/+esm';
+</script>
+```
+
+### Node.js
+
+```shell
+npm install @fabricjs/node@7.5.0-beta.2
+```
+
+```js
+import { StaticCanvas, Rect } from '@fabricjs/node';
+```
+
+Install optional extensions such as `@fabricjs/cropping-controls` separately.
+Keep all `@fabricjs/*` packages on the same version so they share a single
+`@fabricjs/core` instance.
 
 ## Browser support
 
@@ -39,4 +56,4 @@ In general you can always re-transpile to support older browsers, but some canva
 |    Edge     |        ✔️         | chromium based                  |
 | Edge Legacy |        ❌         |
 |    IE11     |        ❌         |
-|   Node.js   |        ✔️         | >= 18 |
+|   Node.js   |        ✔️         | >= 20 |
