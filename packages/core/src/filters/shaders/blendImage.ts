@@ -5,13 +5,18 @@ export const fragmentSource: Record<TBlendImageMode, string> = {
     precision highp float;
     uniform sampler2D uTexture;
     uniform sampler2D uImage;
-    uniform vec4 uColor;
+    uniform float uAlpha;
     varying vec2 vTexCoord;
     varying vec2 vTexCoord2;
     void main() {
       vec4 color = texture2D(uTexture, vTexCoord);
       vec4 color2 = texture2D(uImage, vTexCoord2);
-      color.rgba *= color2.rgba;
+      // weigh the colors by opacity, or transparent pixels would darken the image
+      float alpha1 = 1.0 - uAlpha;
+      float weight = uAlpha * color2.a;
+      float opacity = alpha1 + weight;
+      color.rgb *= (alpha1 + weight * color2.rgb) / (opacity > 0.0 ? opacity : 1.0);
+      color.a *= opacity;
       gl_FragColor = color;
     }
     `,
@@ -19,13 +24,13 @@ export const fragmentSource: Record<TBlendImageMode, string> = {
     precision highp float;
     uniform sampler2D uTexture;
     uniform sampler2D uImage;
-    uniform vec4 uColor;
+    uniform float uAlpha;
     varying vec2 vTexCoord;
     varying vec2 vTexCoord2;
     void main() {
       vec4 color = texture2D(uTexture, vTexCoord);
       vec4 color2 = texture2D(uImage, vTexCoord2);
-      color.a = color2.a;
+      color.a = mix(color.a, color2.a, uAlpha);
       gl_FragColor = color;
     }
     `,

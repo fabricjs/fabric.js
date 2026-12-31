@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { Color } from './Color';
 
@@ -13,7 +13,7 @@ const options = { numRuns: 1000 };
 
 describe('Color property tests', () => {
   test('preserves RGB channels through hex serialization and parsing', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(rgb, (channels) => {
         const color = new Color(channels);
         expect(new Color(`#${color.toHex()}`).getSource()).toEqual([
@@ -27,7 +27,7 @@ describe('Color property tests', () => {
   });
 
   test('preserves RGBA with only the expected hex alpha quantization', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(rgb, alpha, (channels, alpha) => {
         const color = new Color([...channels, alpha]);
         const restored = new Color(`#${color.toHexa()}`);
@@ -45,7 +45,7 @@ describe('Color property tests', () => {
   });
 
   test('expands short hex colors with optional alpha, prefix, and mixed case', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         fc.tuple(nibble, nibble, nibble, nibble),
         fc.boolean(),
@@ -75,7 +75,7 @@ describe('Color property tests', () => {
   });
 
   test('comma and whitespace RGB syntax agree, including percentage alpha', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         rgb,
         fc.integer({ min: 0, max: 100 }),
@@ -94,7 +94,7 @@ describe('Color property tests', () => {
   });
 
   test('HSL hue wraps after a full turn, including negative hues and grey colors', () => {
-    fc.assert(
+    return fc.assert(
       fc.property(
         fc.integer({ min: -360, max: 360 }),
         fc.integer({ min: 0, max: 100 }),

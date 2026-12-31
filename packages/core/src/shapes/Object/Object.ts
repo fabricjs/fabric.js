@@ -18,7 +18,6 @@ import { Shadow } from '../../Shadow';
 import type {
   TDegree,
   TFiller,
-  TSize,
   TCacheCanvasDimensions,
   Abortable,
   TOptions,
@@ -29,6 +28,7 @@ import { runningAnimations } from '../../util/animation/AnimationRegistry';
 import { makeBoundingBoxFromPoints } from '../../util/misc/boundingBoxFromPoints';
 import { capValue } from '../../util/misc/capValue';
 import {
+  createCanvasContextFor,
   createCanvasElement,
   createCanvasElementFor,
   toDataURL,
@@ -493,19 +493,30 @@ export class FabricObject<
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, canvas.width, canvas.height);
       }
-      const drawingWidth = x / 2;
-      const drawingHeight = y / 2;
+    }
+    if (shouldRedraw || this.dirty) {
+      // Align the pattern to the fill edge, not the half-pixel margin of an
+      // unpainted stroke. The paint can change without resizing the cache.
+      const alignToFill =
+        isFiller(this.fill) && isPattern(this.fill) && !this.hasStroke();
+      const drawingWidth = (alignToFill ? this.width * zoomX : x) / 2;
+      const drawingHeight = (alignToFill ? this.height * zoomY : y) / 2;
       this.cacheTranslationX =
         Math.round(canvas.width / 2 - drawingWidth) + drawingWidth;
       this.cacheTranslationY =
         Math.round(canvas.height / 2 - drawingHeight) + drawingHeight;
-      context.translate(this.cacheTranslationX, this.cacheTranslationY);
-      context.scale(zoomX, zoomY);
+      context.setTransform(
+        zoomX,
+        0,
+        0,
+        zoomY,
+        this.cacheTranslationX,
+        this.cacheTranslationY,
+      );
       this.zoomX = zoomX;
       this.zoomY = zoomY;
-      return true;
     }
-    return false;
+    return shouldRedraw;
   }
 
   /**
@@ -650,21 +661,38 @@ export class FabricObject<
     );
   }
 
+  protected _shouldSkipOffscreen() {
+    const { canvas, shadow } = this;
+    if (!canvas?.skipOffscreen || this.group || this.isOnScreen()) {
+      return false;
+    }
+    if (!shadow) {
+      return true;
+    }
+    const { tl, br } = canvas.vptCoords;
+    const { left, top, width, height } = this.getBoundingRect();
+    const x = shadow.nonScaling ? 1 : Math.abs(this.scaleX);
+    const y = shadow.nonScaling ? 1 : Math.abs(this.scaleY);
+    const dx = shadow.offsetX * x;
+    const dy = shadow.offsetY * y;
+    const blur = Math.max(0, shadow.blur) * config.browserShadowBlurConstant;
+    // Allow three standard deviations of blur in scene units.
+    const padding = 1.5 * blur * ((x + y) / 2);
+    return (
+      left + dx + width < tl.x - padding ||
+      top + dy + height < tl.y - padding ||
+      left + dx > br.x + padding ||
+      top + dy > br.y + padding
+    );
+  }
+
   /**
    * Renders an object on a specified context
    * @param {CanvasRenderingContext2D} ctx Context to render on
    */
   render(ctx: CanvasRenderingContext2D) {
     // do not render if width/height are zeros or object is not visible
-    if (this.isNotVisible()) {
-      return;
-    }
-    if (
-      this.canvas &&
-      this.canvas.skipOffscreen &&
-      !this.group &&
-      !this.isOnScreen()
-    ) {
+    if (this.isNotVisible() || this._shouldSkipOffscreen()) {
       return;
     }
     ctx.save();
@@ -849,44 +877,8 @@ export class FabricObject<
     this.stroke = originalStroke;
   }
 
-  private createClipPathLayer(
-    this: TCachedFabricObject,
-    clipPath: FabricObject,
-    context: DrawContext,
-  ) {
-    const canvas = createCanvasElementFor(context as TSize);
-    const ctx = canvas.getContext('2d')!;
-    ctx.translate(context.cacheTranslationX, context.cacheTranslationY);
-    ctx.scale(context.zoomX, context.zoomY);
-    clipPath._cacheCanvas = canvas;
-    context.parentClipPaths.forEach((prevClipPath) => {
-      prevClipPath.transform(ctx);
-    });
-    context.parentClipPaths.push(clipPath);
-    if (clipPath.absolutePositioned) {
-      const m = invertTransform(this.calcTransformMatrix());
-      ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-      const exportTransform = this.canvas?._sourceToExportTransform;
-      if (exportTransform) {
-        ctx.transform(
-          exportTransform[0],
-          exportTransform[1],
-          exportTransform[2],
-          exportTransform[3],
-          exportTransform[4],
-          exportTransform[5],
-        );
-      }
-    }
-    clipPath.transform(ctx);
-    clipPath.drawObject(ctx, true, context);
-    return canvas;
-  }
-
   /**
-   * Prepare clipPath state and cache and draw it on instance's cache
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {FabricObject} clipPath
+   * Draw the mask on a separate layer so a shared clipPath keeps its own cache.
    */
   _drawClipPath(
     ctx: CanvasRenderingContext2D,
@@ -896,14 +888,17 @@ export class FabricObject<
     if (!clipPath) {
       return;
     }
-    // needed to setup _transformDone
-    // TODO find a better solution?
-    clipPath._transformDone = true;
-    const canvas = (this as TCachedFabricObject).createClipPathLayer(
-      clipPath,
-      context,
-    );
-    this.drawClipPathOnCache(ctx, clipPath, canvas);
+    const maskCtx = createCanvasContextFor(ctx);
+    if (clipPath.absolutePositioned) {
+      maskCtx.transform(...invertTransform(this.calcTransformMatrix()));
+      const exportTransform = this.canvas?._sourceToExportTransform;
+      if (exportTransform) {
+        maskCtx.transform(...exportTransform);
+      }
+    }
+    clipPath.transform(maskCtx);
+    clipPath.drawObject(maskCtx, true, context);
+    this.drawClipPathOnCache(ctx, clipPath, maskCtx.canvas);
   }
 
   /**
