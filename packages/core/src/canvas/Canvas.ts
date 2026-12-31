@@ -1015,16 +1015,20 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    * @param {Event} e Event object fired on mousedown
    */
   _onMouseDownInDrawingMode(e: TPointerEvent) {
-    this._isCurrentlyDrawing = true;
     if (this.getActiveObject()) {
       this.discardActiveObject(e);
       this.requestRenderAll();
     }
-    // TODO: this is a scene point so it should be renamed
     const pointer = this.getScenePoint(e);
-    this.freeDrawingBrush &&
-      this.freeDrawingBrush.onMouseDown(pointer, { e, pointer });
+    // Let canvas and target handlers choose the brush before it draws the first point.
     this._handleEvent(e, 'down', { alreadySelected: false });
+    const brush = this.freeDrawingBrush;
+    if (!this.isDrawingMode || !brush || this.disposed || this.destroyed) {
+      this._isCurrentlyDrawing = false;
+      return;
+    }
+    this._isCurrentlyDrawing = true;
+    brush.onMouseDown(pointer, { e, pointer });
   }
 
   /**
