@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Canvas } from './Canvas';
 import { Rect } from '../shapes/Rect';
 import { Circle } from '../shapes/Circle';
@@ -631,6 +631,66 @@ describe('Canvas events mixin', () => {
     canvas._onMouseUp(e2);
 
     expect(isClick, 'moving the pointer, the click is false').toBe(false);
+  });
+
+  it('starts drawing with the brush chosen by the mouse down handlers', () => {
+    const target = new Rect({ left: 30, top: 40, width: 40, height: 40 });
+    const e = createPointerEvent({ clientX: 30, clientY: 40 });
+    const point = new Point(30, 40);
+    const brush = new PencilBrush(canvas);
+    const replacement = new PencilBrush(canvas);
+    const initialDown = vi.spyOn(brush, 'onMouseDown');
+    const replacementDown = vi.spyOn(replacement, 'onMouseDown');
+    canvas.add(target);
+    canvas.setActiveObject(target);
+    canvas.freeDrawingBrush = brush;
+    canvas.isDrawingMode = true;
+
+    const events: string[] = [];
+    canvas.on('mouse:down:before', () => events.push('before'));
+    canvas.on('selection:cleared', () => events.push('cleared'));
+    canvas.on('mouse:down', (options) => {
+      events.push('canvas');
+      expect(options.e).toBe(e);
+      expect(options.scenePoint).toEqual(point);
+      expect(options.alreadySelected).toBe(false);
+    });
+    target.on('mousedown', () => {
+      events.push('target');
+      canvas.freeDrawingBrush = replacement;
+      canvas.renderTop();
+    });
+
+    canvas._onMouseDown(e);
+    expect(events).toEqual(['before', 'cleared', 'canvas', 'target']);
+    expect(initialDown).not.toHaveBeenCalled();
+    expect(replacementDown).toHaveBeenCalledExactlyOnceWith(point, {
+      e,
+      pointer: point,
+    });
+    canvas._onMouseMove(createPointerEvent({ clientX: 90, clientY: 100 }));
+    replacement.color = 'blue';
+    canvas._onMouseUp(e);
+    expect(canvas.item(1)).toMatchObject({ stroke: 'blue' });
+  });
+
+  it('cancels the stroke when mouse:down disables drawing', () => {
+    const brush = new PencilBrush(canvas);
+    const start = vi.spyOn(brush, 'onMouseDown');
+    const move = vi.spyOn(brush, 'onMouseMove');
+    canvas.freeDrawingBrush = brush;
+    canvas.isDrawingMode = true;
+    canvas.once('mouse:down', () => {
+      canvas.isDrawingMode = false;
+    });
+
+    canvas._onMouseDown(createPointerEvent());
+    canvas._onMouseUp(createPointerEvent());
+    canvas.isDrawingMode = true;
+    canvas._onMouseMove(createPointerEvent({ clientX: 50, clientY: 50 }));
+    expect(start).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+    expect(canvas.size()).toBe(0);
   });
 
   it('handles setDimensions and active brush', () => {
