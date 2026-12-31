@@ -7,7 +7,12 @@ import {
   keysMap,
   keysMapRtl,
 } from './constants';
-import type { TClassProperties, TFiller, TOptions } from '../../typedefs';
+import type {
+  TBBox,
+  TClassProperties,
+  TFiller,
+  TOptions,
+} from '../../typedefs';
 import { classRegistry } from '../../ClassRegistry';
 import type { SerializedTextProps, TextProps } from '../Text/Text';
 import {
@@ -463,14 +468,13 @@ export class IText<
     index: number = this.selectionStart,
     skipCaching?: boolean,
   ): CursorBoundaries {
-    const left = this._getLeftOffset();
-    const top = this._getTopOffset();
-    const offsets = this._getCursorBoundariesOffsets(index, skipCaching);
+    const { left: leftOffset, top: topOffset } =
+      this._getCursorBoundariesOffsets(index, skipCaching);
     return {
-      left: left,
-      top: top,
-      leftOffset: offsets.left,
-      topOffset: offsets.top,
+      left: this._getLeftOffset(),
+      top: this._getTopOffset(),
+      leftOffset,
+      topOffset,
     };
   }
 
@@ -650,27 +654,22 @@ export class IText<
   }
 
   /**
-   * Renders text selection
-   * @private
-   * @param {{ selectionStart: number, selectionEnd: number }} selection
-   * @param {Object} boundaries Object with left/top/leftOffset/topOffset
-   * @param {CanvasRenderingContext2D} ctx transformed context to draw on
+   * Returns selection rectangles in object coordinates and both cursor locations.
    */
-  _renderSelection(
-    ctx: CanvasRenderingContext2D,
-    selection: { selectionStart: number; selectionEnd: number },
-    boundaries: CursorBoundaries,
+  getSelectionBounds(
+    selectionStart = this.selectionStart,
+    selectionEnd = this.selectionEnd,
+    boundaries = this._getCursorBoundaries(selectionStart, true),
   ) {
     const { textAlign, direction } = this;
-    const selectionStart = selection.selectionStart;
-    const selectionEnd = selection.selectionEnd;
     const isJustify = textAlign.includes(JUSTIFY);
     const start = this.get2DCursorLocation(selectionStart);
     const end = this.get2DCursorLocation(selectionEnd);
     const startLine = start.lineIndex;
     const endLine = end.lineIndex;
-    const startChar = start.charIndex < 0 ? 0 : start.charIndex;
-    const endChar = end.charIndex < 0 ? 0 : end.charIndex;
+    const startChar = Math.max(start.charIndex, 0);
+    const endChar = Math.max(end.charIndex, 0);
+    const data: TBBox[] = [];
 
     for (let i = startLine; i <= endLine; i++) {
       const lineOffset = this._getLineLeftOffset(i) || 0;
@@ -706,11 +705,8 @@ export class IText<
       let extraTop = 0;
       const drawWidth = boxEnd - boxStart;
       if (this.inCompositionMode) {
-        ctx.fillStyle = this.compositionColor || 'black';
         drawHeight = 1;
         extraTop = lineHeight;
-      } else {
-        ctx.fillStyle = this.selectionColor;
       }
       if (direction === RTL) {
         if (
@@ -725,14 +721,53 @@ export class IText<
           drawStart = boundaries.left + lineOffset - boxEnd;
         }
       }
-      ctx.fillRect(
-        drawStart,
-        boundaries.top + boundaries.topOffset + extraTop,
-        drawWidth,
-        drawHeight,
-      );
+      data.push({
+        left: drawStart,
+        top: boundaries.top + boundaries.topOffset + extraTop,
+        width: drawWidth,
+        height: drawHeight,
+      });
       boundaries.topOffset += realLineHeight;
     }
+
+    return {
+      data,
+      start: {
+        ...start,
+        selectionIndex: selectionStart,
+      },
+      end: {
+        ...end,
+        selectionIndex: selectionEnd,
+      },
+    };
+  }
+
+  /**
+   * Renders text selection
+   * @private
+   * @param {{ selectionStart: number, selectionEnd: number }} selection
+   * @param {Object} boundaries Object with left/top/leftOffset/topOffset
+   * @param {CanvasRenderingContext2D} ctx transformed context to draw on
+   */
+  _renderSelection(
+    ctx: CanvasRenderingContext2D,
+    {
+      selectionStart,
+      selectionEnd,
+    }: { selectionStart: number; selectionEnd: number },
+    boundaries: CursorBoundaries,
+  ) {
+    ctx.fillStyle = this.inCompositionMode
+      ? this.compositionColor || 'black'
+      : this.selectionColor;
+    this.getSelectionBounds(
+      selectionStart,
+      selectionEnd,
+      boundaries,
+    ).data.forEach(({ left, top, width, height }) => {
+      ctx.fillRect(left, top, width, height);
+    });
   }
 
   /**
