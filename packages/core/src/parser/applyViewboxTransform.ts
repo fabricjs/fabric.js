@@ -1,12 +1,19 @@
-import { svgNS } from './constants';
+import {
+  svgNS,
+  svgViewBoxElementsRegEx,
+  reViewBoxAttrValue,
+} from './constants';
 import {
   parsePreserveAspectRatioAttribute,
   parseUnit,
+  type MinMidMax,
 } from '../util/misc/svgParsing';
-import { svgViewBoxElementsRegEx, reViewBoxAttrValue } from './constants';
 import { NONE } from '../constants';
+import { isPercent } from './percent';
 
 export type ParsedViewboxTransform = Partial<{
+  x: number;
+  y: number;
   width: number;
   height: number;
   minX: number;
@@ -15,160 +22,111 @@ export type ParsedViewboxTransform = Partial<{
   viewBoxHeight: number;
 }>;
 
+function parseLength(value: string, reference?: number) {
+  return reference && isPercent(value)
+    ? (parseFloat(value) * reference) / 100
+    : parseUnit(value);
+}
+
+const align = (mode: MinMidMax, extra: number) =>
+  mode === 'Min' ? 0 : mode === 'Mid' ? extra / 2 : extra;
+
 /**
- * Add a <g> element that envelop all child elements and makes the viewbox transformMatrix descend on all elements
+ * Apply the viewport translation and viewBox transform to the element's content.
  */
 export function applyViewboxTransform(
   element: Element,
+  parentViewport?: ParsedViewboxTransform,
 ): ParsedViewboxTransform {
   if (!svgViewBoxElementsRegEx.test(element.nodeName)) {
     return {};
   }
-  const viewBoxAttr: string | null = element.getAttribute('viewBox');
-  let scaleX = 1;
-  let scaleY = 1;
-  let matrix;
-  let el;
-  const widthAttr = element.getAttribute('width');
-  const heightAttr = element.getAttribute('height');
-  const x = element.getAttribute('x') || 0;
-  const y = element.getAttribute('y') || 0;
-  const goodViewbox = viewBoxAttr && reViewBoxAttrValue.test(viewBoxAttr);
-  const missingViewBox = !goodViewbox;
+  const get = (name: string) => element.getAttribute(name) || '';
+  // Resolve percentages in the nearest viewport's user units.
+  const parent = parentViewport || {};
+  const parentWidth = parent.viewBoxWidth ?? parent.width;
+  const parentHeight = parent.viewBoxHeight ?? parent.height;
+  const widthAttr = get('width') || '100%';
+  const heightAttr = get('height') || '100%';
+  const xAttr = get('x');
+  const yAttr = get('y');
+  const x = parseLength(xAttr || '0', parentWidth);
+  const y = parseLength(yAttr || '0', parentHeight);
+  const viewBox = get('viewBox').match(reViewBoxAttrValue);
+  const viewBoxWidth = viewBox ? parseFloat(viewBox[3]) : 0;
+  const viewBoxHeight = viewBox ? parseFloat(viewBox[4]) : 0;
   const missingDimAttr =
-    !widthAttr || !heightAttr || widthAttr === '100%' || heightAttr === '100%';
+    (!parentWidth && widthAttr === '100%') ||
+    (!parentHeight && heightAttr === '100%');
+  const width = missingDimAttr
+    ? viewBoxWidth
+    : parseLength(widthAttr, parentWidth);
+  const height = missingDimAttr
+    ? viewBoxHeight
+    : parseLength(heightAttr, parentHeight);
 
-  let translateMatrix = '';
-  let widthDiff = 0;
-  let heightDiff = 0;
-
-  if (missingViewBox) {
-    if (
-      (x || y) &&
-      element.parentNode &&
-      element.parentNode.nodeName !== '#document'
-    ) {
-      translateMatrix =
-        ' translate(' + parseUnit(x || '0') + ' ' + parseUnit(y || '0') + ') ';
-      matrix = (element.getAttribute('transform') || '') + translateMatrix;
-      element.setAttribute('transform', matrix);
-      element.removeAttribute('x');
-      element.removeAttribute('y');
-    }
-  }
-
-  if (missingViewBox && missingDimAttr) {
-    return {
-      width: 0,
-      height: 0,
-    };
-  }
-
+  let matrix =
+    element.parentElement && (xAttr || yAttr) ? ` translate(${x} ${y}) ` : '';
   const parsedDim: ParsedViewboxTransform = {
-    width: 0,
-    height: 0,
+    ...(parentViewport && { x, y }),
+    width,
+    height,
   };
 
-  if (missingViewBox) {
-    parsedDim.width = parseUnit(widthAttr!);
-    parsedDim.height = parseUnit(heightAttr!);
-    // set a transform for elements that have x y and are inner(only) SVGs
+  if (viewBox) {
+    const minX = -parseFloat(viewBox[1]);
+    const minY = -parseFloat(viewBox[2]);
+    parsedDim.minX = minX;
+    parsedDim.minY = minY;
+    parsedDim.viewBoxWidth = viewBoxWidth;
+    parsedDim.viewBoxHeight = viewBoxHeight;
+    let scaleX = missingDimAttr ? 1 : width / viewBoxWidth;
+    let scaleY = missingDimAttr ? 1 : height / viewBoxHeight;
+    const { alignX, alignY, meetOrSlice } = parsePreserveAspectRatioAttribute(
+      get('preserveAspectRatio'),
+    );
+    let widthDiff = 0;
+    let heightDiff = 0;
+    if (alignX !== NONE) {
+      if (meetOrSlice === 'meet') {
+        scaleX = scaleY = Math.min(scaleX, scaleY);
+      } else if (meetOrSlice === 'slice') {
+        scaleX = scaleY = Math.max(scaleX, scaleY);
+      }
+      widthDiff = align(alignX, width - viewBoxWidth * scaleX);
+      heightDiff = align(alignY, height - viewBoxHeight * scaleY);
+    }
+    if (
+      scaleX !== 1 ||
+      scaleY !== 1 ||
+      minX ||
+      minY ||
+      xAttr ||
+      yAttr ||
+      widthDiff ||
+      heightDiff
+    ) {
+      const offsetX = minX * scaleX + widthDiff;
+      const offsetY = minY * scaleY + heightDiff;
+      matrix += ` matrix(${scaleX} 0 0 ${scaleY} ${offsetX} ${offsetY}) `;
+    }
+  }
+
+  if (!matrix) {
     return parsedDim;
   }
-
-  const pasedViewBox = viewBoxAttr.match(reViewBoxAttrValue)!;
-  const minX = -parseFloat(pasedViewBox[1]);
-  const minY = -parseFloat(pasedViewBox[2]);
-  const viewBoxWidth = parseFloat(pasedViewBox[3]);
-  const viewBoxHeight = parseFloat(pasedViewBox[4]);
-  parsedDim.minX = minX;
-  parsedDim.minY = minY;
-  parsedDim.viewBoxWidth = viewBoxWidth;
-  parsedDim.viewBoxHeight = viewBoxHeight;
-  if (missingDimAttr) {
-    parsedDim.width = viewBoxWidth;
-    parsedDim.height = viewBoxHeight;
-  } else {
-    parsedDim.width = parseUnit(widthAttr);
-    parsedDim.height = parseUnit(heightAttr);
-    scaleX = parsedDim.width / viewBoxWidth;
-    scaleY = parsedDim.height / viewBoxHeight;
-  }
-
-  // default is to preserve aspect ratio
-  const preserveAspectRatio = parsePreserveAspectRatioAttribute(
-    element.getAttribute('preserveAspectRatio') || '',
-  );
-  if (preserveAspectRatio.alignX !== NONE) {
-    //translate all container for the effect of Mid, Min, Max
-    if (preserveAspectRatio.meetOrSlice === 'meet') {
-      scaleY = scaleX = scaleX > scaleY ? scaleY : scaleX;
-      // calculate additional translation to move the viewbox
-    }
-    if (preserveAspectRatio.meetOrSlice === 'slice') {
-      scaleY = scaleX = scaleX > scaleY ? scaleX : scaleY;
-      // calculate additional translation to move the viewbox
-    }
-    widthDiff = parsedDim.width - viewBoxWidth * scaleX;
-    heightDiff = parsedDim.height - viewBoxHeight * scaleX;
-    if (preserveAspectRatio.alignX === 'Mid') {
-      widthDiff /= 2;
-    }
-    if (preserveAspectRatio.alignY === 'Mid') {
-      heightDiff /= 2;
-    }
-    if (preserveAspectRatio.alignX === 'Min') {
-      widthDiff = 0;
-    }
-    if (preserveAspectRatio.alignY === 'Min') {
-      heightDiff = 0;
-    }
-  }
-
-  if (
-    scaleX === 1 &&
-    scaleY === 1 &&
-    minX === 0 &&
-    minY === 0 &&
-    widthDiff === 0 &&
-    heightDiff === 0 &&
-    x === 0 &&
-    y === 0
-  ) {
-    return parsedDim;
-  }
-  if ((x || y) && element.parentNode!.nodeName !== '#document') {
-    translateMatrix =
-      ' translate(' + parseUnit(x || '0') + ' ' + parseUnit(y || '0') + ') ';
-  }
-
-  matrix =
-    translateMatrix +
-    ' matrix(' +
-    scaleX +
-    ' 0' +
-    ' 0 ' +
-    scaleY +
-    ' ' +
-    (minX * scaleX + widthDiff) +
-    ' ' +
-    (minY * scaleY + heightDiff) +
-    ') ';
-  // seems unused.
-  // parsedDim.viewboxTransform = parseTransformAttribute(matrix);
-  if (element.nodeName === 'svg') {
-    el = element.ownerDocument.createElementNS(svgNS, 'g');
-    // element.firstChild != null
+  // On a nested svg, an explicit clip-path uses the same user space as its children.
+  if (viewBox && element.nodeName === 'svg' && !parentViewport) {
+    const el = element.ownerDocument.createElementNS(svgNS, 'g');
     while (element.firstChild) {
       el.appendChild(element.firstChild);
     }
+    el.setAttribute('transform', matrix);
     element.appendChild(el);
   } else {
-    el = element;
-    el.removeAttribute('x');
-    el.removeAttribute('y');
-    matrix = el.getAttribute('transform') + matrix;
+    element.removeAttribute('x');
+    element.removeAttribute('y');
+    element.setAttribute('transform', get('transform') + matrix);
   }
-  el.setAttribute('transform', matrix);
   return parsedDim;
 }

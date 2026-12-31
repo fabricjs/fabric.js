@@ -38,6 +38,38 @@ describe('Object', () => {
     canvas.calcOffset();
   });
 
+  it.each([true, false])(
+    'keeps the shadow of a rotated stroke in view (strokeUniform: %s)',
+    (strokeUniform) => {
+      // Only the stroke's shadow reaches the left edge.
+      const rect = new Rect({
+        left: -124,
+        top: -50,
+        width: 20,
+        height: 12,
+        scaleX: 2,
+        scaleY: 2,
+        angle: 37.5,
+        flipX: true,
+        flipY: true,
+        stroke: 'black',
+        strokeWidth: 12,
+        strokeUniform,
+        objectCaching: false,
+        shadow: new Shadow({ offsetX: 50, offsetY: 50, affectStroke: true }),
+      });
+      canvas.add(rect);
+      canvas.renderAll();
+      expect(rect.isOnScreen()).toBe(false);
+      const edge = canvas.getContext().getImageData(0, 0, 1, 100);
+      expect(edge.data.some(Boolean)).toBe(true);
+      rect.set('left', -500).setCoords();
+      const transform = vi.spyOn(rect, 'transform');
+      canvas.renderAll();
+      expect(transform).not.toHaveBeenCalled();
+    },
+  );
+
   it('tests constructor & properties', () => {
     expect(typeof FabricObject).toBe('function');
     const cObj = new FabricObject();
@@ -1342,6 +1374,18 @@ describe('Object', () => {
       object._updateCacheCanvas(),
       'if strokeWidth change, it returns true',
     ).toBe(true);
+
+    // Changing paint without resizing must still align the cached tile to the fill.
+    const source = createCanvasElementFor({ width: 2, height: 2 });
+    source.getContext('2d')!.fillRect(0, 0, 1, 2);
+    const rect = new Rect({ width: 10, height: 10, left: 5, top: 5 });
+    canvas.add(rect);
+    canvas.renderAll();
+    rect.set('fill', new Pattern({ source }));
+    canvas.renderAll();
+    const ctx = canvas.getContext();
+    expect(ctx.getImageData(4, 5, 1, 1).data[3]).toBe(255);
+    expect(ctx.getImageData(5, 5, 1, 1).data[3]).toBe(0);
   });
 
   it('_limitCacheSize limit min to 256', () => {
