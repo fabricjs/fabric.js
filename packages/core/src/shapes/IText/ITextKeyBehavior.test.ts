@@ -317,6 +317,19 @@ describe('IText move cursor', () => {
       expect(iText.selectionStart).toBe(3); //  'should be 1 more than 2');
       expect(iText.selectionEnd).toBe(3); //  'should be 1 more than 2');
       expect(_initDelayedMock).toBeCalledWith(); // moving cursor with keyboard restart cursor animation
+
+      iText.set({
+        text: 'Hi (Hello, world)',
+        selectionStart: 4,
+        selectionEnd: 4,
+      });
+      const { KeyboardEvent } = getFabricWindow();
+      iText.moveCursorRight(new KeyboardEvent('keydown', { altKey: true }));
+      expect([iText.selectionStart, iText.selectionEnd]).toEqual([9, 9]);
+      iText.moveCursorLeft(
+        new KeyboardEvent('keydown', { altKey: true, shiftKey: true }),
+      );
+      expect([iText.selectionStart, iText.selectionEnd]).toEqual([4, 9]);
     });
     test('moveCursorDown', () => {
       iText.selectionStart = 2;
