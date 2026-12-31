@@ -28,6 +28,15 @@ import { JUSTIFY } from '../Text/constants';
 // eslint-disable-next-line no-useless-escape
 const reNonWord = /[ \n\.,;!\?\-]/;
 
+const isWordChar = (char = '') => /^[\p{L}\p{M}\p{N}\p{Pc}]/u.test(char);
+
+// Keep hyphens and apostrophes inside words such as "bar-baz" and "don't".
+const isPartOfWord = (text: string[], index: number) =>
+  isWordChar(text[index]) ||
+  (/^[-'’]$/.test(text[index]) &&
+    isWordChar(text[index - 1]) &&
+    isWordChar(text[index + 1]));
+
 export type ITextEvents = ObjectEvents & {
   'selection:changed': never;
   changed: never | { index: number; action: string };
@@ -225,22 +234,7 @@ export abstract class ITextBehavior<
    * @return {Number} New selection index
    */
   findWordBoundaryLeft(startFrom: number): number {
-    let offset = 0;
-    let index = startFrom - 1;
-
-    // remove space before cursor first
-    if (this._reSpace.test(this._text[index])) {
-      while (this._reSpace.test(this._text[index])) {
-        offset++;
-        index--;
-      }
-    }
-    while (/\S/.test(this._text[index]) && index > -1) {
-      offset++;
-      index--;
-    }
-
-    return startFrom - offset;
+    return this.findWordBoundary(startFrom, -1);
   }
 
   /**
@@ -249,22 +243,24 @@ export abstract class ITextBehavior<
    * @return {Number} New selection index
    */
   findWordBoundaryRight(startFrom: number): number {
-    let offset = 0;
-    let index = startFrom;
+    return this.findWordBoundary(startFrom, 1);
+  }
 
-    // remove space after cursor first
-    if (this._reSpace.test(this._text[index])) {
-      while (this._reSpace.test(this._text[index])) {
-        offset++;
-        index++;
-      }
+  // Skip whitespace, then move across one word or a single punctuation mark.
+  private findWordBoundary(startFrom: number, direction: 1 | -1): number {
+    const text = this._text;
+    let index = direction === 1 ? startFrom : startFrom - 1;
+    while (text[index] && this._reSpace.test(text[index])) {
+      index += direction;
     }
-    while (/\S/.test(this._text[index]) && index < this._text.length) {
-      offset++;
-      index++;
+    if (isPartOfWord(text, index)) {
+      do {
+        index += direction;
+      } while (isPartOfWord(text, index));
+    } else if (text[index]) {
+      index += direction;
     }
-
-    return startFrom + offset;
+    return direction === 1 ? index : index + 1;
   }
 
   /**

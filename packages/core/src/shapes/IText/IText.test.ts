@@ -739,6 +739,15 @@ describe('IText', () => {
       iText.findWordBoundaryLeft(11),
       'boundary for position 11 (ba|r-baz) should be 9',
     ).toBe(9);
+    expect(iText.findWordBoundaryLeft(16)).toBe(9);
+    expect(iText.findWordBoundaryLeft(9)).toBe(5);
+
+    iText.set('text', "Hi 'it's'，世界");
+    expect(iText.findWordBoundaryLeft(12)).toBe(10);
+    expect(iText.findWordBoundaryLeft(10)).toBe(9);
+    expect(iText.findWordBoundaryLeft(9)).toBe(8);
+    expect(iText.findWordBoundaryLeft(8)).toBe(4);
+    expect(iText.findWordBoundaryLeft(4)).toBe(3);
   });
 
   it('findWordBoundaryRight', () => {
@@ -765,6 +774,15 @@ describe('IText', () => {
       iText.findWordBoundaryRight(11),
       'boundary for position 11 (ba|r-baz) should be 16',
     ).toBe(16);
+    expect(iText.findWordBoundaryRight(4)).toBe(8);
+    expect(iText.findWordBoundaryRight(16)).toBe(20);
+
+    iText.set('text', 'Hi [cafe\u0301]，世界');
+    expect(iText.findWordBoundaryRight(2)).toBe(4);
+    expect(iText.findWordBoundaryRight(4)).toBe(8);
+    expect(iText.findWordBoundaryRight(8)).toBe(9);
+    expect(iText.findWordBoundaryRight(9)).toBe(10);
+    expect(iText.findWordBoundaryRight(10)).toBe(12);
   });
 
   it('findLineBoundaryLeft', () => {
