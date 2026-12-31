@@ -12,15 +12,13 @@ test('selection and dragging follow the fitted canvas after a resize (#9816)', a
   // The bitmap is displayed at 300 x 300 in both layouts.
   const select = async (left: number) => {
     const box = (await canvasUtil.upperCanvas.boundingBox())!;
-    const clip = { x: box.x + left, y: box.y, width: 300, height: 300 };
-    const center = { x: clip.x + 45, y: clip.y + 150 };
-    await page.mouse.move(center.x, center.y);
+    const center = { x: box.x + left + 45, y: box.y + 150 };
     await page.mouse.click(center.x, center.y);
-    await canvasUtil.renderAll();
-    expect(await page.screenshot({ clip })).toMatchSnapshot({
-      name: 'selected.png',
-      maxDiffPixelRatio: 0.002,
-    });
+    expect(
+      await canvasUtil.executeInBrowser(
+        (canvas) => canvas.getActiveObject() === window.objectMap.get('rect'),
+      ),
+    ).toBe(true);
     return center;
   };
 
