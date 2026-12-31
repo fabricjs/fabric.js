@@ -1,7 +1,14 @@
 import { Point } from '../../Point';
+import type { Group } from '../../shapes/Group';
 import type { FabricObject } from '../../shapes/Object/FabricObject';
 import { makeBoundingBoxFromPoints } from '../../util/misc/boundingBoxFromPoints';
 import { sendPointToPlane } from '../../util/misc/planeChange';
+import { resolveOrigin } from '../../util/misc/resolveOrigin';
+import {
+  LAYOUT_TYPE_ADDED,
+  LAYOUT_TYPE_IMPERATIVE,
+  LAYOUT_TYPE_INITIALIZATION,
+} from '../constants';
 import type { LayoutStrategyResult, StrictLayoutContext } from '../types';
 import { LayoutStrategy } from './LayoutStrategy';
 import { getObjectBounds } from './utils';
@@ -13,8 +20,26 @@ import { classRegistry } from '../../ClassRegistry';
 export class ClipPathLayout extends LayoutStrategy {
   static readonly type = 'clip-path';
 
+  private readonly pendingPositions = new WeakMap<Group, Point>();
+
   shouldPerformLayout(context: StrictLayoutContext): boolean {
-    return !!context.target.clipPath && super.shouldPerformLayout(context);
+    const { target } = context;
+    const { clipPath } = target;
+    if (!clipPath) {
+      return false;
+    }
+    if (
+      context.type === LAYOUT_TYPE_ADDED &&
+      context.targets.length &&
+      !clipPath.absolutePositioned
+    ) {
+      const position = this.pendingPositions.get(target);
+      // Changing planes in a parent group can introduce roundoff.
+      if (position && position.distanceFrom(target.getXY()) < 1e-8) {
+        return true;
+      }
+    }
+    return super.shouldPerformLayout(context);
   }
 
   shouldLayoutClipPath() {
@@ -27,7 +52,15 @@ export class ClipPathLayout extends LayoutStrategy {
   ): LayoutStrategyResult | undefined {
     const { target } = context;
     const { clipPath, group } = target;
-    if (!clipPath || !this.shouldPerformLayout(context)) {
+    const shouldLayout = this.shouldPerformLayout(context);
+    // The first real addition consumes the pending layout even if the group moved.
+    if (
+      objects.length ||
+      (context.type === LAYOUT_TYPE_IMPERATIVE && context.overrides)
+    ) {
+      this.pendingPositions.delete(target);
+    }
+    if (!clipPath || !shouldLayout) {
       return;
     }
     // TODO: remove stroke calculation from this case
@@ -51,22 +84,28 @@ export class ClipPathLayout extends LayoutStrategy {
       const clipPathCenter = clipPath
         .getRelativeCenterPoint()
         .transform(target.calcOwnMatrix(), true);
-      if (this.shouldPerformLayout(context)) {
-        // the clip path is positioned relative to the group's center which is affected by the bbox
-        // so we first calculate the bbox
-        const { center = new Point(), correction = new Point() } =
-          this.calcBoundingBox(objects, context) || {};
-        return {
-          center: center.add(clipPathCenter),
-          correction: correction.subtract(clipPathCenter),
-          size,
-        };
-      } else {
-        return {
-          center: target.getRelativeCenterPoint().add(clipPathCenter),
-          size,
-        };
+      if (
+        context.type === LAYOUT_TYPE_INITIALIZATION &&
+        !objects.length &&
+        context.x === undefined &&
+        context.y === undefined
+      ) {
+        // Without content the initial position comes entirely from the clip.
+        this.pendingPositions.set(
+          target,
+          new Point(
+            clipPathCenter.x + width * resolveOrigin(target.originX),
+            clipPathCenter.y + height * resolveOrigin(target.originY),
+          ),
+        );
       }
+      const { center = new Point(), correction = new Point() } =
+        this.calcBoundingBox(objects, context) || {};
+      return {
+        center: center.add(clipPathCenter),
+        correction: correction.subtract(clipPathCenter),
+        size,
+      };
     }
   }
 }

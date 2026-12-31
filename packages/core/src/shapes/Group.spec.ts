@@ -260,6 +260,69 @@ describe('Group', () => {
   });
 
   describe('With clip-path layout', () => {
+    test('centers a relative clip on the first batch of children only', () => {
+      const options = (): Partial<GroupProps> => ({
+        originX: 'left',
+        originY: 'bottom',
+        clipPath: new Rect({ left: 12, top: -8, width: 80, height: 60 }),
+        layoutManager: new LayoutManager(new ClipPathLayout()),
+      });
+      const children = () => [
+        new Rect({ left: 80, top: 60, width: 40, height: 20 }),
+        new Rect({ left: 160, top: 120, width: 20, height: 40 }),
+      ];
+      const initial = new Group(children(), options());
+      const group = new Group([], options());
+      group.add();
+      group.triggerLayout();
+      group.insertAt(0, ...children());
+
+      const { left, top, width, height } = initial;
+      expect(group).toMatchObject({ left, top, width, height });
+      expect(group.getObjects().map((obj) => obj.getCenterPoint())).toEqual(
+        initial.getObjects().map((obj) => obj.getCenterPoint()),
+      );
+      group.removeAll();
+      group.add(new Rect({ left: 300, top: 200 }));
+      expect(group).toMatchObject({ left, top, width, height });
+    });
+
+    test('centers a nested group even when changing planes rounds its position', () => {
+      const group = new Group([], {
+        clipPath: new Rect({ left: 12.3, top: -8.1, width: 80, height: 60 }),
+        layoutManager: new LayoutManager(new ClipPathLayout()),
+      });
+      new Group([
+        group,
+        new Rect({ left: 310, top: 200, width: 80, height: 70 }),
+      ]);
+      group.add(new Rect({ left: 140, top: 110 }));
+      const center = group.getCenterPoint();
+      expect(center.x).toBeCloseTo(152.3);
+      expect(center.y).toBeCloseTo(101.9);
+    });
+
+    test('keeps an empty group in place when positioned before adding children', () => {
+      const createGroup = (options?: Partial<GroupProps>) =>
+        new Group([], {
+          clipPath: new Rect({ width: 80, height: 60 }),
+          layoutManager: new LayoutManager(new ClipPathLayout()),
+          ...options,
+        });
+      for (const group of [
+        createGroup({ left: 0, top: 0 }),
+        createGroup({ top: 0 }),
+        createGroup().set({ left: 65, top: 40 }),
+        createGroup({
+          clipPath: new Rect({ left: 30, top: 40, absolutePositioned: true }),
+        }),
+      ]) {
+        const center = group.getCenterPoint();
+        group.add(new Rect({ left: 140, top: 110 }));
+        expect(group.getCenterPoint()).toEqual(center);
+      }
+    });
+
     test('will serialize and deserialize correctly', async () => {
       const { group } = makeGenericGroup({
         clipPath: new Rect({ width: 30, height: 30 }),
