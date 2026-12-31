@@ -34,10 +34,13 @@ describe.each([
     ['mask', 1, original, [0, 0, 0, 0]],
   ] as const)('%s with alpha %d', (mode, alpha, opaque, transparent) => {
     const image = new FabricImage(createSource('rgb(51,102,204)'));
+    const filter = new BlendImage({ image, mode, alpha });
     const target = createCanvasElementFor(size);
 
+    expect(filter.isNeutralState()).toBe(alpha === 0);
+
     new Backend().applyFilters(
-      [new BlendImage({ image, mode, alpha })],
+      [filter],
       createSource('rgb(200,100,50)', 'rgb(200,100,50)'),
       size.width,
       size.height,

@@ -68,6 +68,10 @@ export class BlendImage extends BaseFilter<'BlendImage', BlendImageOwnProps> {
 
   static uniformLocations = ['uTransformMatrix', 'uImage', 'uAlpha'];
 
+  isNeutralState() {
+    return this.alpha === 0;
+  }
+
   getCacheKey() {
     return `${this.type}_${this.mode}`;
   }
