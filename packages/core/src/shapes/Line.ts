@@ -122,6 +122,11 @@ export class Line<
     return this;
   }
 
+  // A line only strokes its path, even with the default fill.
+  protected _needsStrokeShadowCache() {
+    return false;
+  }
+
   /**
    * @private
    * @param {CanvasRenderingContext2D} ctx Context to render on
