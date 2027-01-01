@@ -68,6 +68,28 @@ describe('Controls', () => {
     ).toBe(true);
   });
 
+  test('rotates rectangular pointer and touch areas around the control', () => {
+    const control = new Control({
+      sizeX: 20,
+      sizeY: 10,
+      touchSizeX: 36,
+      touchSizeY: 26,
+    });
+    const object = new FabricObject();
+    expect(control.calcCornerCoords(90, 13, 40, 60, false, object)).toEqual({
+      tl: new Point(45, 50),
+      tr: new Point(45, 70),
+      br: new Point(35, 70),
+      bl: new Point(35, 50),
+    });
+    expect(control.calcCornerCoords(90, 24, 40, 60, true, object)).toEqual({
+      tl: new Point(53, 42),
+      tr: new Point(53, 78),
+      br: new Point(27, 78),
+      bl: new Point(27, 42),
+    });
+  });
+
   describe('commonRenderProps', () => {
     const createMockContext = () =>
       ({

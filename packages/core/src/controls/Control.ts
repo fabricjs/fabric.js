@@ -18,13 +18,9 @@ import type {
   TOriginX,
   TOriginY,
 } from '../typedefs';
-import {
-  createRotateMatrix,
-  createScaleMatrix,
-  createTranslateMatrix,
-  multiplyTransformMatrixArray,
-} from '../util/misc/matrix';
+import { cos } from '../util/misc/cos';
 import { degreesToRadians } from '../util/misc/radiansDegreesConversion';
+import { sin } from '../util/misc/sin';
 import type { ControlRenderingStyleOverride } from './controlRendering';
 import { renderCircleControl, renderSquareControl } from './controlRendering';
 
@@ -345,19 +341,24 @@ export class Control {
     isTouch: boolean,
     fabricObject: InteractiveFabricObject,
   ) {
-    const t = multiplyTransformMatrixArray([
-      createTranslateMatrix(centerX, centerY),
-      createRotateMatrix({ angle }),
-      createScaleMatrix(
-        (isTouch ? this.touchSizeX : this.sizeX) || objectCornerSize,
-        (isTouch ? this.touchSizeY : this.sizeY) || objectCornerSize,
-      ),
-    ]);
+    const w =
+      ((isTouch ? this.touchSizeX : this.sizeX) || objectCornerSize) / 2;
+    const h =
+      ((isTouch ? this.touchSizeY : this.sizeY) || objectCornerSize) / 2;
+    const radians = degreesToRadians(angle);
+    const c = cos(radians);
+    const s = sin(radians);
+    // Rotate the two right-hand corners about the center. Their opposites
+    // have the same offsets with the signs reversed.
+    const trX = w * c + h * s;
+    const trY = w * s - h * c;
+    const brX = w * c - h * s;
+    const brY = w * s + h * c;
     return {
-      tl: new Point(-0.5, -0.5).transform(t),
-      tr: new Point(0.5, -0.5).transform(t),
-      br: new Point(0.5, 0.5).transform(t),
-      bl: new Point(-0.5, 0.5).transform(t),
+      tl: new Point(centerX - brX, centerY - brY),
+      tr: new Point(centerX + trX, centerY + trY),
+      br: new Point(centerX + brX, centerY + brY),
+      bl: new Point(centerX - trX, centerY - trY),
     };
   }
 

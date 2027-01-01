@@ -261,8 +261,9 @@ export class InteractiveFabricObject<
     const vptScaleY = calcPlaneScaleY(vpt);
     const center = this.getCenterPoint();
     const tMatrix = createTranslateMatrix(center.x, center.y);
+    const angle = this.getTotalAngle();
     const rMatrix = createRotateMatrix({
-      angle: this.getTotalAngle() - (!!this.group && this.flipX ? 180 : 0),
+      angle: angle - (!!this.group && this.flipX ? 180 : 0),
     });
     const positionMatrix = multiplyTransformMatrices(tMatrix, rMatrix);
     const startMatrix = multiplyTransformMatrices(vpt, positionMatrix);
@@ -292,7 +293,7 @@ export class InteractiveFabricObject<
       // don't remove this assign for an object spread.
       coords[key] = Object.assign(
         position,
-        this._calcCornerCoords(control, position),
+        this._calcCornerCoords(control, position, angle),
       );
     });
 
@@ -319,8 +320,7 @@ export class InteractiveFabricObject<
    * @todo evaluate simplification of code switching to circle interaction area at runtime
    * @private
    */
-  private _calcCornerCoords(control: Control, position: Point) {
-    const angle = this.getTotalAngle();
+  private _calcCornerCoords(control: Control, position: Point, angle: TDegree) {
     const corner = control.calcCornerCoords(
       angle,
       this.cornerSize,
