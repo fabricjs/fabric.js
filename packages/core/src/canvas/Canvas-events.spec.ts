@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Canvas } from './Canvas';
 import { Rect } from '../shapes/Rect';
 import { Circle } from '../shapes/Circle';
@@ -11,6 +11,7 @@ import {
   LayoutManager,
 } from '../LayoutManager';
 import { Point } from '../Point';
+import { Shadow } from '../Shadow';
 import { PencilBrush } from '../brushes/PencilBrush';
 import type { FabricObject } from '../shapes/Object/FabricObject';
 import type {
@@ -631,6 +632,93 @@ describe('Canvas events mixin', () => {
     canvas._onMouseUp(e2);
 
     expect(isClick, 'moving the pointer, the click is false').toBe(false);
+  });
+
+  it('discards an unfinished stroke and starts the next one separately', () => {
+    const at = (clientX: number) =>
+      createPointerEvent({ clientX, clientY: 10 });
+    const ink = () => canvas.contextTop.getImageData(40, 10, 1, 1).data[3];
+    canvas.add(new Rect({ width: 200, height: 100, activeOn: 'up' }));
+    canvas.isDrawingMode = true;
+    canvas.freeDrawingBrush = new PencilBrush(canvas);
+    canvas.freeDrawingBrush.width = 8;
+    canvas._onMouseDown(at(10));
+    canvas._onMouseMove(at(50));
+    canvas.stopDrawing();
+    canvas._onMouseMove(at(90));
+    expect(ink()).toBe(0);
+    canvas._onMouseUp(at(90));
+    expect(canvas.getActiveObject()).toBeUndefined();
+    expect(canvas.size()).toBe(1);
+
+    canvas._onMouseDown(at(90));
+    canvas._onMouseMove(at(50));
+    expect(ink()).toBe(0);
+    canvas._onMouseUp(at(50));
+    expect(canvas.size()).toBe(2);
+  });
+
+  it('does not restart a stopped stroke when a second finger touches the canvas', () => {
+    canvas.isDrawingMode = true;
+    canvas.freeDrawingBrush = new PencilBrush(canvas);
+    const down = vi.spyOn(canvas.freeDrawingBrush, 'onMouseDown');
+    const touch = (identifier: number, clientX: number) =>
+      new Touch({ identifier, target: upperCanvasEl, clientX, clientY: 10 });
+    const first = touch(1, 10);
+    const second = touch(2, 50);
+    canvas._onTouchStart(
+      new TouchEvent('touchstart', {
+        touches: [first],
+        changedTouches: [first],
+      }),
+    );
+    canvas.stopDrawing();
+    canvas._onTouchStart(
+      new TouchEvent('touchstart', {
+        touches: [first, second],
+        changedTouches: [second],
+      }),
+    );
+    canvas._onMouseMove(
+      new TouchEvent('touchmove', { changedTouches: [touch(1, 90)] }),
+    );
+    canvas._onTouchEnd(
+      new TouchEvent('touchend', {
+        touches: [second],
+        changedTouches: [first],
+      }),
+    );
+    canvas._onTouchEnd(
+      new TouchEvent('touchend', { changedTouches: [second] }),
+    );
+    expect(canvas.size()).toBe(0);
+    expect(down).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes a drag after leaving a multi-click stroke open', () => {
+    const brush = new PencilBrush(canvas);
+    brush.shadow = new Shadow('4px 5px 3px red');
+    brush.onMouseUp = () => true;
+    canvas.freeDrawingBrush = brush;
+    canvas.isDrawingMode = true;
+    const start = createPointerEvent({ clientX: 10, clientY: 10 });
+    canvas._onMouseDown(start);
+    canvas._onMouseUp(start);
+
+    canvas.isDrawingMode = false;
+    canvas.add(new Rect({ left: 100, top: 100, width: 50, height: 50 }));
+    let modified = 0;
+    canvas.on('object:modified', () => modified++);
+    const end = createPointerEvent({ clientX: 150, clientY: 100 });
+    canvas._onMouseDown(createPointerEvent({ clientX: 100, clientY: 100 }));
+    canvas._onMouseMove(end);
+    canvas._onMouseUp(end);
+    expect(modified).toBe(1);
+    expect(canvas._currentTransform).toBeNull();
+    const ctx = canvas.contextTop;
+    expect([ctx.shadowBlur, ctx.shadowOffsetX, ctx.shadowOffsetY]).toEqual([
+      0, 0, 0,
+    ]);
   });
 
   it('handles setDimensions and active brush', () => {

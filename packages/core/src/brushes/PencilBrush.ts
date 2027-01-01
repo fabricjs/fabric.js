@@ -163,6 +163,7 @@ export class PencilBrush extends BaseBrush {
    * @private
    */
   _reset() {
+    this.oldEnd = undefined;
     this._points = [];
     this._setBrushStyles(this.canvas.contextTop);
     this._setShadow();

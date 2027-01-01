@@ -118,6 +118,11 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
    */
   private _isClick: boolean;
 
+  /**
+   * true from {@link stopDrawing} until the pointer that drew the stroke is released
+   */
+  declare private _strokeStopped?: boolean;
+
   textEditingManager = new TextEditingManager(this);
 
   constructor(el?: string | HTMLCanvasElement, options: TCanvasOptions = {}) {
@@ -889,6 +894,9 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
     if (!this._isMainEvent(e)) {
       return;
     }
+    const strokeStopped = this.isDrawingMode && this._strokeStopped;
+    this.stopDrawing();
+    this._strokeStopped = false;
     let shouldRender = false;
     if (transform) {
       this._finalizeCurrentTransform(e);
@@ -913,6 +921,7 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
       const { key, control } = found || {};
       corner = key;
       if (
+        !strokeStopped &&
         target.selectable &&
         target !== this._activeObject &&
         target.activeOn === 'up'
@@ -1011,18 +1020,37 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
   }
 
   /**
+   * Discard the current stroke and its preview without adding a path.
+   * Does nothing if no stroke is in progress.
+   * Brushes that keep state between clicks must reset it themselves.
+   */
+  stopDrawing() {
+    if (!this._isCurrentlyDrawing || this.disposed || this.destroyed) {
+      return;
+    }
+    this._isCurrentlyDrawing = false;
+    this._strokeStopped = true;
+    const ctx = this.contextTop;
+    this.clearContext(ctx);
+    ctx.shadowBlur = ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
+    this.requestRenderAll();
+  }
+
+  /**
    * @private
    * @param {Event} e Event object fired on mousedown
    */
   _onMouseDownInDrawingMode(e: TPointerEvent) {
-    this._isCurrentlyDrawing = true;
+    // a second touch must not resume the stroke that was stopped
+    this._isCurrentlyDrawing = !this._strokeStopped;
     if (this.getActiveObject()) {
       this.discardActiveObject(e);
       this.requestRenderAll();
     }
     // TODO: this is a scene point so it should be renamed
     const pointer = this.getScenePoint(e);
-    this.freeDrawingBrush &&
+    this._isCurrentlyDrawing &&
+      this.freeDrawingBrush &&
       this.freeDrawingBrush.onMouseDown(pointer, { e, pointer });
     this._handleEvent(e, 'down', { alreadySelected: false });
   }
@@ -1092,6 +1120,10 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
           alreadySelected,
         });
       return;
+    }
+
+    if (this._isMainEvent(e)) {
+      this._strokeStopped = false;
     }
 
     if (this.isDrawingMode) {
