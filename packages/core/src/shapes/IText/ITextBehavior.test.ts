@@ -103,6 +103,18 @@ describe('text imperative changes', () => {
     matchTextStateSnapshot(iText);
   });
 
+  it('insertChars keeps styles after a CRLF line break', () => {
+    for (const newline of ['\n', '\r\n']) {
+      const iText = new IText('ABC', {
+        styles: { 0: { 1: { fill: 'red' } } },
+      });
+      onTestFinished(() => iText.dispose());
+      iText.insertChars(newline, undefined, 1);
+      expect(iText.textLines).toEqual(['A', 'BC']);
+      expect(iText.getSelectionStyles(2, 3)[0].fill).toBe('red');
+    }
+  });
+
   it('insertChars can accept some style for the new text', async (context) => {
     context.skip(
       !!context.task.file.projectName?.includes('firefox'),

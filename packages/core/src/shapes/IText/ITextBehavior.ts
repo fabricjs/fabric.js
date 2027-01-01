@@ -942,7 +942,7 @@ export abstract class ITextBehavior<
     let linesLength = 0;
     // get an array of how many char per lines are being added.
     for (let i = 0; i < insertedText.length; i++) {
-      if (insertedText[i] === '\n') {
+      if (insertedText[i] === '\n' || insertedText[i] === '\r\n') {
         linesLength++;
         addedLines[linesLength] = 0;
       } else {
