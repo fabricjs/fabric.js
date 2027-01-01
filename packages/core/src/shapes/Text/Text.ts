@@ -57,7 +57,7 @@ import {
   TEXT_DECORATION_THICKNESS,
 } from './constants';
 
-import { isFiller } from '../../util/typeAssertions';
+import { isFiller, isPattern } from '../../util/typeAssertions';
 import type { Gradient } from '../../gradient/Gradient';
 import type { Pattern } from '../../Pattern';
 import type { CSSRules } from '../../parser/typedefs';
@@ -1359,6 +1359,15 @@ export class FabricText<
         (filler as Gradient<'linear'>).gradientTransform ||
         (filler as Pattern).patternTransform
       ) {
+        // the pattern used below is as big as the text box and cuts the glyphs
+        // that are drawn outside of it, so use a native gradient when possible
+        const gradient = isPattern(filler)
+          ? null
+          : filler.toLiveTransformed?.(ctx, this);
+        if (gradient) {
+          ctx[property] = gradient;
+          return { offsetX: 0, offsetY: 0 };
+        }
         // need to transform gradient in a pattern.
         // this is a slow process. If you are hitting this codepath, and the object
         // is not using caching, you should consider switching it on.

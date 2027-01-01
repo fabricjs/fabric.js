@@ -1392,6 +1392,58 @@ const cases: renderTestType[] = [
       canvas.renderAll();
     },
   },
+  {
+    title: 'Text gradients preserve overhanging glyphs',
+    golden: 'textGradientOverhang.png',
+    percentage: 0.005,
+    size: [256, 144],
+    async renderFunction(canvas, fabric) {
+      if (typeof window !== 'undefined') {
+        const font = new FontFace(
+          'Ubuntu',
+          'url(/test/fixtures/Ubuntu-Italic.ttf)',
+          { style: 'italic' },
+        );
+        document.fonts.add(await font.load());
+      }
+      const text = {
+        fontFamily: 'Ubuntu',
+        fontStyle: 'italic' as const,
+        fontSize: 100,
+        objectCaching: false,
+        top: 72,
+      };
+      const colorStops = [
+        { offset: 0, color: '#d91f62' },
+        { offset: 1, color: '#0840e0' },
+      ];
+      // The j extends past the left edge and the f extends past the right.
+      canvas.add(
+        new fabric.IText('jf', {
+          ...text,
+          left: 60,
+          fill: new fabric.Gradient({
+            type: 'linear',
+            gradientUnits: 'percentage',
+            coords: { x2: 1 },
+            colorStops,
+          }),
+        }),
+        new fabric.IText('jf', {
+          ...text,
+          left: 186,
+          fill: null,
+          strokeWidth: 5,
+          stroke: new fabric.Gradient({
+            type: 'linear',
+            coords: { x2: 60 },
+            gradientTransform: [1, 0, 0, 1, 2, 0],
+            colorStops,
+          }),
+        }),
+      );
+    },
+  },
 ];
 
 export const textRenderingTests: renderTestType[] = cases.map((testCase) => ({

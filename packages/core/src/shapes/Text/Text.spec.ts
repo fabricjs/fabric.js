@@ -3,6 +3,7 @@ import { cache } from '../../cache';
 import { config } from '../../config';
 import { Path } from '../Path';
 import { Shadow } from '../../Shadow';
+import { Gradient } from '../../gradient/Gradient';
 import { FabricText } from './Text';
 
 import { describe, expect, it, afterEach, vi } from 'vitest';
@@ -12,6 +13,7 @@ import {
   getFabricDocument,
   IText,
   setEnv,
+  StaticCanvas,
   Textbox,
 } from '../../../../../fabric';
 import { toFixed } from '../../util';
@@ -1340,6 +1342,32 @@ describe('FabricText', () => {
     );
     expect(text2.path, 'the path is a path').toBeInstanceOf(Path);
     expect(toObject.path, 'the input has still a path property').toBeTruthy();
+  });
+
+  it('percentage gradient fills the glyphs outside of the text box', () => {
+    const canvas = new StaticCanvas(undefined, {
+      width: 100,
+      height: 200,
+      enableRetinaScaling: false,
+    });
+    const text = new FabricText('x', {
+      left: 50,
+      top: 150,
+      fontSize: 40,
+      // move the glyph above the text box
+      styles: { 0: { 0: { deltaY: -80 } } },
+      fill: new Gradient({
+        type: 'linear',
+        gradientUnits: 'percentage',
+        coords: { x2: 1 },
+        colorStops: [{ offset: 0, color: 'red' }],
+      }),
+    });
+    canvas.add(text);
+    canvas.renderAll();
+
+    const { data } = canvas.getContext().getImageData(0, 0, 100, 120);
+    expect(data.some((value) => value > 0)).toBe(true);
   });
 
   it('cacheProperties for text', () => {
