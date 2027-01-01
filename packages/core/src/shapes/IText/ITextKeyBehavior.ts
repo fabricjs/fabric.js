@@ -1,6 +1,7 @@
 import { config } from '../../config';
 import { getFabricDocument, getEnv } from '../../env';
 import { capValue } from '../../util/misc/capValue';
+import { pickBy } from '../../util/misc/pick';
 import type { ITextEvents } from './ITextBehavior';
 import { ITextBehavior } from './ITextBehavior';
 import type { TKeyMapIText } from './constants';
@@ -271,7 +272,11 @@ export abstract class ITextKeyBehavior<
         insertedText.join('') === copyPasteData.copiedText &&
         !config.disableStyleCopyPaste
       ) {
-        copiedStyle = copyPasteData.copiedTextStyle;
+        // the copied style is complete: drop what this object already provides,
+        // so that the pasted text keeps following changes made to the object
+        copiedStyle = copyPasteData.copiedTextStyle?.map((style) =>
+          pickBy(style, (value, key) => value !== this[key as keyof this]),
+        );
       }
       this.insertNewStyleBlock(insertedText, _selectionStart, copiedStyle);
     }

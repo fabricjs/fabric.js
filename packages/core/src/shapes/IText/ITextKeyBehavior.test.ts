@@ -548,6 +548,68 @@ describe('IText move cursor', () => {
     expect(copyPasteData.copiedTextStyle).toEqual(undefined); // style is not cloned
     config.configure({ disableStyleCopyPaste: false });
   });
+
+  describe('paste', () => {
+    const copyText = (text: IText | Textbox, start: number, end: number) => {
+      text.selectionStart = start;
+      text.selectionEnd = end;
+      text.copy();
+    };
+    const pasteText = (text: IText | Textbox, at: number) => {
+      const pasted = getEnv().copyPasteData.copiedText!;
+      text.enterEditing();
+      text.selectionStart = text.selectionEnd = at;
+      const textarea = text.hiddenTextarea!;
+      textarea.value = text.text.slice(0, at) + pasted + text.text.slice(at);
+      textarea.setSelectionRange(at + pasted.length, at + pasted.length);
+      text.paste();
+      textarea.dispatchEvent(new (getFabricWindow().Event)('input'));
+      text.exitEditing();
+    };
+
+    test('keeps only the styles that differ from the text object', () => {
+      const text = new Textbox('test', {
+        styles: { 0: { 0: { fill: 'red' } } },
+      });
+      copyText(text, 0, 2);
+      pasteText(text, 4);
+      expect(text.text).toBe('testte');
+      expect(text.styles).toEqual({
+        0: { 0: { fill: 'red' }, 4: { fill: 'red' } },
+      });
+      text.set('fontWeight', 'bold');
+      expect(text.getCompleteStyleDeclaration(0, 5).fontWeight).toBe('bold');
+    });
+
+    test('keeps the look of text copied from another object', () => {
+      copyText(new IText('ab', { fill: 'red', fontSize: 20 }), 0, 2);
+      const target = new IText('test', { fontSize: 20 });
+      pasteText(target, 4);
+      expect(target.styles).toEqual({
+        0: { 4: { fill: 'red' }, 5: { fill: 'red' } },
+      });
+    });
+
+    test('keeps the style of an empty line', () => {
+      const big = { fontSize: 80 };
+      copyText(new IText('a\n\nb', { styles: { 1: { 0: big } } }), 0, 4);
+      const target = new IText('x');
+      pasteText(target, 1);
+      expect(target.text).toBe('xa\n\nb');
+      expect(target.styles[1]).toEqual({ 0: big });
+    });
+
+    test('unstyled text pasted inside styled text stays unstyled', () => {
+      const red = { fill: 'red' };
+      const text = new IText('testab', {
+        styles: { 0: { 0: red, 1: red, 2: red, 3: red } },
+      });
+      copyText(text, 4, 6);
+      pasteText(text, 2);
+      expect(text.text).toBe('teabstab');
+      expect(text.styles).toEqual({ 0: { 0: red, 1: red, 4: red, 5: red } });
+    });
+  });
 });
 
 // TODO verify and dp
