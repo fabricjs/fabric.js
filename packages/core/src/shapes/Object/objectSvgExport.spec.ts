@@ -6,6 +6,9 @@ import { FabricText } from '../Text/Text';
 import { FabricImage } from '../Image';
 import { Shadow } from '../../Shadow';
 import { Group } from '../Group';
+import { getFabricWindow } from '../../env';
+import { parseTransformAttribute } from '../../parser/parseTransformAttribute';
+import { multiplyTransformMatrixArray } from '../../util/misc/matrix';
 import { loadSVGFromString } from '../../parser/loadSVGFromString';
 
 const MALICIOUS = 'x" /><script>alert(1)</script>';
@@ -255,5 +258,80 @@ describe('Object SVG style declaration sanitization', () => {
     expect(svgStyles).not.toContain('opacity:');
     expect(svgStyles).not.toContain('javascript:');
     expect(svgStyles).not.toContain('filter:url');
+  });
+});
+
+describe('Object SVG export of a shadow with a clipPath', () => {
+  const options = () => ({
+    left: 100,
+    top: 80,
+    angle: 30,
+    scaleX: 2,
+    stroke: 'red',
+    shadow: new Shadow({ color: 'black', offsetX: 10, offsetY: 10 }),
+  });
+
+  it.each([
+    ['Rect', () => new Rect({ ...options(), width: 50, height: 50 })],
+    ['Text', () => new FabricText('text', options())],
+    ['Group', () => new Group([new Rect({ width: 50 })], options())],
+    [
+      'Image',
+      () =>
+        new FabricImage(new Image(), { ...options(), width: 50, height: 50 }),
+    ],
+  ])('does not clip the shadow of a %s', (_, create) => {
+    for (const [absolutePositioned, opacity] of [
+      [false, 1],
+      [true, 1],
+      [false, 0.5],
+      [true, 0.5],
+    ] as const) {
+      const object = create().set({ opacity });
+      object.clipPath = new Circle({ radius: 20, absolutePositioned });
+      const root = new (getFabricWindow().DOMParser)().parseFromString(
+        `<svg xmlns:xlink="http://www.w3.org/1999/xlink">${object.toSVG()}</svg>`,
+        'text/xml',
+      ).documentElement;
+      const transformOf = (element: Element | null) => {
+        const transforms = [];
+        for (; element && element !== root; element = element.parentElement) {
+          transforms.unshift(
+            parseTransformAttribute(element.getAttribute('transform') ?? ''),
+          );
+        }
+        return multiplyTransformMatrixArray(transforms);
+      };
+
+      const shadows = root.querySelectorAll('[style*="filter:"]');
+      expect(shadows).toHaveLength(1);
+      const clipped = shadows[0].querySelector('[clip-path]')!;
+      expect(clipped).toBeTruthy();
+      // the opacity is applied before the shadow
+      expect(!!clipped.querySelector('[style*="opacity: 0.5"]')).toBe(
+        opacity === 0.5,
+      );
+      // the shadow offset is relative to the plane of the object
+      const objectTransform = object.calcOwnMatrix();
+      const clipTransform = absolutePositioned
+        ? [1, 0, 0, 1, 0, 0]
+        : objectTransform;
+      transformOf(shadows[0]).forEach((value, i) =>
+        expect(value).toBeCloseTo(objectTransform[i], 2),
+      );
+      transformOf(clipped).forEach((value, i) =>
+        expect(value).toBeCloseTo(clipTransform[i], 2),
+      );
+    }
+  });
+
+  it.each([
+    ['an empty shadow', { shadow: new Shadow() }],
+    ['a flat object', { height: 0 }],
+    ['an inverted clipPath', { clipPath: new Circle({ inverted: true }) }],
+  ])('does not move the shadow to a parent with %s', (_, override) => {
+    const clipPath = new Circle({ radius: 20 });
+    const rect = new Rect({ ...options(), width: 50, height: 50, clipPath });
+    expect(rect.set(override).toSVG()).not.toMatch(/^<g [^>]*filter:/);
   });
 });

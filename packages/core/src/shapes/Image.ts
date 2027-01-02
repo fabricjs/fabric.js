@@ -421,7 +421,9 @@ export class FabricImage<
     );
 
     if (this.stroke || this.strokeDashArray) {
-      const skipShadow = !!this.shadow && isTranslucentOpacity(this.opacity);
+      const skipShadow =
+        this._hasShadowOnParent() ||
+        (!!this.shadow && isTranslucentOpacity(this.opacity));
       const origFill = this.fill;
       this.fill = null;
       strokeSvg = [

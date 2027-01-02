@@ -1,5 +1,5 @@
 import { FabricNamespace, renderTestType } from '../../../types';
-import { Canvas, Point } from 'fabric';
+import { Canvas, FabricObject, Point } from 'fabric';
 
 function toSVGCanvas(
   canvas: Canvas,
@@ -547,6 +547,51 @@ export const zSvgExport: renderTestType[] = [
         }),
       });
       canvas.add(path);
+    },
+  },
+  {
+    title: 'The shadow of a clipped object is not clipped in SVG',
+    golden: 'clipping-shadow-SVG.png',
+    percentage: 0.01,
+    size: [300, 100],
+    disabled: 'node',
+    async renderFunction(canvas, fabric) {
+      const createRect = (left: number, clipPath: FabricObject) =>
+        new fabric.Rect({
+          left,
+          top: 45,
+          width: 70,
+          height: 70,
+          angle: 45,
+          strokeWidth: 0,
+          fill: 'green',
+          shadow: new fabric.Shadow({ offsetX: 10, offsetY: 10, color: 'red' }),
+          clipPath,
+        });
+      const clipOptions = { radius: 30, strokeWidth: 0 };
+      const absoluteClip = new fabric.Circle({
+        ...clipOptions,
+        left: 145,
+        top: 45,
+        absolutePositioned: true,
+      });
+      const group = new fabric.Group(
+        [new fabric.Rect({ width: 70, height: 70, fill: 'blue' })],
+        {
+          left: 245,
+          top: 45,
+          shadow: new fabric.Shadow({ offsetX: 10, offsetY: 10, color: 'red' }),
+          clipPath: new fabric.Circle(clipOptions),
+        },
+      );
+      canvas.add(
+        createRect(45, new fabric.Circle(clipOptions)),
+        createRect(145, absoluteClip),
+        group,
+      );
+      return new Promise<string>((resolve) => {
+        toSVGCanvas(canvas, (output) => resolve(output.toDataURL()), fabric);
+      });
     },
   },
   {
