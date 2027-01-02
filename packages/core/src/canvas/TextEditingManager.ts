@@ -54,6 +54,22 @@ export class TextEditingManager {
     this.target?.isEditing && this.target.updateSelectionOnMouseMove(e);
   }
 
+  /**
+   * Draw the cursor or the selection of the text being edited.
+   * Needed when an ancestor was painted from its cache, since in that case the text didn't render.
+   */
+  renderCursorOrSelection() {
+    const target = this.targets.find(({ isEditing }) => isEditing);
+    if (
+      target?.group &&
+      ![target, ...target.getAncestors()].some((object) =>
+        object.isNotVisible(),
+      )
+    ) {
+      target.renderCursorOrSelection();
+    }
+  }
+
   clear() {
     this.targets = [];
     this.target = undefined;

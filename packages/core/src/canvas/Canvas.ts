@@ -1660,6 +1660,16 @@ export class Canvas extends SelectableCanvas implements CanvasOptions {
   }
 
   /**
+   * @override restore the cursor or the selection of a text that was wiped and not drawn again
+   */
+  renderAll() {
+    super.renderAll();
+    if (!this.destroyed && !this.contextTopDirty) {
+      this.textEditingManager.renderCursorOrSelection();
+    }
+  }
+
+  /**
    * @override clear {@link textEditingManager}
    */
   clear() {

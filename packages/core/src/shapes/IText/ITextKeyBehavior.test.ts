@@ -71,6 +71,48 @@ describe.each([
   });
 });
 
+describe('IText selection in a group painted from its cache', () => {
+  test('stays drawn and clipped when the canvas renders again', async () => {
+    const canvas = new Canvas(undefined, { width: 300, height: 150 });
+    const text = new IText(...textArgs);
+    const group = new Group([text], {
+      left: 150,
+      top: 75,
+      originX: 'center',
+      originY: 'center',
+      interactive: true,
+      subTargetCheck: true,
+      clipPath: new Rect({
+        width: 60,
+        height: 150,
+        originX: 'center',
+        originY: 'center',
+      }),
+    });
+    const hasSelection = (left: number, width: number) =>
+      canvas.contextTop
+        .getImageData(left, 0, width, 150)
+        .data.some((value, index) => index % 4 === 3 && value > 0);
+    try {
+      canvas.add(group);
+      text.enterEditing();
+      text.selectAll();
+      text.abortCursorAnimation();
+      for (let i = 0; i < 3; i++) {
+        canvas.renderAll();
+        expect(hasSelection(121, 58), `inside, render ${i}`).toBe(true);
+        expect(hasSelection(0, 119), `left, render ${i}`).toBe(false);
+        expect(hasSelection(181, 119), `right, render ${i}`).toBe(false);
+      }
+      group.visible = false;
+      canvas.renderAll();
+      expect(hasSelection(0, 300)).toBe(false);
+    } finally {
+      await canvas.dispose();
+    }
+  });
+});
+
 describe('IText select-all redraw', () => {
   test.each(['ctrlKey', 'metaKey'] as const)(
     'ends composition and redraws the full selection after %s+A',
