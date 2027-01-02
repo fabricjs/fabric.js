@@ -77,9 +77,7 @@ export abstract class LayoutStrategy {
       return;
     }
     const { left, top, width, height } = makeBoundingBoxFromPoints(
-      objects
-        .map((object) => getObjectBounds(target, object))
-        .reduce<Point[]>((coords, curr) => coords.concat(curr), []),
+      objects.flatMap((object) => getObjectBounds(target, object)),
     );
     const bboxSize = new Point(width, height);
     const bboxLeftTop = new Point(left, top);
