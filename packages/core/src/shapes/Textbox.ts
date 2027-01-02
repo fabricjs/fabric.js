@@ -227,12 +227,17 @@ export class Textbox<
       nextOffset = mapNextLine.offset;
     }
     const lineStyles = this.styles[lineIndex];
+    if (shouldLimit && lineStyles) {
+      // visit only the chars of this wrapped line, not the whole paragraph
+      for (let i = offset; i < nextOffset!; i++) {
+        for (const property in lineStyles[i]) {
+          return false;
+        }
+      }
+      return true;
+    }
     for (const charIndex in lineStyles) {
-      const charIndexNumber = parseInt(charIndex, 10);
-      if (
-        charIndexNumber >= offset &&
-        (!shouldLimit || charIndexNumber < nextOffset!)
-      ) {
+      if (parseInt(charIndex, 10) >= offset) {
         for (const property in lineStyles[charIndex]) {
           return false;
         }
