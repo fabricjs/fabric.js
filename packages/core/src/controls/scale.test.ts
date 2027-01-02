@@ -2,7 +2,7 @@ import { Point } from '../Point';
 import { Canvas } from '../canvas/Canvas';
 import { Rect } from '../shapes/Rect';
 import type { RectProps } from '../shapes/Rect';
-import { scalingX, scalingY } from './scale';
+import { scalingEqually, scalingX, scalingY } from './scale';
 
 import { describe, expect, it } from 'vitest';
 
@@ -133,5 +133,19 @@ describe('Scale', () => {
       Number.POSITIVE_INFINITY,
     );
     expect(didScale).toBe(false);
+  });
+
+  it('flips the object when the first move already crosses the origin', () => {
+    const { moveEvent, transform, pointer, target } =
+      createZeroThickRectangleScalingItems(
+        { width: 60, height: 60 },
+        'br',
+        new Point(-100, -100),
+      );
+
+    scalingEqually(moveEvent, transform, pointer.x, pointer.y);
+
+    expect(target.flipX).toBe(true);
+    expect(target.flipY).toBe(true);
   });
 });
