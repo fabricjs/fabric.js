@@ -11,6 +11,7 @@ import {
   getEnv,
   getFabricDocument,
   IText,
+  loadSVGFromString,
   setEnv,
   Textbox,
 } from '../../../../../fabric';
@@ -519,6 +520,69 @@ describe('FabricText', () => {
       textWithAttrs.toObject(),
       'textWithAttrs should match expected object',
     ).toEqual(expectedObject);
+  });
+
+  it('fromElement fills textLength using charSpacing', async () => {
+    const elText = createSVGElement('text', {
+      'font-size': 20,
+      'letter-spacing': 2,
+      textLength: 200,
+    });
+    elText.textContent = 'hello';
+    const text = await FabricText.fromElement(elText);
+    expect(text.width).toBeCloseTo(200);
+    expect(text.get('textLength')).toBeUndefined();
+
+    elText.textContent = 'x';
+    const singleChar = await FabricText.fromElement(elText);
+    expect(singleChar.charSpacing).toBe(100);
+
+    elText.textContent = 'hello';
+    elText.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    const stretched = await FabricText.fromElement(elText);
+    expect(stretched.width * stretched.scaleX).toBeCloseTo(200);
+    expect(stretched.charSpacing).toBe(100);
+    elText.removeAttribute('lengthAdjust');
+
+    elText.removeAttribute('font-size');
+    for (const spacing of ['2', '2px', 'normal']) {
+      elText.setAttribute('letter-spacing', spacing);
+      const adjusted = await FabricText.fromElement(elText);
+      expect(adjusted.charSpacing).toBeTypeOf('number');
+      expect(adjusted.width).toBeCloseTo(200);
+    }
+
+    elText.removeAttribute('letter-spacing');
+    elText.setAttribute('font-size', '0');
+    const zeroSize = await FabricText.fromElement(elText);
+    expect(zeroSize.charSpacing).toBe(0);
+    expect(zeroSize.top).toBe(0);
+  });
+
+  it('resolves percentage textLength before applying SVG transforms and anchoring', async () => {
+    const {
+      objects: [spaced, scaled],
+    } = await loadSVGFromString(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 400 200">
+        <text x="250" text-anchor="end" textLength="50%">hello</text>
+        <text x="10" transform="translate(5 0)" textLength="50%" lengthAdjust="spacingAndGlyphs">x</text>
+      </svg>`);
+    expect(spaced!.width).toBeCloseTo(200);
+    expect(spaced!.left).toBeCloseTo(300);
+    expect(scaled!.width * scaled!.scaleX).toBeCloseTo(400);
+    expect(scaled!.left).toBeCloseTo(230);
+    expect(scaled!.get('lengthAdjust')).toBeUndefined();
+
+    const {
+      objects: [compressed, anchored],
+    } = await loadSVGFromString(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">
+        <text font-size="40" textLength="5%">hello</text>
+        <text x="250" text-anchor="end" textLength="50%" lengthAdjust="spacingAndGlyphs">hello</text>
+      </svg>`);
+    expect(compressed!.width).toBeCloseTo(20);
+    expect(compressed!.get('charSpacing')).toBeLessThan(0);
+    expect(anchored!.left).toBeCloseTo(150);
   });
 
   it('dimensions after text change', () => {
