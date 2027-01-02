@@ -309,6 +309,11 @@ describe('fabric.Parser', () => {
 
     expect(actualPoints[4].x).toBe(10);
     expect(actualPoints[4].y).toBe(-1);
+
+    expect(parsePointsAttribute('10-5.5.25-3e-1')).toEqual([
+      { x: 10, y: -5.5 },
+      { x: 0.25, y: -0.3 },
+    ]);
   });
 
   it('parseTransformAttribute', () => {
