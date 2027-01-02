@@ -92,6 +92,8 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       this.fontWeight ? `font-weight="${escapeXml(this.fontWeight)}" ` : '',
       textDecoration ? `text-decoration="${textDecoration}" ` : '',
       this.direction === 'rtl' ? `direction="rtl" ` : '',
+      // chars on a path are positioned one by one from their left edge
+      this.direction === 'rtl' && this.path ? `text-anchor="end" ` : '',
       'style="',
       this.getSvgStyles(noShadow),
       '"',
@@ -184,7 +186,10 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
       const m = createRotateMatrix({ angle: radiansToDegrees(angle!) });
       m[4] = renderLeft!;
       m[5] = renderTop!;
-      const renderPoint = new Point(-wBy2, 0).transform(m);
+      // in rtl the char spacing sits on the left of the char
+      const spacing =
+        this.direction === 'rtl' ? this._getWidthOfCharSpacing() : 0;
+      const renderPoint = new Point(spacing - wBy2, 0).transform(m);
       left = renderPoint.x;
       top = renderPoint.y;
     }
