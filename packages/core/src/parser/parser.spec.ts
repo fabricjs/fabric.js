@@ -14,6 +14,7 @@ import { parseFontDeclaration } from './parseFontDeclaration';
 import { parsePointsAttribute } from './parsePointsAttribute';
 import { parseTransformAttribute } from './parseTransformAttribute';
 import { getCSSRules } from './getCSSRules';
+import type { CSSRules } from './typedefs';
 import { recursivelyParseGradientsXlink } from './recursivelyParseGradientsXlink';
 import { createSVGElement } from '../../../../test/utils';
 
@@ -748,6 +749,16 @@ describe('fabric.Parser', () => {
 
     const style = parseAttributes(elPolygon, ['fill', 'stroke']);
     expect(style).toEqual({});
+
+    // later rules win, also when the rules change between calls
+    const cssRules: CSSRules = {
+      '.cls': { fill: 'red' },
+      polygon: { fill: 'blue' },
+    };
+    expect(parseAttributes(elPolygon, [], cssRules).fill).toBe('blue');
+    delete cssRules['.cls'];
+    cssRules['.cls'] = { fill: 'red' };
+    expect(parseAttributes(elPolygon, [], cssRules).fill).toBe('red');
 
     styleElement.textContent = '\t\n';
     const reparse = getCSSRules(doc);
