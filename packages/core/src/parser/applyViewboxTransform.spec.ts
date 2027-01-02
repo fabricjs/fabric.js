@@ -108,6 +108,42 @@ describe('applyViewboxTransform()', () => {
     });
   });
 
+  test.each([
+    ['xMidYMid meet', '200', '100', 50, 0],
+    ['xMidYMid meet', '100', '200', 0, 50],
+    ['xMaxYMid meet', '200', '100', 100, 0],
+    ['xMidYMid slice', '100', '50', 0, -25],
+  ])(
+    'aligns the viewBox with %s when the scale is 1 (%s x %s)',
+    (preserveAspectRatio, width, height, translateX, translateY) => {
+      const element = createSVGElement('svg', {
+        viewBox: '0 0 100 100',
+        width,
+        height,
+        preserveAspectRatio,
+      });
+
+      applyViewboxTransform(element);
+
+      expect(element.firstElementChild?.getAttribute('transform')).toContain(
+        `matrix(1 0 0 1 ${translateX} ${translateY})`,
+      );
+    },
+  );
+
+  test('does not wrap the content when the viewBox fills the viewport', () => {
+    const element = createSVGElement('svg', {
+      viewBox: '0 0 100 100',
+      width: '200',
+      height: '100',
+      preserveAspectRatio: 'xMinYMin meet',
+    });
+
+    applyViewboxTransform(element);
+
+    expect(element.firstElementChild).toBeNull();
+  });
+
   test('handle empty viewBox', () => {
     const element = createSVGElement('svg', {
       viewBox: '',

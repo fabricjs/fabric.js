@@ -103,7 +103,8 @@ export function applyViewboxTransform(
       minY ||
       xAttr ||
       yAttr ||
-      (parentViewport && (widthDiff || heightDiff))
+      widthDiff ||
+      heightDiff
     ) {
       const offsetX = minX * scaleX + widthDiff;
       const offsetY = minY * scaleY + heightDiff;
