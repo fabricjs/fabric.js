@@ -89,6 +89,11 @@ describe('svgParsing', () => {
       expect(parsed.alignX).toBe('none');
       expect(parsed.alignY).toBe('none');
 
+      parsed = parsePreserveAspectRatioAttribute(' xMidYMax \n  slice ');
+      expect(parsed.meetOrSlice).toBe('slice');
+      expect(parsed.alignX).toBe('Mid');
+      expect(parsed.alignY).toBe('Max');
+
       parsed = parsePreserveAspectRatioAttribute('XmidYmax meet');
       expect(parsed.meetOrSlice).toBe('meet');
       expect(parsed.alignX).toBe('mid');
