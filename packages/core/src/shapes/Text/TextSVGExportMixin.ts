@@ -166,12 +166,25 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
     left: number,
     top: number,
     charBox: GraphemeBBox,
+    isEndOfLine: boolean,
   ) {
     const numFractionDigit = config.NUM_FRACTION_DIGITS;
-    const styleProps = this.getSvgSpanStyles(
-      styleDecl,
-      char !== char.trim() || !!char.match(multipleSpacesRegex),
-    );
+    const charSpacing = this._getWidthOfCharSpacing();
+    const hasDecoration =
+      (styleDecl.underline ?? this.underline) ||
+      (styleDecl.overline ?? this.overline) ||
+      (styleDecl.linethrough ?? this.linethrough);
+    // every span has its own position, so the spacing doesn't move the text:
+    // it makes the text decoration reach the next char, as on canvas
+    const letterSpacing =
+      charSpacing && hasDecoration && !isEndOfLine
+        ? `letter-spacing: ${toFixed(charSpacing, numFractionDigit)}px; `
+        : '';
+    const styleProps =
+      this.getSvgSpanStyles(
+        styleDecl,
+        char !== char.trim() || !!char.match(multipleSpacesRegex),
+      ) + letterSpacing;
     const fillStyles = styleProps ? `style="${styleProps}" ` : '';
     const dy = styleDecl.deltaY;
     const dySpan = dy ? ` dy="${toFixed(dy, numFractionDigit)}" ` : '';
@@ -246,6 +259,7 @@ export class TextSVGExportMixin extends FabricObjectSVGExportMixin {
             textLeftOffset,
             textTopOffset,
             charBox,
+            i === len,
           ),
         );
         charsToRender = '';
