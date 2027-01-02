@@ -127,6 +127,10 @@ describe('Textbox', () => {
       Math.round(textbox.width),
       'width is calculated by constructor',
     ).toBe(56);
+
+    textbox.set({ minWidth: 100, width: 5 });
+
+    expect(textbox.width, 'width is not smaller than minWidth').toBe(100);
   });
 
   it('initial properties', () => {
@@ -899,6 +903,7 @@ describe('Textbox', () => {
     const textbox = new Textbox(text, {
       styles: { 0: styles },
       width: 5,
+      minWidth: 0,
     });
 
     // @ts-expect-error -- protected member
@@ -923,6 +928,7 @@ describe('Textbox', () => {
     const textbox = new Textbox(text, {
       styles: { 0: styles },
       width: 5,
+      minWidth: 0,
     });
 
     // @ts-expect-error -- protected member
