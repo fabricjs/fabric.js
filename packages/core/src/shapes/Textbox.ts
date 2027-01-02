@@ -25,6 +25,11 @@ export type GraphemeData = {
   wordsData: {
     word: string[];
     width: number;
+    /**
+     * With `splitByGrapheme`, what to add to `width` when the grapheme
+     * follows the previous one on the same line
+     */
+    kerning?: number;
   }[][];
   largestWordWidth: number;
 };
@@ -355,15 +360,23 @@ export class Textbox<
         return [{ word: [], width: 0 }];
       }
 
-      return wordsOrGraphemes.map((word: string) => {
+      return wordsOrGraphemes.map((word: string, index) => {
         // if using splitByGrapheme words are already in graphemes.
         const graphemeArray = splitByGrapheme
           ? [word]
           : this.graphemeSplit(word);
         const width = this._measureWord(graphemeArray, lineIndex, offset);
+        const kerning = splitByGrapheme
+          ? this._measureWord(
+              graphemeArray,
+              lineIndex,
+              offset,
+              wordsOrGraphemes[index - 1],
+            ) - width
+          : undefined;
         largestWordWidth = Math.max(width, largestWordWidth);
         offset += graphemeArray.length + infix.length;
-        return { word: graphemeArray, width };
+        return { word: graphemeArray, width, kerning };
       });
     });
 
@@ -383,11 +396,16 @@ export class Textbox<
    * @param {String} text
    * @param {number} lineIndex
    * @param {number} charOffset
+   * @param {string} [prevGrapheme] the grapheme before the text, to include its kerning
    * @returns {number}
    */
-  _measureWord(word: string[], lineIndex: number, charOffset = 0): number {
+  _measureWord(
+    word: string[],
+    lineIndex: number,
+    charOffset = 0,
+    prevGrapheme?: string,
+  ): number {
     let width = 0;
-    let prevGrapheme;
     const skipLeft = true;
     for (let i = 0, len = word.length; i < len; i++) {
       const box = this._getGraphemeBox(
@@ -453,10 +471,10 @@ export class Textbox<
     const data = wordsData[lineIndex];
     let i;
     for (i = 0; i < data.length; i++) {
-      const { word, width: wordWidth } = data[i];
+      const { word, width: wordWidth, kerning = 0 } = data[i];
       offset += word.length;
 
-      lineWidth += infixWidth + wordWidth - additionalSpace;
+      lineWidth += infixWidth + wordWidth + kerning - additionalSpace;
       if (lineWidth > maxWidth && !lineJustStarted) {
         graphemeLines.push(line);
         line = [];

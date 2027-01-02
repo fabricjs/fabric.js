@@ -502,6 +502,21 @@ describe('Textbox', () => {
     ).toBe('c');
   });
 
+  it('wrapping with splitByGrapheme and custom _measureWord', () => {
+    class CustomTextbox extends Textbox {
+      _measureWord(word: string[]) {
+        return word.length * 10;
+      }
+    }
+    const textbox = new CustomTextbox('AVAVAVAVAV', {
+      width: 50,
+      fontSize: 20,
+      splitByGrapheme: true,
+    });
+
+    expect(textbox.textLines).toEqual(['AVAVA', 'VAVAV']);
+  });
+
   it('wrapping with custom space', () => {
     const textbox = new Textbox('xa xb xc xd xe ya yb id', {
       width: 2000,
@@ -965,9 +980,10 @@ describe('Textbox', () => {
     ).toBe(true);
   });
 
-  it('The same text does not need to be wrapped.', () => {
-    const str = '0123456789';
-
+  it.each([
+    '0123456789',
+    'AVAVAVAVAV', // kerned
+  ])('The same text does not need to be wrapped. %s', (str) => {
     const measureTextbox = new Textbox(str, {
       fontSize: 20,
       splitByGrapheme: false,
