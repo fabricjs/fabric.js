@@ -1578,11 +1578,20 @@ export class FabricObject<
    */
   animate<T extends number | number[] | TColorArg>(
     animatable: Record<string, T>,
-    options?: Partial<AnimationOptions<T>>,
+    options: Partial<AnimationOptions<T>> = {},
   ): Record<string, TAnimation<T>> {
-    return Object.entries(animatable).reduce(
-      (acc, [key, endValue]) => {
-        acc[key] = this._animate(key, endValue, options);
+    const entries = Object.entries(animatable);
+    const { onStart, onChange, onComplete, ...rest } = options;
+    return entries.reduce(
+      (acc, [key, endValue], index) => {
+        const isFirst = index === 0;
+        const isLast = index === entries.length - 1;
+        acc[key] = this._animate(key, endValue, {
+          ...rest,
+          onStart: isFirst ? onStart : undefined,
+          onChange: isLast ? onChange : undefined,
+          onComplete: isLast ? onComplete : undefined,
+        } as Partial<AnimationOptions<T>>);
         return acc;
       },
       {} as Record<string, TAnimation<T>>,
