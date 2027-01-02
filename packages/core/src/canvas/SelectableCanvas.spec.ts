@@ -569,6 +569,57 @@ describe('Selectable Canvas', () => {
       expect(canvas._currentTransform).toHaveProperty('corner', controlKey);
       expect(spy).toHaveBeenCalledTimes(1);
     });
+
+    test.each([
+      { flipX: true, flipY: false },
+      { flipX: false, flipY: true },
+      { flipX: true, flipY: true },
+    ])(
+      'should scale from the opposite corner in a group with flipX $flipX, flipY $flipY',
+      (flip) => {
+        const canvas = new Canvas(undefined, { width: 300, height: 300 });
+        const { left, top } = canvas.calcOffset();
+        const object = new FabricObject({
+          left: 150,
+          top: 150,
+          width: 100,
+          height: 50,
+          strokeWidth: 0,
+        });
+        const group = new Group([object], {
+          subTargetCheck: true,
+          interactive: true,
+          ...flip,
+        });
+        canvas.add(group);
+        canvas.setActiveObject(object);
+
+        const center = object.getCenterPoint();
+        const { x, y } = object.oCoords.br;
+        const corner = new Point(x, y);
+        const oppositeCorner = center.scalarMultiply(2).subtract(corner);
+        const pointer = corner.add(corner.subtract(center).scalarMultiply(0.4));
+        const eventAt = (type: string, point: Point) =>
+          new MouseEvent(type, {
+            clientX: left + point.x,
+            clientY: top + point.y,
+          });
+
+        canvas
+          .getSelectionElement()
+          .dispatchEvent(eventAt('mousedown', corner));
+        getFabricDocument().dispatchEvent(eventAt('mousemove', pointer));
+        getFabricDocument().dispatchEvent(eventAt('mouseup', pointer));
+
+        expect(object.scaleX).toBeCloseTo(1.2);
+        expect(object.scaleY).toBeCloseTo(1.2);
+        expect(
+          object
+            .getCenterPoint()
+            .distanceFrom(oppositeCorner.midPointFrom(pointer)),
+        ).toBeCloseTo(0);
+      },
+    );
   });
 
   describe('_discardActiveObject', () => {
