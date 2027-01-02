@@ -2,6 +2,7 @@
 
 ## [next]
 
+- fix(svg): keep nonScaling shadows unscaled in toSVG [#11316](https://github.com/fabricjs/fabric.js/pull/11316)
 - fix(svg): accept any whitespace in preserveAspectRatio [#11315](https://github.com/fabricjs/fabric.js/pull/11315)
 - fix(filters): apply the alpha option in BlendImage [#11314](https://github.com/fabricjs/fabric.js/pull/11314)
 - fix(object): render shadows of objects that are off screen [#11313](https://github.com/fabricjs/fabric.js/pull/11313)
