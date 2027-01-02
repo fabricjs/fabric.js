@@ -398,6 +398,14 @@ describe('IText move cursor', () => {
       expect(iText.selectionStart).toBe(24); // should move to down line');
       expect(iText.selectionEnd).toBe(24); // should move to down line');
       expect(_initDelayedMock).toBeCalledWith();
+
+      iText.insertChars('🦆', undefined, 31);
+      iText.selectionStart = 20;
+      iText.selectionEnd = 26;
+      iText.moveCursorDown(keybEventShiftFalse);
+      expect(selectionMock).toHaveBeenCalledTimes(2);
+      expect(iText.selectionStart).toBe(32);
+      expect(iText.selectionEnd).toBe(32);
     });
 
     test('moveCursorRight from multi selection to cursor selection', () => {
