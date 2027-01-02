@@ -12,6 +12,7 @@ import {
   getFabricDocument,
   IText,
   setEnv,
+  StaticCanvas,
   Textbox,
 } from '../../../../../fabric';
 import { toFixed } from '../../util';
@@ -1341,6 +1342,63 @@ describe('FabricText', () => {
     expect(text2.path, 'the path is a path').toBeInstanceOf(Path);
     expect(toObject.path, 'the input has still a path property').toBeTruthy();
   });
+
+  it.each([
+    ['baseline', {}],
+    ['center', {}],
+    ['ascender', {}],
+    ['descender', {}],
+    ['baseline', { 0: { 2: { fontSize: 100 } } }],
+  ] as const)(
+    'text with a path is not cut by its cache, pathAlign %s and styles %j',
+    (pathAlign, styles) => {
+      const getPaintedRows = (objectCaching: boolean) => {
+        const canvas = new StaticCanvas(undefined, {
+          width: 200,
+          height: 400,
+          renderOnAddRemove: false,
+        });
+        canvas.add(
+          new FabricText('Ålg|', {
+            path: new Path('M 0 0 L 150 0', { visible: false }),
+            left: 100,
+            top: 200,
+            fontSize: 40,
+            pathAlign,
+            styles,
+            objectCaching,
+          }),
+        );
+        const element = canvas.toCanvasElement(4);
+        const { data, width, height } = element
+          .getContext('2d')!
+          .getImageData(0, 0, element.width, element.height);
+        const rows = Array.from({ length: height }, (_, y) => y).filter((y) =>
+          data
+            .subarray(y * width * 4, (y + 1) * width * 4)
+            .some((value, i) => i % 4 === 3 && value > 127),
+        );
+        return [rows[0], rows[rows.length - 1]];
+      };
+
+      expect(getPaintedRows(true)).toEqual(getPaintedRows(false));
+    },
+  );
+
+  it.each([undefined, new Path('M 0 0 L 150 0')])(
+    'text is painted once when the zoom gives its cache a size with a fraction',
+    (path) => {
+      const canvas = new StaticCanvas(undefined, { renderOnAddRemove: false });
+      const text = new FabricText('a long enough text', { path, fontSize: 42 });
+      const spy = vi.spyOn(text, '_render');
+      canvas.add(text);
+      canvas.setZoom(1.37);
+      canvas.renderAll();
+      canvas.renderAll();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('cacheProperties for text', () => {
     expect(
